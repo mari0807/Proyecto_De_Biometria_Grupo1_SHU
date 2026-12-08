@@ -19,21 +19,18 @@ import java.util.List;
 /**
  * --------------------
  * CD: CalorOverlay = ( puntos: [ PuntoMapa ] --> capa: Overlay )
- * CC: Equivale a L.heatLayer con radius 38 y blur 26 (mapa.js:100-105). A
- *     diferencia de la web, se dibuja en todos los niveles de zoom: sin el
- *     corte de maxZoom los colores no desaparecen al ampliar el mapa.
+ * CC: Radio de 30 m reales por punto, recalculado con el zoom y la latitud;
+ *     antes era 38 dp fijos y por tanto dependía de la pantalla.
  * GR: La lista se copia al asignarla; el dibujo ocurre solo en el hilo de la UI.
  * --------------------
  */
 public final class CalorOverlay extends Overlay {
 
-    private final float radio;
     private final Paint pintura = new Paint();
     private List<PuntoMapa> puntos = new ArrayList<>();
 
     /** -------------------- contexto --> CalorOverlay -------------------- */
     public CalorOverlay(Context contexto) {
-        radio = 38f * contexto.getResources().getDisplayMetrics().density;
         pintura.setAntiAlias(true);
     }
 
@@ -48,9 +45,11 @@ public final class CalorOverlay extends Overlay {
         if (shadow || puntos.isEmpty() || mapa.getProjection() == null) {
             return;
         }
+        double zoom = mapa.getZoomLevelDouble();
         for (PuntoMapa punto : puntos) {
-            android.graphics.Point pixel = mapa.getProjection()
-                    .toPixels(new GeoPoint(punto.getLatitud(), punto.getLongitud()), null);
+            GeoPoint geo = new GeoPoint(punto.getLatitud(), punto.getLongitud());
+            android.graphics.Point pixel = mapa.getProjection().toPixels(geo, null);
+            float radio = (float) EscalaMapa.pixelesReferencia(geo.getLatitude(), zoom);
             int color = seguro(punto.getColor());
             int rojo = Color.red(color);
             int verde = Color.green(color);

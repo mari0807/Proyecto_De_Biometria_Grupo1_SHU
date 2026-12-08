@@ -112,6 +112,16 @@
             android:layout_gravity="center"
             android:text="@string/mapa_reintentar"
             android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_ubicacion"
+            style="@style/Widget.Material3.Button.ElevatedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="@dimen/espacio"
+            android:layout_marginEnd="@dimen/espacio"
+            android:text="@string/btn_ubicacion" />
     </FrameLayout>
 
 </LinearLayout>

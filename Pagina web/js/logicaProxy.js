@@ -125,7 +125,8 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
      */
     async cerrarSesion(token) {
       const id = ++generacion;
-      const credencial = typeof token === "string" ? token : "";
+      const sesion = leer();
+      const credencial = typeof token === "string" && token ? token : (sesion?.token || "");
       almacenamiento.removeItem(CLAVE);
       if (credencial) {
         try {

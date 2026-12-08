@@ -4,6 +4,10 @@
     <!-- Necesaria para hablar con el backend por HTTP. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- H26: situar al usuario en el mapa con el proveedor del sistema. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

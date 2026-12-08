@@ -90,17 +90,31 @@
                 Calidad del aire por zona
               </h2>
             </div>
-            <span class="demo">
-              Capa de calor
-            </span>
+            <div class="map-actions">
+              <button type="button" class="ubicacion-btn" id="btn-ubicacion" aria-label="Centrar el mapa en mi ubicación">
+                ◎ Mi ubicación
+              </button>
+              <span class="demo">
+                Capa de calor
+              </span>
+            </div>
           </div>
           <div class="map" id="mapa-canvas" role="region" aria-label="Mapa interactivo con la calidad del aire por zona"></div>
+          <p class="ubicacion-estado" id="ubicacion-estado" role="status" aria-live="polite"></p>
           <p class="map-status" id="mapa-estado" role="status" aria-live="polite" hidden></p>
           <div class="map-foot">
             <span id="mapa-actualizacion">● Cargando datos…</span>
             <a href="#fuentes">
               Cómo se obtienen los datos ↗
             </a>
+          </div>
+          <div class="mapa-acceso" id="mapa-acceso">
+            <div>
+              <h3>Inicia sesión para ver el mapa</h3>
+              <p>El mapa en directo y tu ubicación están disponibles solo para usuarios autenticados.</p>
+              <a class="carrier" href="#login">Iniciar sesión</a>
+              <a class="nav-switch" href="#registro">Registrarme</a>
+            </div>
           </div>
         </article>
         <aside class="conditions" id="zona-detalle" aria-live="polite">

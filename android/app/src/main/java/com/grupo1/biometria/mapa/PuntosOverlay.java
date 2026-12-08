@@ -18,7 +18,9 @@ import java.util.List;
 /**
  * --------------------
  * CD: PuntosOverlay = ( puntos: [ PuntoMapa ], tap: PuntoMapa --> () )
- * CC: Marcador circular de radio 8px y borde blanco de 3px (mapa.js:109-120).
+ * CC: Marcadores de 30 m reales según zoom/latitud; el borde y el área de toque
+ *     siguen siendo independientes de la escala del territorio para que se
+ *     puedan pulsar. Antes el radio era 8 dp fijos.
  * GR: Copia defensiva de la lista; el listener se invierte solo en la UI.
  * --------------------
  */
@@ -27,7 +29,6 @@ public final class PuntosOverlay extends Overlay {
         void onPunto(PuntoMapa punto);
     }
 
-    private final float radio;
     private final float areaToque;
     private final Paint relleno = new Paint();
     private final Paint borde = new Paint();
@@ -38,8 +39,7 @@ public final class PuntosOverlay extends Overlay {
     /** -------------------- contexto, listener --> PuntosOverlay -------------------- */
     public PuntosOverlay(Context contexto, OnPuntoListener listener) {
         float densidad = contexto.getResources().getDisplayMetrics().density;
-        radio = 8f * densidad;
-        areaToque = (8f + 6f) * densidad;
+        areaToque = 14f * densidad;
         this.listener = listener;
 
         relleno.setAntiAlias(true);
@@ -61,9 +61,11 @@ public final class PuntosOverlay extends Overlay {
         if (shadow || mapa.getProjection() == null) {
             return;
         }
+        double zoom = mapa.getZoomLevelDouble();
         for (PuntoMapa punto : puntos) {
-            android.graphics.Point pixel = mapa.getProjection()
-                    .toPixels(new GeoPoint(punto.getLatitud(), punto.getLongitud()), null);
+            GeoPoint geo = new GeoPoint(punto.getLatitud(), punto.getLongitud());
+            android.graphics.Point pixel = mapa.getProjection().toPixels(geo, null);
+            float radio = (float) EscalaMapa.pixelesReferencia(geo.getLatitude(), zoom);
             relleno.setColor(colorSeguro(punto.getColor()));
             canvas.drawCircle(pixel.x, pixel.y, radio, relleno);
             canvas.drawCircle(pixel.x, pixel.y, radio, borde);

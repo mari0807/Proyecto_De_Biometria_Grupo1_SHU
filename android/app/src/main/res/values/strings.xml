@@ -83,6 +83,12 @@
     <string name="mapa_titulo">Calidad del aire por zona</string>
     <string name="mapa_subtitulo">Campus de Gandia · UPV</string>
     <string name="mapa_reintentar">Reintentar</string>
+    <string name="btn_ubicacion">Mi ubicación</string>
+    <string name="ubicacion_obteniendo">Obteniendo tu ubicación…</string>
+    <string name="ubicacion_permiso_denegado">No aparece tu ubicación porque no has concedido permiso de geolocalización.</string>
+    <string name="ubicacion_no_disponible">No se ha podido obtener tu ubicación. Revisa el GPS o la conexión.</string>
+    <string name="ubicacion_sin_permiso">Para ver tu posición concede el permiso de ubicación cuando te lo pida el sistema.</string>
+    <string name="ubicacion_sin_servicio">El dispositivo no tiene activado ningún proveedor de ubicación.</string>
     <string name="detalle_cerrar">Cerrar</string>
     <string name="detalle_sin_mediciones">No hay mediciones disponibles para esta zona.</string>
     <string name="detalle_evolucion">Evolución</string>

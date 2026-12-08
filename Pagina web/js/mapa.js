@@ -1,7 +1,10 @@
 import { logicaProxy } from "./logicaProxy.js";
+import { REFERENCIA_METROS, distanciaMetros, pixelesReferencia } from "./escalaMapa.js";
 
 const CENTRO_GANDIA = [38.9748, -0.1745];
 const ZOOM_INICIAL = 13;
+const ZOOM_UBICACION = 16;
+const DISTANCIA_RECENTRAR_M = 50;
 
 const COLOR_POR_DEFECTO = {
   buena: "#70b83e",
@@ -41,24 +44,49 @@ function colorSeveridad(severidad) {
   return ESCALA_CALOR[ESCALA_CALOR.length - 1].rgb;
 }
 
+
 const contenedor = document.querySelector("#mapa-canvas");
 const estado = document.querySelector("#mapa-estado");
 const actualizacion = document.querySelector("#mapa-actualizacion");
 const panel = document.querySelector("#zona-detalle");
+const puerta = document.querySelector("#mapa-acceso");
+const seccionMapa = document.querySelector("#mapa");
+const botonUbicacion = document.querySelector("#btn-ubicacion");
+const ubicacionEstado = document.querySelector("#ubicacion-estado");
 
+const sesion = logicaProxy.sesionActual();
 const mapa =
-  contenedor && globalThis.L
+  contenedor && globalThis.L && sesion
     ? globalThis.L.map(contenedor, { scrollWheelZoom: true }).setView(CENTRO_GANDIA, ZOOM_INICIAL)
     : null;
 
 let capaCalor = null;
 let capaMarcadores = null;
+let marcadorUbicacion = null;
+let posicionUbicacion = null;
+let observadorUbicacion = null;
+let siguiendoUbicacion = false;
+
+if (!sesion) {
+  seccionMapa?.classList.add("mapa-bloqueado");
+  if (ubicacionEstado) ubicacionEstado.textContent = "Inicia sesión para ver tu ubicación.";
+} else {
+  seccionMapa?.classList.remove("mapa-bloqueado");
+  puerta?.setAttribute("hidden", "");
+}
 
 if (mapa) {
   globalThis.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "&copy; OpenStreetMap",
   }).addTo(mapa);
+
+  mapa.on("moveend zoomend", () => {
+    ajustarTamanoMarcadores();
+    if (siguiendoUbicacion && posicionUbicacion && distanciaMetros(mapa.getCenter(), posicionUbicacion) > DISTANCIA_RECENTRAR_M) {
+      centrarEnUbicacion();
+    }
+  });
 }
 
 function escapar(texto) {
@@ -73,6 +101,86 @@ function mostrarEstado(texto) {
   if (!estado) return;
   estado.hidden = !texto;
   estado.textContent = texto || "";
+}
+
+function mostrarUbicacionEstado(texto) {
+  if (!ubicacionEstado) return;
+  ubicacionEstado.textContent = texto;
+}
+
+function centrarEnUbicacion() {
+  if (!mapa || !posicionUbicacion) return;
+  mapa.flyTo(posicionUbicacion, ZOOM_UBICACION, { duration: 0.6 });
+}
+
+function pintarUbicacion(posicion) {
+  if (!mapa) return;
+  posicionUbicacion = posicion;
+  if (marcadorUbicacion) {
+    marcadorUbicacion.setLatLng(posicion);
+    return;
+  }
+  marcadorUbicacion = globalThis.L.circleMarker(posicion, {
+    radius: 9,
+    color: "#ffffff",
+    weight: 3,
+    fillColor: "#155b91",
+    fillOpacity: 1,
+    pane: "markerPane",
+  });
+  marcadorUbicacion.bindTooltip("Tu ubicación actual");
+  marcadorUbicacion.addTo(mapa);
+}
+
+function mensajeUbicacion(error) {
+  if (!error) return "No se ha podido obtener tu ubicación.";
+  if (error.code === error.PERMISSION_DENIED) {
+    return "No aparece tu ubicación porque no has concedido permiso de geolocalización.";
+  }
+  if (error.code === error.POSITION_UNAVAILABLE) {
+    return "No se ha podido obtener tu ubicación. Revisa el GPS o la conexión.";
+  }
+  if (error.code === error.TIMEOUT) {
+    return "Tardó demasiado en obtenerse tu ubicación. Inténtalo de nuevo.";
+  }
+  return "No se ha podido obtener tu ubicación.";
+}
+
+function iniciarSeguimientoUbicacion() {
+  if (!mapa || !navigator.geolocation || observadorUbicacion !== null) return;
+  siguiendoUbicacion = true;
+  observadorUbicacion = navigator.geolocation.watchPosition(
+    (posicion) => {
+      const punto = [Number(posicion.coords.latitude), Number(posicion.coords.longitude)];
+      pintarUbicacion(punto);
+      if (!mapa.getBounds().pad(-0.1).contains(punto)) {
+        centrarEnUbicacion();
+      }
+      mostrarUbicacionEstado(`Ubicación: ${punto[0].toFixed(5)}, ${punto[1].toFixed(5)}`);
+    },
+    (error) => {
+      siguiendoUbicacion = false;
+      mostrarUbicacionEstado(mensajeUbicacion(error));
+    },
+    { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+  );
+}
+
+function solicitarUbicacion() {
+  if (!mapa) {
+    mostrarUbicacionEstado("Inicia sesión para ver tu ubicación.");
+    return;
+  }
+  if (!navigator.geolocation) {
+    mostrarUbicacionEstado("Este navegador no admite geolocalización.");
+    return;
+  }
+  if (observadorUbicacion !== null) {
+    if (posicionUbicacion) centrarEnUbicacion();
+    return;
+  }
+  mostrarUbicacionEstado("Obteniendo tu ubicación…");
+  iniciarSeguimientoUbicacion();
 }
 
 function formatearFecha(fechaHora) {
@@ -112,7 +220,7 @@ function pintarLeyenda(puntos) {
 
 const CapaCalor = globalThis.L
   ? globalThis.L.Layer.extend({
-      options: { radio: 60, paso: 4, potencia: 2, opacidad: 0.85 },
+      options: { metros: REFERENCIA_METROS, paso: 4, potencia: 2, opacidad: 0.85 },
 
       initialize(opciones) {
         globalThis.L.setOptions(this, opciones);
@@ -164,7 +272,9 @@ const CapaCalor = globalThis.L
           return { x: pt.x, y: pt.y, s: SEVERIDAD[p.categoria] ?? 0.5 };
         });
 
-        const { radio, paso, potencia, opacidad } = this.options;
+        const { paso, potencia, opacidad } = this.options;
+        const latitud = this._puntos.reduce((suma, p) => suma + Number(p.latitud), 0) / this._puntos.length;
+        const radio = pixelesReferencia(latitud, mapa.getZoom());
         for (let y = 0; y < canvas.height; y += paso) {
           for (let x = 0; x < canvas.width; x += paso) {
             let sumaPeso = 0;
@@ -200,8 +310,10 @@ function pintarPuntos(puntos) {
 
   capaMarcadores = globalThis.L.layerGroup().addTo(mapa);
   for (const punto of puntos) {
-    const marcador = globalThis.L.circleMarker([Number(punto.latitud), Number(punto.longitud)], {
-      radius: 8,
+    const latitud = Number(punto.latitud);
+    const longitud = Number(punto.longitud);
+    const marcador = globalThis.L.circleMarker([latitud, longitud], {
+      radius: pixelesReferencia(latitud, mapa.getZoom()),
       color: "#ffffff",
       weight: 3,
       fillColor: punto.color || COLOR_POR_DEFECTO.sin_datos,
@@ -213,6 +325,15 @@ function pintarPuntos(puntos) {
     marcador.on("click", () => cargarZona(punto.id_nodo));
     marcador.addTo(capaMarcadores);
   }
+}
+
+function ajustarTamanoMarcadores() {
+  if (!mapa || !capaMarcadores) return;
+  const zoom = mapa.getZoom();
+  capaMarcadores.eachLayer((marcador) => {
+    const centro = marcador.getLatLng();
+    marcador.setRadius(pixelesReferencia(centro.lat, zoom));
+  });
 }
 
 function graficaEvolucion(historial, unidad) {
@@ -302,6 +423,9 @@ async function cargarZona(idNodo) {
 }
 
 async function iniciar() {
+  if (!sesion) {
+    return;
+  }
   if (!mapa) {
     mostrarEstado("No se ha podido cargar el mapa interactivo.");
     return;
@@ -316,6 +440,7 @@ async function iniciar() {
 
   pintarLeyenda(resultado.puntos);
   pintarPuntos(resultado.puntos);
+  iniciarSeguimientoUbicacion();
 
   if (resultado.puntos.length === 0) {
     mostrarEstado("No hay datos disponibles en este momento.");
@@ -330,4 +455,5 @@ async function iniciar() {
   if (actualizacion) actualizacion.textContent = `● Última actualización: ${formatearFecha(ultima)}`;
 }
 
+botonUbicacion?.addEventListener("click", solicitarUbicacion);
 iniciar();
