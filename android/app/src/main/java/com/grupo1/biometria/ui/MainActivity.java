@@ -171,6 +171,9 @@ public class MainActivity extends AppCompatActivity {
             }
         };
 
+        MaterialButton botonRecorridos = findViewById(R.id.btn_recorridos);
+        botonRecorridos.setOnClickListener(v -> startActivity(new Intent(this, RecorridosActivity.class)));
+
         MaterialButton botonLogout = findViewById(R.id.btn_logout);
         botonLogout.setOnClickListener(v -> {
             botonLogout.setEnabled(false);

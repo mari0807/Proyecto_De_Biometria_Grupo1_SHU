@@ -148,7 +148,9 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
      */
     async comprobarSesion(token) {
       const id = ++generacion;
-      const credencial = typeof token === "string" ? token : "";
+      const credencial = token === undefined
+        ? (leer()?.token || "")
+        : (typeof token === "string" ? token : "");
       if (!credencial) {
         return { ok: false, mensaje: "No hay sesión.", usuario: null, token: "", obsoleta: false, red: false };
       }
@@ -436,6 +438,85 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
         ok: Boolean(datos.ok),
         mensaje: datos.mensaje || "",
         zona: datos.zona || null,
+      };
+    },
+
+    /**
+     * --------------------
+     * obtenerDiasRecorridos() --> { ok, mensaje, dias }
+     * --------------------
+     * Días con recorridos: exige sesión (Bearer).
+     */
+    async obtenerDiasRecorridos() {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", dias: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/recorridos/dias", {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se han podido cargar los días de recorridos.", dias: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        dias: Array.isArray(datos.dias) ? datos.dias : [],
+      };
+    },
+
+    /**
+     * --------------------
+     * desde: Text, hasta: Text --> obtenerRecorridos() --> { ok, mensaje, dias, desde, hasta, distancia_total_m, tramos, mediciones }
+     * --------------------
+     * Recorridos de un rango: exige sesión (Bearer).
+     */
+    async obtenerRecorridos({ desde, hasta } = {}) {
+      const sesion = leer();
+      if (!sesion) {
+        return {
+          ok: false,
+          mensaje: "No hay sesión.",
+          dias: [],
+          desde: "",
+          hasta: "",
+          distancia_total_m: 0,
+          tramos: [],
+          mediciones: [],
+        };
+      }
+      const params = new URLSearchParams();
+      if (desde) params.set("desde", desde);
+      if (hasta) params.set("hasta", hasta);
+      const sufijo = params.toString() ? `?${params.toString()}` : "";
+      let datos;
+      try {
+        datos = await pedir(`/api/recorridos${sufijo}`, {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return {
+          ok: false,
+          mensaje: "No se han podido cargar los recorridos.",
+          dias: [],
+          desde: desde || "",
+          hasta: hasta || "",
+          distancia_total_m: 0,
+          tramos: [],
+          mediciones: [],
+        };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        dias: Array.isArray(datos.dias) ? datos.dias : [],
+        desde: datos.desde || "",
+        hasta: datos.hasta || "",
+        distancia_total_m: Number(datos.distancia_total_m) || 0,
+        tramos: Array.isArray(datos.tramos) ? datos.tramos : [],
+        mediciones: Array.isArray(datos.mediciones) ? datos.mediciones : [],
       };
     },
   };

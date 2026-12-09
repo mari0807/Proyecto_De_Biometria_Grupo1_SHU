@@ -106,6 +106,59 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         );
     }
 
+    public function diasRecorridos(int $idUsuario): array
+    {
+        $dias = [];
+        foreach ($this->medicionesRecorridos($idUsuario, null, null) as $m) {
+            $dia = substr($m['fecha_hora'], 0, 10);
+            if (!in_array($dia, $dias, true)) {
+                $dias[] = $dia;
+            }
+        }
+        rsort($dias);
+
+        return $dias;
+    }
+
+    public function medicionesRecorridos(int $idUsuario, ?string $desde, ?string $hasta): array
+    {
+        $propias = array_values(array_filter(
+            $this->mediciones,
+            function (array $m) use ($idUsuario, $desde, $hasta): bool {
+                $nodo = $this->nodos[$m['id_nodo']] ?? null;
+                if ($nodo === null || (int) ($nodo['id_usuario'] ?? 0) !== $idUsuario) {
+                    return false;
+                }
+                if ($desde !== null && $m['fecha_hora'] < $desde) {
+                    return false;
+                }
+                if ($hasta !== null && $m['fecha_hora'] > $hasta) {
+                    return false;
+                }
+                return true;
+            }
+        ));
+        usort($propias, static fn (array $a, array $b): int => $a['fecha_hora'] <=> $b['fecha_hora']);
+
+        return array_map(
+            fn (array $m, int $i): array => [
+                'id_medicion' => $i + 1,
+                'id_nodo' => $m['id_nodo'],
+                'nombre_nodo' => $this->nodos[$m['id_nodo']]['nombre'] ?? '',
+                'valor' => $m['valor'],
+                'fecha_hora' => $m['fecha_hora'],
+                'latitud' => $m['latitud'],
+                'longitud' => $m['longitud'],
+                'contaminante' => $m['contaminante'],
+                'unidad' => $m['unidad'],
+                'categoria' => $m['categoria'],
+                'color' => $m['color'],
+            ],
+            $propias,
+            array_keys($propias)
+        );
+    }
+
     /**
      * @return array{latitud: ?float, longitud: ?float}
      */

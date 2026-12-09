@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Recorridos registrados en QuAire.">
+    <title>Mis recorridos | QuAire</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="perfil.css">
+    <link rel="stylesheet" href="interaccion.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  </head>
+  <body hidden>
+    <header class="topbar">
+      <a class="brand" id="volver-inicio" href="user.html" aria-label="QuAire">
+        <img src="logo.png" alt="QuAire">
+      </a>
+      <a class="btn-volver" id="volver-origen" href="user.html">← Volver</a>
+    </header>
+
+    <main class="page">
+      <header class="page-hero">
+        <p class="kicker">HISTORIAL</p>
+        <h1>Mis recorridos</h1>
+        <p class="sub">Consulta tus desplazamientos, la distancia recorrida y las mediciones registradas en cada tramo.</p>
+      </header>
+
+      <div class="page-body recorridos-body">
+        <section class="block filtros-recorridos">
+          <h2>Filtro de fechas</h2>
+          <p class="cuenta-ayuda" id="recorridos-filtro-ayuda">Elige un día o un rango para ver tus recorridos.</p>
+          <form id="form-filtros">
+            <label for="recorridos-desde">Desde</label>
+            <input id="recorridos-desde" type="date">
+            <label for="recorridos-hasta">Hasta</label>
+            <input id="recorridos-hasta" type="date">
+            <p class="form-message" id="recorridos-mensaje" hidden></p>
+            <div class="filtros-acciones">
+              <button type="submit" class="btn primary" id="btn-aplicar">Aplicar</button>
+              <button type="button" class="btn ghost quick" id="btn-ultimo-dia">Último día</button>
+              <button type="button" class="btn ghost quick" id="btn-ultimos-7">Últimos 7 días</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="block resumen-recorridos">
+          <h2>Resumen</h2>
+          <div class="stat-grid" id="stat-grid">
+            <div class="stat-card"><span>Distancia total</span><strong id="stat-distancia">—</strong></div>
+            <div class="stat-card"><span>Tramos</span><strong id="stat-tramos">—</strong></div>
+            <div class="stat-card"><span>Mediciones</span><strong id="stat-mediciones">—</strong></div>
+            <div class="stat-card"><span>Rango</span><strong id="stat-rango">—</strong></div>
+          </div>
+          <p class="form-message" id="recorridos-estado" hidden></p>
+          <div class="empty-state" id="recorridos-vacio" hidden>
+            <h3>Sin recorridos</h3>
+            <p id="recorridos-vacio-texto">No hay recorridos disponibles para el rango seleccionado.</p>
+          </div>
+        </section>
+
+        <section class="block mapa-recorridos">
+          <div class="block-heading">
+            <h2>Mapa de recorridos</h2>
+            <p class="cuenta-ayuda" id="mapa-ayuda">Cada tramo se muestra con un color distinto.</p>
+          </div>
+          <div id="recorridos-canvas" class="recorridos-canvas"></div>
+        </section>
+
+        <section class="block mediciones-recorridos">
+          <div class="block-heading">
+            <h2>Mediciones</h2>
+            <p class="cuenta-ayuda" id="mediciones-ayuda">Valores registrados durante el rango seleccionado.</p>
+          </div>
+          <div class="tabla-scroll">
+            <table class="tabla-mediciones">
+              <thead>
+                <tr>
+                  <th>Fecha y hora</th>
+                  <th>Nodo</th>
+                  <th>Contaminante</th>
+                  <th>Valor</th>
+                  <th>Coordenadas</th>
+                </tr>
+              </thead>
+              <tbody id="mediciones-body"></tbody>
+            </table>
+          </div>
+          <p class="form-message" id="mediciones-vacio" hidden>No hay mediciones en este rango.</p>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="js/recorridosPagina.js"></script>
+  </body>
+</html>

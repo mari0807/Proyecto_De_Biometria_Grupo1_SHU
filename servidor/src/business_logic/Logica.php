@@ -709,6 +709,193 @@ final class Logica
         ];
     }
 
+    /**
+     * --------------------
+     * token: Text --> diasRecorridos() --> (ok, mensaje, dias)
+     * --------------------
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, dias: list<string>}
+     */
+    public function diasRecorridos(string $token): array
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return [
+                'ok' => false,
+                'codigo' => $sesion->codigo,
+                'mensaje' => $sesion->mensaje,
+                'dias' => [],
+            ];
+        }
+
+        $idUsuario = (int) ($sesion->usuario['id_usuario'] ?? 0);
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => 'Días con recorridos cargados.',
+            'dias' => $this->repositorioMediciones()->diasRecorridos($idUsuario),
+        ];
+    }
+
+    /**
+     * --------------------
+     * token: Text, desde: Text?, hasta: Text? --> recorridos() --> (ok, mensaje, dias, desde, hasta, distancia_total_m, tramos, mediciones)
+     * --------------------
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, dias: list<string>, desde: ?string, hasta: ?string, distancia_total_m: float, tramos: list<array{id:int,puntos:list<array<string,mixed>>,distancia_m:float}>, mediciones: list<array<string,mixed>>}
+     */
+    public function recorridos(string $token, ?string $desde = null, ?string $hasta = null): array
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return [
+                'ok' => false,
+                'codigo' => $sesion->codigo,
+                'mensaje' => $sesion->mensaje,
+                'dias' => [],
+                'desde' => null,
+                'hasta' => null,
+                'distancia_total_m' => 0.0,
+                'tramos' => [],
+                'mediciones' => [],
+            ];
+        }
+
+        $idUsuario = (int) ($sesion->usuario['id_usuario'] ?? 0);
+        $repo = $this->repositorioMediciones();
+        $dias = $repo->diasRecorridos($idUsuario);
+
+        $desdeFecha = $this->normalizarFecha($desde, false);
+        $hastaFecha = $this->normalizarFecha($hasta, true);
+        if ($desde !== null && $desde !== '' && $desdeFecha === null) {
+            return $this->respuestaRecorridosInvalida('La fecha inicial no es válida.', $dias, null, null);
+        }
+        if ($hasta !== null && $hasta !== '' && $hastaFecha === null) {
+            return $this->respuestaRecorridosInvalida('La fecha final no es válida.', $dias, $desdeFecha, null);
+        }
+        if ($desdeFecha !== null && $hastaFecha !== null && $desdeFecha > $hastaFecha) {
+            return $this->respuestaRecorridosInvalida('El rango de fechas no es válido.', $dias, $desdeFecha, $hastaFecha);
+        }
+
+        $mediciones = $repo->medicionesRecorridos($idUsuario, $desdeFecha, $hastaFecha);
+        $tramos = $this->agruparTramos($mediciones);
+        $distancia = 0.0;
+        foreach ($tramos as $tramo) {
+            $distancia += (float) $tramo['distancia_m'];
+        }
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => $mediciones === []
+                ? 'No hay recorridos en el periodo seleccionado.'
+                : 'Recorridos cargados.',
+            'dias' => $dias,
+            'desde' => $desdeFecha === null ? null : substr($desdeFecha, 0, 10),
+            'hasta' => $hastaFecha === null ? null : substr($hastaFecha, 0, 10),
+            'distancia_total_m' => round($distancia, 2),
+            'tramos' => $tramos,
+            'mediciones' => $mediciones,
+        ];
+    }
+
+    /**
+     * @param list<string> $dias
+     * @return array{ok: bool, codigo: string, mensaje: string, dias: list<string>, desde: ?string, hasta: ?string, distancia_total_m: float, tramos: list<mixed>, mediciones: list<mixed>}
+     */
+    private function respuestaRecorridosInvalida(string $mensaje, array $dias, ?string $desde, ?string $hasta): array
+    {
+        return [
+            'ok' => false,
+            'codigo' => 'datos_invalidos',
+            'mensaje' => $mensaje,
+            'dias' => $dias,
+            'desde' => $desde === null ? null : substr($desde, 0, 10),
+            'hasta' => $hasta === null ? null : substr($hasta, 0, 10),
+            'distancia_total_m' => 0.0,
+            'tramos' => [],
+            'mediciones' => [],
+        ];
+    }
+
+    private function normalizarFecha(?string $fecha, bool $finDia): ?string
+    {
+        $valor = trim((string) $fecha);
+        if ($valor === '') {
+            return null;
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $valor, $m) !== 1) {
+            return null;
+        }
+        if (!checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
+        }
+
+        return $valor . ($finDia ? ' 23:59:59' : ' 00:00:00');
+    }
+
+    /**
+     * @param list<array{id_medicion:int,id_nodo:int,nombre_nodo:string,valor:float,fecha_hora:string,latitud:float,longitud:float,contaminante:string,unidad:string,categoria:string,color:string}> $mediciones
+     * @return list<array{id:int,puntos:list<array<string,mixed>>,distancia_m:float}>
+     */
+    private function agruparTramos(array $mediciones): array
+    {
+        $tramos = [];
+        $actual = [];
+        $anterior = null;
+        $maxHueco = 30 * 60;
+
+        foreach ($mediciones as $m) {
+            $ts = strtotime($m['fecha_hora']);
+            if ($anterior !== null && $ts !== false && ($ts - $anterior) > $maxHueco && $actual !== []) {
+                $tramos[] = $this->cerrarTramo(count($tramos) + 1, $actual);
+                $actual = [];
+            }
+            $actual[] = $m;
+            $anterior = $ts === false ? $anterior : $ts;
+        }
+        if ($actual !== []) {
+            $tramos[] = $this->cerrarTramo(count($tramos) + 1, $actual);
+        }
+
+        return $tramos;
+    }
+
+    /**
+     * @param list<array{id_medicion:int,id_nodo:int,nombre_nodo:string,valor:float,fecha_hora:string,latitud:float,longitud:float,contaminante:string,unidad:string,categoria:string,color:string}> $puntos
+     * @return array{id:int,puntos:list<array<string,mixed>>,distancia_m:float}
+     */
+    private function cerrarTramo(int $id, array $puntos): array
+    {
+        $distancia = 0.0;
+        for ($i = 1; $i < count($puntos); $i++) {
+            $distancia += $this->haversine(
+                (float) $puntos[$i - 1]['latitud'],
+                (float) $puntos[$i - 1]['longitud'],
+                (float) $puntos[$i]['latitud'],
+                (float) $puntos[$i]['longitud']
+            );
+        }
+
+        return [
+            'id' => $id,
+            'puntos' => $puntos,
+            'distancia_m' => round($distancia, 2),
+        ];
+    }
+
+    private function haversine(float $lat1, float $lon1, float $lat2, float $lon2): float
+    {
+        $radio = 6371000.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
+
+        return $radio * 2 * atan2(sqrt($a), sqrt(1 - $a));
+    }
+
     private function repositorioMediciones(): RepositorioMediciones
     {
         if ($this->mediciones === null) {

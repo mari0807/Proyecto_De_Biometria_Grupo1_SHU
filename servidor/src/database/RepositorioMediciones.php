@@ -54,4 +54,30 @@ interface RepositorioMediciones
      * @return list<array{fecha_hora: string, valor: float, categoria: string, color: string}>
      */
     public function historial(int $idNodo, int $limite): array;
+
+    /**
+     * Dias (UTC) con mediciones de los nodos del usuario.
+     *
+     * @return list<string>
+     */
+    public function diasRecorridos(int $idUsuario): array;
+
+    /**
+     * Mediciones geolocalizadas del usuario en un rango de fechas.
+     *
+     * @return list<array{
+     *   id_medicion: int,
+     *   id_nodo: int,
+     *   nombre_nodo: string,
+     *   valor: float,
+     *   fecha_hora: string,
+     *   latitud: float,
+     *   longitud: float,
+     *   contaminante: string,
+     *   unidad: string,
+     *   categoria: string,
+     *   color: string
+     * }>
+     */
+    public function medicionesRecorridos(int $idUsuario, ?string $desde, ?string $hasta): array;
 }

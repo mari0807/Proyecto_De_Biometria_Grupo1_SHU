@@ -147,4 +147,72 @@ final class MedicionRepositorio implements RepositorioMediciones
 
         return array_reverse($historial);
     }
+
+    public function diasRecorridos(int $idUsuario): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT DISTINCT DATE(m.fecha_hora) AS dia
+             FROM MEDICION m
+             JOIN NODO_SENSOR n ON n.id_nodo = m.id_nodo
+             WHERE n.id_usuario = ?
+             ORDER BY dia DESC'
+        );
+        $stmt->execute([$idUsuario]);
+        $filas = $stmt->fetchAll();
+
+        $dias = [];
+        foreach ($filas as $fila) {
+            $dias[] = (string) $fila['dia'];
+        }
+
+        return $dias;
+    }
+
+    public function medicionesRecorridos(int $idUsuario, ?string $desde, ?string $hasta): array
+    {
+        $sql = 'SELECT m.id_medicion, m.id_nodo, n.nombre AS nombre_nodo,
+                       m.valor, m.fecha_hora, m.latitud, m.longitud,
+                       c.nombre AS contaminante, c.unidad_medida AS unidad,
+                       u.categoria, u.color
+                FROM MEDICION m
+                JOIN NODO_SENSOR n ON n.id_nodo = m.id_nodo
+                JOIN CONTAMINANTE c ON c.id_contaminante = m.id_contaminante
+                LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
+                  AND m.valor >= u.valor_desde
+                  AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
+                WHERE n.id_usuario = ?';
+        $params = [$idUsuario];
+        if ($desde !== null) {
+            $sql .= ' AND m.fecha_hora >= ?';
+            $params[] = $desde;
+        }
+        if ($hasta !== null) {
+            $sql .= ' AND m.fecha_hora <= ?';
+            $params[] = $hasta;
+        }
+        $sql .= ' ORDER BY m.fecha_hora ASC, m.id_medicion ASC';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $filas = $stmt->fetchAll();
+
+        $puntos = [];
+        foreach ($filas as $fila) {
+            $puntos[] = [
+                'id_medicion' => (int) $fila['id_medicion'],
+                'id_nodo' => (int) $fila['id_nodo'],
+                'nombre_nodo' => (string) ($fila['nombre_nodo'] ?? ''),
+                'valor' => (float) $fila['valor'],
+                'fecha_hora' => (string) $fila['fecha_hora'],
+                'latitud' => (float) $fila['latitud'],
+                'longitud' => (float) $fila['longitud'],
+                'contaminante' => (string) $fila['contaminante'],
+                'unidad' => (string) $fila['unidad'],
+                'categoria' => (string) ($fila['categoria'] ?? self::SIN_DATOS),
+                'color' => (string) ($fila['color'] ?? self::COLOR_SIN_DATOS),
+            ];
+        }
+
+        return $puntos;
+    }
 }

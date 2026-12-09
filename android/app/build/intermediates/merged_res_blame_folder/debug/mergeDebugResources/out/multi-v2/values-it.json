@@ -1,44 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.grupo1.biometria.app-mergeDebugResources-2:/values-it/values-it.xml",
+            "outputFile": "com.grupo1.biometria.app-mergeDebugResources-33:/values-it/values-it.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\amand\\.gradle\\caches\\8.13\\transforms\\0a442df3b823586b7b45366d3f7198cf\\transformed\\core-1.13.0\\res\\values-it\\values-it.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,153,255,354,456,565,672,802",
-                        "endColumns": "97,101,98,101,108,106,129,100",
-                        "endOffsets": "148,250,349,451,560,667,797,898"
-                    },
-                    "to": {
-                        "startLines": "39,40,41,42,43,44,45,127",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "3496,3594,3696,3795,3897,4006,4113,10760",
-                        "endColumns": "97,101,98,101,108,106,129,100",
-                        "endOffsets": "3589,3691,3790,3892,4001,4108,4238,10856"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\amand\\.gradle\\caches\\8.13\\transforms\\7621d376685f1962fecfbeb87aefacb7\\transformed\\osmdroid-android-6.1.20\\res\\values-it\\values-it.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,94,202,256,298,346,403,445",
-                        "endColumns": "38,107,53,41,47,56,41,47",
-                        "endOffsets": "89,197,251,293,341,398,440,488"
-                    },
-                    "to": {
-                        "startLines": "33,34,49,53,57,121,128,129",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "3012,3051,4565,4844,5124,10295,10861,10903",
-                        "endColumns": "38,107,53,41,47,56,41,47",
-                        "endOffsets": "3046,3154,4614,4881,5167,10347,10898,10946"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\amand\\.gradle\\caches\\8.13\\transforms\\5fb030aafe02535a0827aa16b3bbe1b1\\transformed\\appcompat-1.7.1\\res\\values-it\\values-it.xml",
+                    "source": "C:\\Users\\rauls\\.gradle\\caches\\8.13\\transforms\\5fb030aafe02535a0827aa16b3bbe1b1\\transformed\\appcompat-1.7.1\\res\\values-it\\values-it.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -55,7 +21,41 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\amand\\.gradle\\caches\\8.13\\transforms\\216dd451c749f65f97928c761575dd4d\\transformed\\material-1.13.0\\res\\values-it\\values-it.xml",
+                    "source": "C:\\Users\\rauls\\.gradle\\caches\\8.13\\transforms\\0a442df3b823586b7b45366d3f7198cf\\transformed\\core-1.13.0\\res\\values-it\\values-it.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,153,255,354,456,565,672,802",
+                        "endColumns": "97,101,98,101,108,106,129,100",
+                        "endOffsets": "148,250,349,451,560,667,797,898"
+                    },
+                    "to": {
+                        "startLines": "39,40,41,42,43,44,45,127",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "3496,3594,3696,3795,3897,4006,4113,10760",
+                        "endColumns": "97,101,98,101,108,106,129,100",
+                        "endOffsets": "3589,3691,3790,3892,4001,4108,4238,10856"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\rauls\\.gradle\\caches\\8.13\\transforms\\7621d376685f1962fecfbeb87aefacb7\\transformed\\osmdroid-android-6.1.20\\res\\values-it\\values-it.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,94,202,256,298,346,403,445",
+                        "endColumns": "38,107,53,41,47,56,41,47",
+                        "endOffsets": "89,197,251,293,341,398,440,488"
+                    },
+                    "to": {
+                        "startLines": "33,34,49,53,57,121,128,129",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "3012,3051,4565,4844,5124,10295,10861,10903",
+                        "endColumns": "38,107,53,41,47,56,41,47",
+                        "endOffsets": "3046,3154,4614,4881,5167,10347,10898,10946"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\rauls\\.gradle\\caches\\8.13\\transforms\\216dd451c749f65f97928c761575dd4d\\transformed\\material-1.13.0\\res\\values-it\\values-it.xml",
                     "from": {
                         "startLines": "2,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",

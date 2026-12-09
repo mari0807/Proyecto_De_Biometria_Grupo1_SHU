@@ -253,3 +253,84 @@ test("obtenerDetalleZona sin sesión devuelve zona nula", async () => {
   assert.equal(resultado.ok, false);
   assert.equal(resultado.zona, null);
 });
+test("obtenerDiasRecorridos pide los dias con el token", async () => {
+  const llamadas = [];
+  const proxy = crearLogicaProxy({
+    almacenamiento: almacenamiento(),
+    apiBase: "http://api",
+    fetchImpl: async (url, opciones) => {
+      if (url.endsWith("/api/login")) {
+        return jsonRespuesta({
+          ok: true,
+          token: "token-vivo",
+          usuario: { nombre: "Ana", apellidos: "Pérez", email: "ana@correo.com", rol: "usuario", id_usuario: 3 },
+        });
+      }
+      llamadas.push({ url, opciones });
+      return jsonRespuesta({ ok: true, mensaje: "Días cargados.", dias: ["2026-04-01", "2026-04-02"] });
+    },
+  });
+
+  await proxy.iniciarSesion("ana@correo.com", "1234");
+  const resultado = await proxy.obtenerDiasRecorridos();
+  assert.equal(resultado.ok, true);
+  assert.deepEqual(resultado.dias, ["2026-04-01", "2026-04-02"]);
+  assert.equal(llamadas[0].url, "http://api/api/recorridos/dias");
+  assert.equal(llamadas[0].opciones.headers.Authorization, "Bearer token-vivo");
+});
+
+test("obtenerRecorridos sin sesion no llama al servidor y devuelve estructura vacia", async () => {
+  let llamadas = 0;
+  const proxy = crearLogicaProxy({
+    almacenamiento: almacenamiento(),
+    apiBase: "http://api",
+    fetchImpl: async () => {
+      llamadas += 1;
+      return jsonRespuesta({ ok: true, tramos: [], mediciones: [] });
+    },
+  });
+
+  const resultado = await proxy.obtenerRecorridos({ desde: "2026-04-01", hasta: "2026-04-02" });
+  assert.equal(resultado.ok, false);
+  assert.deepEqual(resultado.tramos, []);
+  assert.deepEqual(resultado.mediciones, []);
+  assert.equal(resultado.distancia_total_m, 0);
+  assert.equal(llamadas, 0);
+});
+
+test("obtenerRecorridos envía rango y token y normaliza respuesta", async () => {
+  const llamadas = [];
+  const proxy = crearLogicaProxy({
+    almacenamiento: almacenamiento(),
+    apiBase: "http://api",
+    fetchImpl: async (url, opciones) => {
+      if (url.endsWith("/api/login")) {
+        return jsonRespuesta({
+          ok: true,
+          token: "token-vivo",
+          usuario: { nombre: "Ana", apellidos: "Pérez", email: "ana@correo.com", rol: "usuario", id_usuario: 3 },
+        });
+      }
+      llamadas.push({ url, opciones });
+      return jsonRespuesta({
+        ok: true,
+        mensaje: "Recorridos cargados.",
+        dias: ["2026-04-01"],
+        desde: "2026-04-01",
+        hasta: "2026-04-02",
+        distancia_total_m: 1234,
+        tramos: [{ id: 1, distancia_m: 12, puntos: [{ id_medicion: 1, latitud: 38.9, longitud: -0.1 }] }],
+        mediciones: [{ id_medicion: 1, id_nodo: 5, nombre_nodo: "Nodo 5", valor: 10, fecha_hora: "2026-04-01 10:00:00", latitud: 38.9, longitud: -0.1, contaminante: "CO2", unidad: "ppm", categoria: "buena", color: "#70b83e" }],
+      });
+    },
+  });
+
+  await proxy.iniciarSesion("ana@correo.com", "1234");
+  const resultado = await proxy.obtenerRecorridos({ desde: "2026-04-01", hasta: "2026-04-02" });
+  assert.equal(resultado.ok, true);
+  assert.equal(resultado.distancia_total_m, 1234);
+  assert.equal(resultado.tramos.length, 1);
+  assert.equal(resultado.mediciones[0].nombre_nodo, "Nodo 5");
+  assert.equal(llamadas[0].url, "http://api/api/recorridos?desde=2026-04-01&hasta=2026-04-02");
+  assert.equal(llamadas[0].opciones.headers.Authorization, "Bearer token-vivo");
+});

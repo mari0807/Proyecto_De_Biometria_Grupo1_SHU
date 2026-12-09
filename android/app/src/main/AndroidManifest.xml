@@ -37,6 +37,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.RecorridosActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.AdminActivity"
             android:exported="false" />
 

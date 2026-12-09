@@ -5,6 +5,7 @@ declare(strict_types=1);
 use QueAire\BusinessLogic\Logica;
 use QueAire\Communication\ApiAuth;
 use QueAire\Communication\ApiMapa;
+use QueAire\Communication\ApiRecorridos;
 use QueAire\Database\Conexion;
 use QueAire\Database\MedicionRepositorio;
 use QueAire\Database\UsuarioRepositorio;
@@ -20,6 +21,7 @@ require dirname(__DIR__) . '/src/business_logic/Token.php';
 require dirname(__DIR__) . '/src/business_logic/Logica.php';
 require dirname(__DIR__) . '/src/communication/ApiAuth.php';
 require dirname(__DIR__) . '/src/communication/ApiMapa.php';
+require dirname(__DIR__) . '/src/communication/ApiRecorridos.php';
 
 $rutaArchivo = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $fichero = __DIR__ . (is_string($rutaArchivo) ? $rutaArchivo : '/');
@@ -64,6 +66,7 @@ $logica = new Logica(
 );
 $api = new ApiAuth($logica);
 $apiMapa = new ApiMapa($logica);
+$apiRecorridos = new ApiRecorridos($logica);
 
 
 $ruta = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
@@ -74,6 +77,13 @@ $autorizacion = is_string($autorizacion) ? $autorizacion : null;
 
 if (str_starts_with($ruta, '/api/mapa')) {
     [$estado, $respuesta] = $apiMapa->manejar(
+        $metodo,
+        $ruta,
+        is_array($cuerpo) ? $cuerpo : null,
+        $autorizacion
+    );
+} elseif (str_starts_with($ruta, '/api/recorridos')) {
+    [$estado, $respuesta] = $apiRecorridos->manejar(
         $metodo,
         $ruta,
         is_array($cuerpo) ? $cuerpo : null,

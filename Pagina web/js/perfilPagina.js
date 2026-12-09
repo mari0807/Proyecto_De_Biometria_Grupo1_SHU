@@ -15,6 +15,8 @@ const volverUrl = desde === "admin" ? "admin.html" : "user.html";
 document.querySelector("#volver-origen").href = volverUrl;
 const btnVolverCuenta = document.querySelector("#btn-volver-cuenta");
 if (btnVolverCuenta) btnVolverCuenta.href = volverUrl;
+const btnMisRecorridos = document.querySelector("#btn-mis-recorridos");
+if (btnMisRecorridos) btnMisRecorridos.href = `recorridos.html?desde=${desde}`;
 
 const preview = document.querySelector("#perfil-preview");
 const mensajePagina = document.querySelector("#perfil-message");

@@ -118,4 +118,20 @@
     <string name="admin_password_aviso">Cópiala ahora: no se volverá a mostrar.</string>
     <string name="admin_password_copiada">Contraseña copiada al portapapeles.</string>
     <string name="admin_password_vacio">El servidor no devolvió la contraseña temporal.</string>
+    <string name="btn_recorridos">Mis recorridos</string>
+    <string name="btn_volver">Volver</string>
+    <string name="btn_consultar_recorridos">Consultar</string>
+    <string name="recorridos_titulo">Mis recorridos</string>
+    <string name="recorridos_subtitulo">Consulta tus mediciones por fecha</string>
+    <string name="recorridos_desde">Desde (YYYY-MM-DD)</string>
+    <string name="recorridos_hasta">Hasta (YYYY-MM-DD)</string>
+    <string name="recorridos_resumen">Distancia total: %1$s | Tramos: %2$d | Mediciones: %3$d</string>
+    <string name="recorridos_tabla_titulo">Mediciones</string>
+    <string name="recorridos_tabla_cabecera">Fecha y hora | Nodo | Contaminante | Valor | Coordenadas</string>
+    <string name="recorridos_sin_dias">No hay días con recorridos.</string>
+    <string name="recorridos_sin_mediciones">No hay mediciones en el periodo seleccionado.</string>
+    <string name="recorridos_sin_datos">Selecciona un rango para consultar tus recorridos.</string>
+    <string name="recorridos_fecha_invalida">La fecha no tiene un formato válido.</string>
+    <string name="recorridos_rango_invalido">El rango de fechas no es válido.</string>
+    <string name="recorridos_burbuja">%1$s\n%2$s\n%3$s: %4$s %5$s</string>
 </resources>
