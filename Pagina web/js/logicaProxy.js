@@ -440,8 +440,22 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
   };
 }
 
+function apiBasePorDefecto() {
+  // En hosting (InfinityFree, etc.) la API va en el mismo origen (/api/...).
+  // En XAMPP local seguimos usando http://localhost (Alias /api).
+  try {
+    const host = globalThis.location?.hostname ?? "";
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return globalThis.location.origin;
+    }
+  } catch (_) {
+    /* Node / tests sin location */
+  }
+  return "http://localhost";
+}
+
 export const logicaProxy = crearLogicaProxy({
   fetchImpl: (...args) => globalThis.fetch(...args),
   almacenamiento: globalThis.sessionStorage,
-  apiBase: "http://localhost",
+  apiBase: apiBasePorDefecto(),
 });
