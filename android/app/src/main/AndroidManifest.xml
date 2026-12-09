@@ -41,6 +41,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.MiSensorActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.AdminActivity"
             android:exported="false" />
 

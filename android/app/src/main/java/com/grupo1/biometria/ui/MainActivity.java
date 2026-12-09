@@ -1,6 +1,7 @@
 package com.grupo1.biometria.ui;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -171,6 +172,9 @@ public class MainActivity extends AppCompatActivity {
             }
         };
 
+        MaterialButton botonSensor = findViewById(R.id.btn_mi_sensor);
+        botonSensor.setOnClickListener(v -> startActivity(new Intent(this, MiSensorActivity.class)));
+
         MaterialButton botonRecorridos = findViewById(R.id.btn_recorridos);
         botonRecorridos.setOnClickListener(v -> startActivity(new Intent(this, RecorridosActivity.class)));
 
@@ -232,6 +236,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** -------------------- () --> punto:GeoPoint? -------------------- */
+    @SuppressLint("MissingPermission")
     private GeoPoint ultimaUbicacionConocida() {
         if (gestorUbicacion == null || !tienePermisoUbicacion()) {
             return null;

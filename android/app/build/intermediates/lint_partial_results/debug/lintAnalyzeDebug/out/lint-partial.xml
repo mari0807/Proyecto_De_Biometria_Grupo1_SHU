@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.13.2" type="partial_results">
+    <map id="UnsafeIntentLaunch">
+            <map id="unprotected">
+                <entry
+                    name="com.grupo1.biometria.ui.LoginActivity"
+                    boolean="true"/>
+            </map>
+    </map>
+    <map id="UnusedResources">
+        <location id="R.string.brand_name"
+            file="${:app*debug*MAIN*sourceProvider*0*resDir*0}/values/strings.xml"
+            line="6"
+            column="13"
+            startOffset="166"
+            endLine="6"
+            endColumn="30"
+            endOffset="183"/>
+        <location id="R.string.main_welcome"
+            file="${:app*debug*MAIN*sourceProvider*0*resDir*0}/values/strings.xml"
+            line="75"
+            column="13"
+            startOffset="4554"
+            endLine="75"
+            endColumn="32"
+            endOffset="4573"/>
+        <location id="R.string.msg_registro_ok"
+            file="${:app*debug*MAIN*sourceProvider*0*resDir*0}/values/strings.xml"
+            line="71"
+            column="13"
+            startOffset="4382"
+            endLine="71"
+            endColumn="35"
+            endOffset="4404"/>
+        <location id="R.string.ubicacion_sin_permiso"
+            file="${:app*debug*MAIN*sourceProvider*0*resDir*0}/values/strings.xml"
+            line="90"
+            column="13"
+            startOffset="5495"
+            endLine="90"
+            endColumn="41"
+            endOffset="5523"/>
+        <entry
+            name="model"
+            string="attr[selectableItemBackgroundBorderless(R)],color[primary(U),error_bg(U),error(U),success_bg(U),success(U),warning_bg(U),warning(U),neutral_bg(U),muted(U),surface(U),line(U),ink(U),background(U),campo_fondo(U),campo_borde(U),primary_dark(U),secondary(U),ic_launcher_background(U),on_primary(U)],dimen[espacio_pequeno(U),espacio(U),texto_titulo(U),texto_pequeno(U),texto_normal(U),espacio_grande(U)],drawable[bg_badge(U),bg_error(U),bg_estado_activo(U),bg_estado_aviso(U),bg_estado_inactivo(U),bg_tarjeta(U),ic_candado(U),ic_flecha_atras(U),ic_launcher_foreground(U),panel_blanco(U)],id[text_usuario(U),text_email(U),btn_logout(U),btn_nuevo_usuario(U),admin_cargando(U),admin_estado(U),btn_admin_reintentar(U),admin_vacio(U),lista_usuarios(U),input_email(U),campo_email(U),input_password(U),campo_password(U),link_olvidar(U),text_error_login(U),check_mantener_sesion(U),btn_login(U),link_registro(U),input_servidor(U),campo_servidor(U),mapa_cabecera(U),btn_recorridos(U),mapa(U),mapa_estado(U),mapa_leyenda(U),mapa_actualizacion(U),mapa_cargando(U),mapa_reintentar(U),btn_mi_sensor(U),btn_ubicacion(U),sensor_cabecera(U),btn_volver_sensor(U),sensor_cargando(U),sensor_cargando_texto(U),sensor_estado_mensaje(U),sensor_reintentar(U),sensor_vacio(U),sensor_vacio_titulo(U),sensor_vacio_texto(U),sensor_contenido(U),sensor_nombre(U),sensor_vinculado(U),sensor_enchufado(U),sensor_medicion_panel(U),sensor_valor(U),sensor_contaminante(U),sensor_fecha(U),sensor_categoria(U),sensor_sin_medicion(U),sensor_aviso_conexion(U),btn_actualizar_sensor(U),recorridos_cabecera(U),btn_volver_recorridos(U),recorridos_desde(U),recorridos_hasta(U),btn_consultar_recorridos(U),recorridos_resumen(U),recorridos_estado(U),recorridos_reintentar(U),recorridos_cargando(U),recorridos_mapa(U),recorridos_tabla_titulo(D),recorridos_tabla(U),btn_atras(U),input_nombre(U),campo_nombre(U),input_apellidos(U),campo_apellidos(U),req_longitud(U),req_mayuscula(U),req_minuscula(U),req_numero(U),req_signo(U),input_confirm_password(U),campo_confirm_password(U),check_terminos(U),link_terminos(U),text_error_terminos(U),text_error_register(U),btn_register(U),link_login(U),password_valor(U),btn_copiar_password(U),dialog_subtitulo(U),input_dialog_nombre(D),campo_dialog_nombre(U),input_dialog_apellidos(D),campo_dialog_apellidos(U),input_dialog_email(D),campo_dialog_email(U),campo_dialog_rol(U),campo_dialog_activo(U),dialog_mensaje(U),btn_dialog_guardar(U),btn_dialog_password(U),btn_dialog_borrar(U),fila_nombre(U),fila_detalle(U),fila_estado(U),detalle_nombre(U),detalle_categoria(U),detalle_contaminante(U),detalle_valor(U),detalle_ubicacion(U),detalle_fecha(U),detalle_grafica_titulo(U),detalle_grafica(U),detalle_grafica_vacio(U),detalle_cerrar(U)],layout[activity_admin(U),activity_login(U),activity_main(U),activity_mi_sensor(U),activity_recorridos(U),activity_register(U),dialog_password(U),dialog_usuario(U),fila_usuario(U),fragment_detalle_zona(U)],mipmap[ic_launcher(U)],string[app_name(U),admin_title(U),admin_subtitle(U),admin_badge(U),btn_logout(U),admin_gestion(U),btn_nuevo_usuario(U),mapa_reintentar(U),admin_sin_usuarios(U),login_title(U),login_subtitle(U),hint_email(U),placeholder_email(U),hint_password(U),placeholder_password(U),link_olvidar(U),check_mantener_sesion(U),btn_login(U),link_registro(U),hint_servidor(U),placeholder_servidor(U),pie_seguridad(U),mapa_titulo(U),mapa_subtitulo(U),btn_recorridos(U),btn_mi_sensor(U),btn_ubicacion(U),sensor_titulo(U),sensor_subtitulo(U),btn_volver(U),sensor_cargando(U),sensor_reintentar(U),sensor_sin_sensor_titulo(U),sensor_sin_sensor_texto(U),sensor_etiqueta(U),sensor_ultima_medicion(U),sensor_sin_mediciones(U),sensor_no_enchufado_aviso(U),sensor_actualizar(U),recorridos_titulo(U),recorridos_subtitulo(U),recorridos_desde(U),recorridos_hasta(U),btn_consultar_recorridos(U),recorridos_tabla_titulo(U),register_title(U),register_subtitle(U),hint_nombre(U),placeholder_nombre(U),hint_apellidos(U),placeholder_apellidos(U),placeholder_password_registro(U),password_requisitos(U),req_longitud(U),req_mayuscula(U),req_minuscula(U),req_numero(U),req_signo(U),hint_confirm_password(U),check_terminos(U),link_terminos(U),btn_register(U),link_login(U),admin_password_aviso(U),admin_btn_copiar(U),admin_rol(U),admin_cuenta_activa(U),btn_guardar_cambios(U),btn_generar_password(U),btn_borrar_cuenta(U),detalle_evolucion(U),detalle_sin_mediciones(U),detalle_cerrar(U),brand_name(D),titulo_recuperar(U),recuperar_subtitulo(U),msg_recuperar(U),btn_soporte(U),link_volver_login(U),error_terminos(U),titulo_terminos(U),terminos_contenido(U),dialog_aceptar(U),dialog_cancelar(U),error_campo_obligatorio(U),error_login_campos(U),error_email_invalido(U),error_passwords_distintas(U),error_red(U),msg_registro_ok(D),comprobando_sesion(U),main_welcome(D),ubicacion_obteniendo(U),ubicacion_permiso_denegado(U),ubicacion_no_disponible(U),ubicacion_sin_permiso(D),ubicacion_sin_servicio(U),admin_alta_subtitulo(U),admin_editando_subtitulo(U),btn_crear_usuario(U),admin_confirmar_guardar_titulo(U),admin_confirmar_guardar_texto(U),admin_confirmar_alta_titulo(U),admin_confirmar_alta_texto(U),admin_confirmar_password_titulo(U),admin_confirmar_password_texto(U),admin_confirmar_borrar_titulo(U),admin_confirmar_borrar_texto(U),admin_password_titulo(U),admin_password_copiada(U),admin_password_vacio(U),recorridos_resumen(U),recorridos_tabla_cabecera(U),recorridos_sin_dias(U),recorridos_sin_mediciones(U),recorridos_sin_datos(U),recorridos_fecha_invalida(U),recorridos_rango_invalido(U),recorridos_burbuja(U),sensor_nombre_desconocido(U),sensor_vinculado(U),sensor_no_vinculado(U),sensor_enchufado(U),sensor_desconectado(U),sensor_esperando_medicion(U),sensor_contaminante(U),sensor_categoria(U),sensor_valor_unidad(U),sensor_valor_sin_unidad(U),sensor_error(U)],style[Theme_Biometria(U),Widget_Material3_Button_TextButton(R),Widget_Material3_TextInputLayout_OutlinedBox(R),Widget_Material3_Button_ElevatedButton(R),Theme_Material3_Light_NoActionBar(R)];1a^1,1b^2^3,1c^4^5,1d^6^7,1e^8^9,1f^a^b,20^9,21^c,23^a^b,91^d^9d^c^9e^9^1f^1a^9f^1^a0^a1^a2^1b^3^a3^11f^a4,92^d^a5^c^a6^9^a7^e^f^a8^120^a9^aa^ab^1^1b^3^ac^ad^ae^af^b0^20^b1,93^10^14^15^b2^16^b3^17^b4^11f^a0^23^c^a3^b5^121^b6,94^10^14^15^b7^16^b8^17^b9^11f^ba^9^1b^3^bb^1f^bc^c^18^bd^be^11^1e^bf^1^c0^c1^7^c2,95^10^14^15^c3^16^c4^17^b9^11f^23^c5^c6^c7^c^a3^c8^18,96^d^0^9c^21^c9^c^ca^9^cb^e^f^cc^120^cd^ce^a7^a8^a9^cf^d0^d1^d2^d3^d4^d5^d6^d7^d8^1^1b^3^d9^da^20^b1,97^15^14^db^9^e^c^dc,98^14^15^9^cb^e^f^120^cd^a7^dd^de^c^1b^3^df^e0^11f^e1,99^1f^c^9,9a^19^15^14^b^c^16^17^9^1^e2^18^e3^e4,9b^12^22,11e^122^1^13^11^d^3^a;;;"/>
+    </map>
+
+</incidents>

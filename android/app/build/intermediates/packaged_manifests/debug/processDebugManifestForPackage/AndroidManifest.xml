@@ -71,6 +71,9 @@
             android:name="com.grupo1.biometria.ui.RecorridosActivity"
             android:exported="false" />
         <activity
+            android:name="com.grupo1.biometria.ui.MiSensorActivity"
+            android:exported="false" />
+        <activity
             android:name="com.grupo1.biometria.ui.AdminActivity"
             android:exported="false" />
 

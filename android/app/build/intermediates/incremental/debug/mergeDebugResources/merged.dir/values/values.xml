@@ -1165,6 +1165,7 @@
     <color name="mtrl_textinput_focused_box_stroke_color">#00000000</color>
     <color name="mtrl_textinput_hovered_box_stroke_color">#DE000000</color>
     <color name="muted">#667D8D</color>
+    <color name="neutral_bg">#F1F4F6</color>
     <color name="notification_action_color_filter">#ffffffff</color>
     <color name="notification_icon_bg_color">#ff9e9e9e</color>
     <color name="on_primary">#FFFFFF</color>
@@ -1186,6 +1187,7 @@
     <color name="secondary_text_disabled_material_dark">#36ffffff</color>
     <color name="secondary_text_disabled_material_light">#24000000</color>
     <color name="success">#1F6B32</color>
+    <color name="success_bg">#E6F6EC</color>
     <color name="surface">#FFFFFF</color>
     <color name="switch_thumb_disabled_material_dark">#ff616161</color>
     <color name="switch_thumb_disabled_material_light">#ffbdbdbd</color>
@@ -1193,6 +1195,8 @@
     <color name="switch_thumb_normal_material_light">#fff1f1f1</color>
     <color name="tooltip_background_dark">#e6616161</color>
     <color name="tooltip_background_light">#e6FFFFFF</color>
+    <color name="warning">#B35C12</color>
+    <color name="warning_bg">#FDF3E6</color>
     <dimen name="abc_action_bar_content_inset_material">16dp</dimen>
     <dimen name="abc_action_bar_content_inset_with_nav">72dp</dimen>
     <dimen name="abc_action_bar_default_height_material">56dp</dimen>
@@ -2493,6 +2497,7 @@
     <string name="btn_guardar_cambios">Guardar cambios</string>
     <string name="btn_login">Iniciar sesión</string>
     <string name="btn_logout">Cerrar sesión</string>
+    <string name="btn_mi_sensor">Mi sensor</string>
     <string name="btn_nuevo_usuario">Nuevo usuario</string>
     <string name="btn_recorridos">Mis recorridos</string>
     <string name="btn_register">Registrarme</string>
@@ -2748,6 +2753,28 @@
   </string>
     <string description="Content description for the X button to clear text [CHAR_LIMIT=NONE]" name="searchview_clear_text_content_description">Clear text</string>
     <string description="Content description for the navigation button to return to the previous screen [CHAR_LIMIT=NONE]" name="searchview_navigation_content_description">Back</string>
+    <string name="sensor_actualizar">Actualizar</string>
+    <string name="sensor_cargando">Consultando el estado del sensor…</string>
+    <string name="sensor_categoria">Calidad: %1$s</string>
+    <string name="sensor_contaminante">Contaminante: %1$s</string>
+    <string name="sensor_desconectado">Sin conexión</string>
+    <string name="sensor_enchufado">Enchufado</string>
+    <string name="sensor_error">No se ha podido consultar el sensor.</string>
+    <string name="sensor_esperando_medicion">El sensor está enchufado. Esperando la primera medición…</string>
+    <string name="sensor_etiqueta">SENSOR</string>
+    <string name="sensor_no_enchufado_aviso">El sensor está vinculado, pero no está enviando datos ahora mismo.</string>
+    <string name="sensor_no_vinculado">No vinculado</string>
+    <string name="sensor_nombre_desconocido">Sensor sin nombre</string>
+    <string name="sensor_reintentar">Reintentar</string>
+    <string name="sensor_sin_mediciones">Todavía no hay mediciones de este sensor.</string>
+    <string name="sensor_sin_sensor_texto">Cuando vincules un sensor aparecerá aquí su estado y su última medición.</string>
+    <string name="sensor_sin_sensor_titulo">No tienes ningún sensor vinculado</string>
+    <string name="sensor_subtitulo">Estado y última medición</string>
+    <string name="sensor_titulo">Mi sensor</string>
+    <string name="sensor_ultima_medicion">Última medición</string>
+    <string name="sensor_valor_sin_unidad">%1$s</string>
+    <string name="sensor_valor_unidad">%1$s %2$s</string>
+    <string name="sensor_vinculado">Vinculado</string>
     <string name="set_mode_hide_me">hiding my current location</string>
     <string name="set_mode_offline">Set to offline mode</string>
     <string name="set_mode_online">Set to online mode</string>

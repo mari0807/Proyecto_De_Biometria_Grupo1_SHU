@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:2:1-49:12
-INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:2:1-49:12
-INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:2:1-49:12
-INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:2:1-49:12
+ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:2:1-53:12
+INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:2:1-53:12
+INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:2:1-53:12
+INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:2:1-53:12
 MERGED from [com.google.android.material:material:1.13.0] C:\Users\rauls\.gradle\caches\8.13\transforms\216dd451c749f65f97928c761575dd4d\transformed\material-1.13.0\AndroidManifest.xml:17:1-24:12
 MERGED from [androidx.constraintlayout:constraintlayout:2.2.1] C:\Users\rauls\.gradle\caches\8.13\transforms\4eb14ff20c758d85950e5b0f4828be22\transformed\constraintlayout-2.2.1\AndroidManifest.xml:2:1-9:12
 MERGED from [androidx.appcompat:appcompat-resources:1.7.1] C:\Users\rauls\.gradle\caches\8.13\transforms\ac6ae338b2ff24661580638324d7ac0d\transformed\appcompat-resources-1.7.1\AndroidManifest.xml:2:1-7:12
@@ -65,8 +65,8 @@ ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\s
 	android:name
 		ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:9:22-78
 application
-ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:11:5-47:19
-INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:11:5-47:19
+ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:11:5-51:19
+INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:11:5-51:19
 MERGED from [com.google.android.material:material:1.13.0] C:\Users\rauls\.gradle\caches\8.13\transforms\216dd451c749f65f97928c761575dd4d\transformed\material-1.13.0\AndroidManifest.xml:22:5-20
 MERGED from [com.google.android.material:material:1.13.0] C:\Users\rauls\.gradle\caches\8.13\transforms\216dd451c749f65f97928c761575dd4d\transformed\material-1.13.0\AndroidManifest.xml:22:5-20
 MERGED from [androidx.constraintlayout:constraintlayout:2.2.1] C:\Users\rauls\.gradle\caches\8.13\transforms\4eb14ff20c758d85950e5b0f4828be22\transformed\constraintlayout-2.2.1\AndroidManifest.xml:7:5-20
@@ -139,12 +139,18 @@ ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\s
 		ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:41:13-37
 	android:name
 		ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:40:13-50
-activity#com.grupo1.biometria.ui.AdminActivity
+activity#com.grupo1.biometria.ui.MiSensorActivity
 ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:43:9-45:40
 	android:exported
 		ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:45:13-37
 	android:name
-		ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:44:13-45
+		ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:44:13-48
+activity#com.grupo1.biometria.ui.AdminActivity
+ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:47:9-49:40
+	android:exported
+		ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:49:13-37
+	android:name
+		ADDED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml:48:13-45
 uses-sdk
 INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from C:\Users\rauls\Desktop\Proyecto_De_Biometria_Grupo1_SHU\android\app\src\main\AndroidManifest.xml
