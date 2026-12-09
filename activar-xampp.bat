@@ -31,7 +31,16 @@ if not exist "%REPO%\servidor\public\perfiles\" mkdir "%REPO%\servidor\public\pe
 :: 403 en todo, y en ANSI no arranca. Todos los Alias pasan por este atajo
 :: sin acentos, asi el montaje funciona igual en cualquier PC del equipo.
 set "ATAJO=%XAMPP%\queaire_repo"
-if exist "%ATAJO%" rmdir "%ATAJO%" 2>nul
+:: Se borra SIEMPRE (sin preguntar): un junction cuyo destino desaparecio
+:: (p. ej. al mover el repo de disco) no lo detecta "if exist", y entonces
+:: mklink fallaria por "ya existe". rmdir solo quita el enlace, no el repo.
+cmd /c rmdir "%ATAJO%" 2>nul
+if exist "%ATAJO%" (
+  echo ERROR: no se pudo quitar el enlace anterior "%ATAJO%".
+  echo        Borralo a mano y vuelve a ejecutar este script.
+  pause
+  exit /b 1
+)
 mklink /J "%ATAJO%" "%REPO%" >nul 2>&1
 if errorlevel 1 (
   echo Aviso: no se pudo crear el enlace "%ATAJO%".
@@ -114,7 +123,9 @@ exit /b 0
 :enlace
 set "DEST=%~1"
 set "ORIG=%~2"
-if exist "%DEST%" rmdir "%DEST%" 2>nul
+:: Igual que con el atajo: borrar siempre el enlace previo (tambien si su
+:: destino desaparecio). rmdir no toca el contenido real del repo.
+cmd /c rmdir "%DEST%" 2>nul
 if exist "%DEST%\" (
   echo Aviso: "%DEST%" ya existe y no es enlace; se usa el Alias de Apache.
   exit /b 0
