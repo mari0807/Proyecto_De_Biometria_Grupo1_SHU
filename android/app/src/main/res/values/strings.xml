@@ -164,4 +164,13 @@
     <string name="recuperar_subtitulo_app">Te enviaremos un enlace por correo</string>
     <string name="recuperar_explicacion">Escribe el correo de tu cuenta. Si está registrado, recibirás un mensaje con un enlace para elegir una contraseña nueva.</string>
     <string name="recuperar_btn">Enviar enlace</string>
+
+    <!-- H26-T1: mi ubicación en el mapa -->
+    <string name="mapa_mi_ubicacion">Centrar en mi ubicación</string>
+    <string name="ubicacion_buscando">Buscando tu ubicación…</string>
+    <string name="ubicacion_sin_permiso_titulo">Ubicación desactivada</string>
+    <string name="ubicacion_sin_permiso_texto">Sin permiso de ubicación no podemos mostrar dónde estás en el mapa ni centrarlo en tu posición. Puedes activarlo en los ajustes de la aplicación.</string>
+    <string name="ubicacion_abrir_ajustes">Abrir ajustes</string>
+    <string name="ubicacion_desactivada_texto">La ubicación está desactivada en el móvil. Actívala para ver tu posición en el mapa.</string>
+    <string name="ubicacion_error">No se ha podido obtener tu ubicación. Comprueba que el GPS está activado e inténtalo de nuevo.</string>
 </resources>

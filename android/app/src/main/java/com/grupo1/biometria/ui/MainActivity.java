@@ -1,13 +1,20 @@
 package com.grupo1.biometria.ui;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -21,7 +28,9 @@ import com.grupo1.biometria.mapa.ClienteMapa;
 import com.grupo1.biometria.mapa.DetalleZonaBottomSheet;
 import com.grupo1.biometria.mapa.Formato;
 import com.grupo1.biometria.mapa.LeyendaView;
+import com.grupo1.biometria.mapa.PosicionOverlay;
 import com.grupo1.biometria.mapa.PuntosOverlay;
+import com.grupo1.biometria.mapa.UbicacionUsuario;
 import com.grupo1.biometria.mapa.model.PuntoMapa;
 import com.grupo1.biometria.mapa.model.ZonaDetalle;
 import com.grupo1.biometria.util.Rol;
@@ -58,6 +67,15 @@ public class MainActivity extends AppCompatActivity {
 
     private AuthRepository repositorio;
     private ClienteMapa cliente;
+
+    // H26-T1: ubicación del usuario
+    private PosicionOverlay capaPosicion;
+    private UbicacionUsuario ubicacion;
+    private ActivityResultLauncher<String[]> permisosUbicacion;
+    private final Handler manejador = new Handler(Looper.getMainLooper());
+    private Runnable avisoSinUbicacion;
+    private boolean escuchandoUbicacion;
+    private boolean centradoInicial;
 
     /**
      * --------------------
@@ -106,8 +124,29 @@ public class MainActivity extends AppCompatActivity {
 
         capaCalor = new CalorOverlay(this);
         capaPuntos = new PuntosOverlay(this, punto -> abrirDetalle(punto.getIdNodo()));
+        capaPosicion = new PosicionOverlay();
         mapa.getOverlays().add(capaCalor);
         mapa.getOverlays().add(capaPuntos);
+        mapa.getOverlays().add(capaPosicion);
+
+        // H26-T1: permiso de ubicación y botón «centrar en mí».
+        ubicacion = new UbicacionUsuario(this);
+        permisosUbicacion = registerForActivityResult(
+                new ActivityResultContracts.RequestMultiplePermissions(),
+                resultado -> {
+                    boolean concedido = false;
+                    for (Boolean valor : resultado.values()) {
+                        if (Boolean.TRUE.equals(valor)) {
+                            concedido = true;
+                        }
+                    }
+                    if (concedido) {
+                        iniciarUbicacion(true);
+                    } else {
+                        mostrarAvisoSinPermiso();
+                    }
+                });
+        findViewById(R.id.mapa_ubicacion).setOnClickListener(v -> centrarEnMi());
 
         // La URL base es la misma que usa el login (campo «Servidor»).
         cliente = new ClienteMapa(UrlServidor.url(this), () -> {
@@ -126,6 +165,119 @@ public class MainActivity extends AppCompatActivity {
         });
 
         cargarPuntos();
+
+        // Si ya hay permiso, se empieza a escuchar sin pedir nada al usuario.
+        if (UbicacionUsuario.tienePermiso(this)) {
+            iniciarUbicacion(false);
+        }
+    }
+
+    /**
+     * --------------------
+     * centrar --> iniciar_ubicacion() -->
+     * --------------------
+     */
+    private void iniciarUbicacion(boolean centrar) {
+        if (ubicacion == null || !UbicacionUsuario.tienePermiso(this)) {
+            return;
+        }
+        if (!UbicacionUsuario.ubicacionActivada(this)) {
+            Toast.makeText(this, R.string.ubicacion_desactivada_texto, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (centrar) {
+            Toast.makeText(this, R.string.ubicacion_buscando, Toast.LENGTH_SHORT).show();
+            programarAvisoSinUbicacion();
+        }
+        if (escuchandoUbicacion) {
+            centrarEnPosicion();
+            return;
+        }
+
+        escuchandoUbicacion = true;
+        ubicacion.iniciar(new UbicacionUsuario.Escucha() {
+            /** -------------------- lat, lon, precision --> () -------------------- */
+            @Override
+            public void onUbicacion(double latitud, double longitud, float precisionMetros) {
+                capaPosicion.setUbicacion(latitud, longitud, precisionMetros);
+                mapa.invalidate();
+                cancelarAvisoSinUbicacion();
+                if (!centradoInicial && centrar) {
+                    centrarEnPosicion();
+                    centradoInicial = true;
+                }
+            }
+
+            /** -------------------- mensaje: Text --> () -------------------- */
+            @Override
+            public void onError(String mensaje) {
+                cancelarAvisoSinUbicacion();
+                Toast.makeText(MainActivity.this, mensaje, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /**
+     * --------------------
+     * () --> centrar_en_mi() -->
+     * --------------------
+     */
+    private void centrarEnMi() {
+        if (!UbicacionUsuario.tienePermiso(this)) {
+            permisosUbicacion.launch(new String[]{
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION});
+            return;
+        }
+        if (!escuchandoUbicacion) {
+            iniciarUbicacion(true);
+        } else {
+            centrarEnPosicion();
+            if (capaPosicion.getUbicacion() == null) {
+                Toast.makeText(this, R.string.ubicacion_buscando, Toast.LENGTH_SHORT).show();
+                programarAvisoSinUbicacion();
+            }
+        }
+    }
+
+    /** -------------------- () --> () -------------------- */
+    private void centrarEnPosicion() {
+        if (capaPosicion == null || capaPosicion.getUbicacion() == null || mapa == null) {
+            return;
+        }
+        if (mapa.getZoomLevelDouble() < 15) {
+            mapa.getController().setZoom(16.0);
+        }
+        mapa.getController().animateTo(capaPosicion.getUbicacion());
+    }
+
+    /** -------------------- () --> () -------------------- */
+    private void programarAvisoSinUbicacion() {
+        cancelarAvisoSinUbicacion();
+        avisoSinUbicacion = () -> Toast.makeText(this, R.string.ubicacion_error, Toast.LENGTH_LONG).show();
+        manejador.postDelayed(avisoSinUbicacion, 25000L);
+    }
+
+    /** -------------------- () --> () -------------------- */
+    private void cancelarAvisoSinUbicacion() {
+        if (avisoSinUbicacion != null) {
+            manejador.removeCallbacks(avisoSinUbicacion);
+            avisoSinUbicacion = null;
+        }
+    }
+
+    /** -------------------- () --> aviso_sin_permiso() --> () -------------------- */
+    private void mostrarAvisoSinPermiso() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ubicacion_sin_permiso_titulo)
+                .setMessage(R.string.ubicacion_sin_permiso_texto)
+                .setPositiveButton(R.string.ubicacion_abrir_ajustes, (dialogo, cual) -> {
+                    Intent ajustes = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName()));
+                    startActivity(ajustes);
+                })
+                .setNegativeButton(R.string.dialog_cancelar, null)
+                .show();
     }
 
     /**
@@ -138,6 +290,10 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (mapa != null) {
             mapa.onResume();
+        }
+        // Al volver a la pantalla se reanuda la escucha si ya hay permiso.
+        if (ubicacion != null && UbicacionUsuario.tienePermiso(this) && !escuchandoUbicacion) {
+            iniciarUbicacion(false);
         }
     }
 
@@ -152,6 +308,12 @@ public class MainActivity extends AppCompatActivity {
         if (mapa != null) {
             mapa.onPause();
         }
+        // Se deja de escuchar la ubicación al salir de la pantalla (batería).
+        if (ubicacion != null) {
+            ubicacion.detener();
+        }
+        escuchandoUbicacion = false;
+        cancelarAvisoSinUbicacion();
     }
 
     /**
@@ -164,6 +326,10 @@ public class MainActivity extends AppCompatActivity {
         if (cliente != null) {
             cliente.cerrar();
         }
+        if (ubicacion != null) {
+            ubicacion.detener();
+        }
+        cancelarAvisoSinUbicacion();
         super.onDestroy();
     }
 

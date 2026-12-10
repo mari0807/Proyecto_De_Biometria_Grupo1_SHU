@@ -107,6 +107,21 @@
             android:layout_gravity="center"
             android:visibility="gone" />
 
+        <!-- H26-T1: centrar el mapa en la ubicación del usuario. -->
+        <ImageButton
+            android:id="@+id/mapa_ubicacion"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="@dimen/espacio"
+            android:layout_marginBottom="96dp"
+            android:background="@drawable/bg_boton_mapa"
+            android:contentDescription="@string/mapa_mi_ubicacion"
+            android:elevation="3dp"
+            android:padding="12dp"
+            android:src="@drawable/ic_mi_ubicacion"
+            app:tint="@color/primary" />
+
         <Button
             android:id="@+id/mapa_reintentar"
             android:layout_width="wrap_content"
