@@ -191,6 +191,44 @@ CONSTRAINTS:
 
 + MEDICION: (id_contaminante, fecha_hora), (id_nodo, fecha_hora), (latitud, longitud)
 + NOTIFICACION: (id_usuario, activa, leida)
++ CONVERSACION: (id_usuario, estado, activa)
++ MENSAJE: (id_conversacion, fecha)
+
+### CONVERSACION
+
+====================================================================================
+TABLE: CONVERSACION
+DESCRIPTION: Consulta de soporte abierta por un usuario (H31). `estado` pasa a cerrada al finalizar.
+COLUMNS:
++ id_conversacion | INT UNSIGNED | NOT NULL | AUTO_INCREMENT
++ id_usuario | INT UNSIGNED | NOT NULL | -
++ asunto | VARCHAR(150) | NOT NULL | -
++ estado | ENUM('abierta','cerrada') | NOT NULL | DEFAULT 'abierta'
++ fecha_inicio | DATETIME | NOT NULL | DEFAULT CURRENT_TIMESTAMP
++ fecha_cierre | DATETIME | NULL | -
++ activa | BOOLEAN | NOT NULL | DEFAULT TRUE
+PRIMARY KEY: id_conversacion
+FOREIGN KEYS:
++ id_usuario -> USUARIO(id_usuario) | ON DELETE CASCADE ON UPDATE RESTRICT
+====================================================================================
+
+### MENSAJE
+
+====================================================================================
+TABLE: MENSAJE
+DESCRIPTION: Mensajes de una conversación (H31). `id_autor` puede ser el usuario o un administrador.
+COLUMNS:
++ id_mensaje | INT UNSIGNED | NOT NULL | AUTO_INCREMENT
++ id_conversacion | INT UNSIGNED | NOT NULL | -
++ id_autor | INT UNSIGNED | NOT NULL | -
++ texto | VARCHAR(1000) | NOT NULL | -
++ leido | BOOLEAN | NOT NULL | DEFAULT FALSE
++ fecha | DATETIME | NOT NULL | DEFAULT CURRENT_TIMESTAMP
+PRIMARY KEY: id_mensaje
+FOREIGN KEYS:
++ id_conversacion -> CONVERSACION(id_conversacion) | ON DELETE CASCADE ON UPDATE RESTRICT
++ id_autor -> USUARIO(id_usuario) | ON DELETE CASCADE ON UPDATE RESTRICT
+====================================================================================
 
 ### Seed (mínimo)
 

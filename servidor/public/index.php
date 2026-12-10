@@ -11,6 +11,7 @@ use QueAire\Communication\ApiMapa;
 use QueAire\Database\Conexion;
 use QueAire\Database\MedicionRepositorio;
 use QueAire\Database\NotificacionRepositorio;
+use QueAire\Database\ConversacionRepositorio;
 use QueAire\Database\UsuarioRepositorio;
 
 require dirname(__DIR__) . '/src/database/CorreoYaRegistrado.php';
@@ -20,6 +21,7 @@ require dirname(__DIR__) . '/src/database/Conexion.php';
 require dirname(__DIR__) . '/src/database/UsuarioRepositorio.php';
 require dirname(__DIR__) . '/src/database/MedicionRepositorio.php';
 require dirname(__DIR__) . '/src/database/NotificacionRepositorio.php';
+require dirname(__DIR__) . '/src/database/ConversacionRepositorio.php';
 require dirname(__DIR__) . '/src/business_logic/ResultadoAuth.php';
 require dirname(__DIR__) . '/src/business_logic/Token.php';
 require dirname(__DIR__) . '/src/business_logic/CorreoEnviador.php';
@@ -108,7 +110,8 @@ $logica = new Logica(
     $correo,
     (int) ($config['confirmacion_ttl'] ?? 86400),
     $urlBase,
-    new NotificacionRepositorio($pdo)
+    new NotificacionRepositorio($pdo),
+    new ConversacionRepositorio($pdo)
 );
 $api = new ApiAuth($logica);
 $apiMapa = new ApiMapa($logica);

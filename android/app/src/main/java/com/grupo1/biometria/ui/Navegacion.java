@@ -53,6 +53,8 @@ public final class Navegacion {
                     ? MainActivity.class
                     : destino == R.id.nav_avisos
                     ? NotificacionesActivity.class
+                    : destino == R.id.nav_soporte
+                    ? SoporteActivity.class
                     : destino == R.id.nav_usuarios
                     ? AdminActivity.class
                     : PerfilActivity.class;

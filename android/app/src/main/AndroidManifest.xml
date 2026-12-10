@@ -50,6 +50,15 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.SoporteActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.ChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.AdminActivity"
             android:exported="false" />
 

@@ -167,3 +167,16 @@ Cabecera en todas: `Authorization: Bearer <token>`.
 
 Los correos siguen enviándose solo desde el servidor (`config.php`: `correo_modo` php/smtp/archivo);
 la app nunca manda correo, únicamente llama a estas rutas.
+
+### Comunicaciones (H31)
+
+Cabecera en todas: `Authorization: Bearer <token>`. El usuario accede a sus
+conversaciones; un `admin` accede a todas.
+
+| Ruta | Método | Body | Acierto | Errores |
+| :--- | :--- | :--- | :--- | :--- |
+| `/api/comunicaciones` | GET | — | 200 `{ok, conversaciones: [{id_conversacion, asunto, estado, fecha_inicio, fecha_cierre, id_usuario, email, ultimo_mensaje, ultima_fecha}]}` | 401 |
+| `/api/comunicaciones` | POST | `{asunto, mensaje}` | 200 `{ok, mensaje, id_conversacion}` | 400 datos, 401 |
+| `/api/comunicaciones/{id}` | GET | — | 200 `{ok, conversacion, mensajes: [{id_mensaje, id_autor, autor, email, texto, fecha}]}` | 401, 403, 400 |
+| `/api/comunicaciones/{id}/mensajes` | POST | `{texto}` | 200 `{ok, mensaje}`; avisa a la otra parte con una notificación | 400 (cerrada), 401, 403 |
+| `/api/comunicaciones/{id}/cerrar` | POST | — | 200 `{ok, mensaje}` | 400, 401, 403 |

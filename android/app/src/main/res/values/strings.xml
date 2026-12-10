@@ -124,6 +124,7 @@
     <string name="nav_perfil">Perfil</string>
     <string name="nav_usuarios">Usuarios</string>
     <string name="nav_avisos">Avisos</string>
+    <string name="nav_soporte">Soporte</string>
     <string name="perfil_titulo">Perfil</string>
     <string name="perfil_subtitulo">Cuenta y preferencias</string>
 
@@ -141,6 +142,20 @@
     <string name="avisos_al_dia">Todo leído</string>
     <string name="avisos_confirmar_borrar_titulo">¿Borrar todas las notificaciones?</string>
     <string name="avisos_confirmar_borrar_texto">Dejarán de aparecer en la lista. Esta acción no se puede deshacer.</string>
+
+    <!-- H31: comunicaciones -->
+    <string name="soporte_titulo">Soporte</string>
+    <string name="soporte_subtitulo">Consultas con el equipo de QuéAire</string>
+    <string name="soporte_vacio">No tienes consultas. Pulsa «Nueva consulta» para escribir al equipo de soporte.</string>
+    <string name="soporte_nueva">Nueva consulta</string>
+    <string name="soporte_abierta">Abierta</string>
+    <string name="soporte_cerrada">Cerrada</string>
+    <string name="chat_escribir">Escribe un mensaje</string>
+    <string name="chat_enviar">Enviar</string>
+    <string name="chat_cerrar">Cerrar consulta</string>
+    <string name="chat_cerrada_aviso">Esta consulta está cerrada. Crea una nueva si necesitas ayuda.</string>
+    <string name="chat_confirmar_cierre_titulo">¿Cerrar esta consulta?</string>
+    <string name="chat_confirmar_cierre_texto">No podrás seguir escribiendo en ella. Esta acción no se puede deshacer.</string>
     <string name="perfil_grupo_cuenta">Cuenta</string>
     <string name="perfil_rol_admin">Administrador</string>
     <string name="perfil_rol_tecnico">Técnico</string>

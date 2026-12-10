@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace QueAire\BusinessLogic;
 
 use QueAire\Database\CorreoYaRegistrado;
+use QueAire\Database\ConversacionRepositorio;
 use QueAire\Database\NotificacionRepositorio;
 use QueAire\Database\RepositorioMediciones;
 use QueAire\Database\RepositorioUsuarios;
@@ -37,7 +38,8 @@ final class Logica
         ?CorreoEnviador $correo = null,
         private int $confirmacionTtl = self::CONFIRMACION_TTL_DEFECTO,
         private string $urlBase = 'http://localhost',
-        private ?NotificacionRepositorio $notificaciones = null
+        private ?NotificacionRepositorio $notificaciones = null,
+        private ?ConversacionRepositorio $conversaciones = null
     ) {
         $this->reloj = $reloj ?? static fn (): int => time();
         $this->correo = $correo ?? new CorreoArchivo(dirname(__DIR__, 2) . '/tmp/correos');
@@ -824,6 +826,218 @@ final class Logica
             ResultadoAuth::usuarioVacio(),
             ''
         );
+    }
+
+    /**
+     * --------------------
+     * token: Text --> listarConversaciones() --> (ok, codigo, mensaje, conversaciones)
+     * --------------------
+     * H31: el usuario ve las suyas; el administrador, todas.
+     */
+    public function listarConversaciones(string $token): array
+    {
+        $usuario = $this->usuarioDelToken($token);
+        if ($usuario === null) {
+            return ['ok' => false, 'codigo' => 'sesion_invalida',
+                'mensaje' => 'La sesión no es válida.', 'conversaciones' => []];
+        }
+
+        $repositorio = $this->repositorioConversaciones();
+        $conversaciones = $this->esAdmin($usuario)
+                ? $repositorio->listarTodas()
+                : $repositorio->listarDeUsuario((int) $usuario['id_usuario']);
+
+        return ['ok' => true, 'codigo' => 'ok', 'mensaje' => 'Conversaciones.',
+            'conversaciones' => $conversaciones];
+    }
+
+    /**
+     * --------------------
+     * token, asunto, mensaje --> crearConversacion() --> (ok, codigo, mensaje, id_conversacion)
+     * --------------------
+     */
+    public function crearConversacion(string $token, string $asunto, string $mensaje): array
+    {
+        $usuario = $this->usuarioDelToken($token);
+        if ($usuario === null) {
+            return ['ok' => false, 'codigo' => 'sesion_invalida',
+                'mensaje' => 'La sesión no es válida.', 'id_conversacion' => 0];
+        }
+
+        $asunto = trim($asunto);
+        $mensaje = trim($mensaje);
+        if ($asunto === '') {
+            return ['ok' => false, 'codigo' => 'datos_invalidos',
+                'mensaje' => 'El asunto es obligatorio.', 'id_conversacion' => 0];
+        }
+        if (mb_strlen($asunto) > 150) {
+            return ['ok' => false, 'codigo' => 'datos_invalidos',
+                'mensaje' => 'El asunto es demasiado largo (máx. 150).', 'id_conversacion' => 0];
+        }
+        if ($mensaje === '') {
+            return ['ok' => false, 'codigo' => 'datos_invalidos',
+                'mensaje' => 'El mensaje es obligatorio.', 'id_conversacion' => 0];
+        }
+        if (mb_strlen($mensaje) > 1000) {
+            return ['ok' => false, 'codigo' => 'datos_invalidos',
+                'mensaje' => 'El mensaje es demasiado largo (máx. 1000).', 'id_conversacion' => 0];
+        }
+
+        $id = $this->repositorioConversaciones()->crear((int) $usuario['id_usuario'], $asunto, $mensaje);
+        $this->avisarAdmins('Nueva consulta: ' . $asunto,
+                $usuario['email'] . ' ha abierto una consulta de soporte.');
+
+        return ['ok' => true, 'codigo' => 'ok',
+            'mensaje' => 'Consulta enviada. Te responderemos por aquí.',
+            'id_conversacion' => $id];
+    }
+
+    /**
+     * --------------------
+     * token, id_conversacion --> verConversacion() --> (ok, codigo, mensaje, conversacion, mensajes)
+     * --------------------
+     */
+    public function verConversacion(string $token, int $idConversacion): array
+    {
+        $usuario = $this->usuarioDelToken($token);
+        if ($usuario === null) {
+            return ['ok' => false, 'codigo' => 'sesion_invalida',
+                'mensaje' => 'La sesión no es válida.', 'conversacion' => null, 'mensajes' => []];
+        }
+
+        $repositorio = $this->repositorioConversaciones();
+        $conversacion = $repositorio->obtener($idConversacion);
+        if ($conversacion === null) {
+            return ['ok' => false, 'codigo' => 'datos_invalidos',
+                'mensaje' => 'No se ha encontrado esa consulta.', 'conversacion' => null, 'mensajes' => []];
+        }
+        if (!$this->puedeVer($usuario, $conversacion)) {
+            return ['ok' => false, 'codigo' => 'sin_permiso',
+                'mensaje' => 'No tienes acceso a esa consulta.', 'conversacion' => null, 'mensajes' => []];
+        }
+
+        return ['ok' => true, 'codigo' => 'ok', 'mensaje' => 'Conversación.',
+            'conversacion' => $conversacion, 'mensajes' => $repositorio->mensajes($idConversacion)];
+    }
+
+    /**
+     * --------------------
+     * token, id_conversacion, texto --> enviarMensaje() --> ResultadoAuth
+     * --------------------
+     */
+    public function enviarMensaje(string $token, int $idConversacion, string $texto): ResultadoAuth
+    {
+        $usuario = $this->usuarioDelToken($token);
+        if ($usuario === null) {
+            return ResultadoAuth::fallo('sesion_invalida', 'La sesión no es válida.');
+        }
+
+        $texto = trim($texto);
+        if ($texto === '') {
+            return ResultadoAuth::fallo('datos_invalidos', 'El mensaje no puede estar vacío.');
+        }
+        if (mb_strlen($texto) > 1000) {
+            return ResultadoAuth::fallo('datos_invalidos', 'El mensaje es demasiado largo (máx. 1000).');
+        }
+
+        $repositorio = $this->repositorioConversaciones();
+        $conversacion = $repositorio->obtener($idConversacion);
+        if ($conversacion === null) {
+            return ResultadoAuth::fallo('datos_invalidos', 'No se ha encontrado esa consulta.');
+        }
+        if (!$this->puedeVer($usuario, $conversacion)) {
+            return ResultadoAuth::fallo('sin_permiso', 'No tienes acceso a esa consulta.');
+        }
+        if (($conversacion['estado'] ?? '') === 'cerrada') {
+            return ResultadoAuth::fallo('datos_invalidos', 'La consulta está cerrada.');
+        }
+
+        $repositorio->agregarMensaje($idConversacion, (int) $usuario['id_usuario'], $texto);
+
+        // H31: se avisa a la otra parte de que hay un mensaje nuevo.
+        if ($this->esAdmin($usuario)) {
+            $this->repositorioNotificaciones()->crear(
+                (int) $conversacion['id_usuario'],
+                'mensaje',
+                'Respuesta de soporte',
+                'Tienes una nueva respuesta en "' . $conversacion['asunto'] . '".'
+            );
+        } else {
+            $this->avisarAdmins(
+                'Nuevo mensaje en "' . $conversacion['asunto'] . '"',
+                $usuario['email'] . ': ' . mb_substr($texto, 0, 200)
+            );
+        }
+
+        return ResultadoAuth::acierto('Mensaje enviado.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token, id_conversacion --> cerrarConversacion() --> ResultadoAuth
+     * --------------------
+     */
+    public function cerrarConversacion(string $token, int $idConversacion): ResultadoAuth
+    {
+        $usuario = $this->usuarioDelToken($token);
+        if ($usuario === null) {
+            return ResultadoAuth::fallo('sesion_invalida', 'La sesión no es válida.');
+        }
+
+        $repositorio = $this->repositorioConversaciones();
+        $conversacion = $repositorio->obtener($idConversacion);
+        if ($conversacion === null) {
+            return ResultadoAuth::fallo('datos_invalidos', 'No se ha encontrado esa consulta.');
+        }
+        if (!$this->puedeVer($usuario, $conversacion)) {
+            return ResultadoAuth::fallo('sin_permiso', 'No tienes acceso a esa consulta.');
+        }
+        if (($conversacion['estado'] ?? '') === 'cerrada') {
+            return ResultadoAuth::fallo('datos_invalidos', 'La consulta ya estaba cerrada.');
+        }
+
+        $repositorio->cerrar($idConversacion);
+
+        return ResultadoAuth::acierto('Consulta cerrada.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /** -------------------- usuario --> es_admin: B -------------------- */
+    private function esAdmin(array $usuario): bool
+    {
+        return strtolower((string) ($usuario['rol'] ?? '')) === 'admin';
+    }
+
+    /** -------------------- usuario, conversacion --> puede_ver: B -------------------- */
+    private function puedeVer(array $usuario, array $conversacion): bool
+    {
+        return $this->esAdmin($usuario)
+                || (int) $conversacion['id_usuario'] === (int) $usuario['id_usuario'];
+    }
+
+    /** -------------------- titulo, mensaje --> avisar_admins() --> () -------------------- */
+    private function avisarAdmins(string $titulo, string $mensaje): void
+    {
+        foreach ($this->repositorio->listarTodos() as $fila) {
+            if (($fila['rol'] ?? '') !== 'admin' || empty($fila['activo'])) {
+                continue;
+            }
+            $this->repositorioNotificaciones()->crear(
+                (int) $fila['id_usuario'],
+                'mensaje',
+                $titulo,
+                $mensaje
+            );
+        }
+    }
+
+    /** -------------------- --> repositorio: ConversacionRepositorio -------------------- */
+    private function repositorioConversaciones(): ConversacionRepositorio
+    {
+        if ($this->conversaciones === null) {
+            throw new \RuntimeException('ConversacionRepositorio no configurado.');
+        }
+
+        return $this->conversaciones;
     }
 
     /** -------------------- token: Text --> usuario: array | NULL -------------------- */

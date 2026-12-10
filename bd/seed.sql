@@ -211,3 +211,29 @@ SELECT u.id_usuario, 'sistema', 'Panel de administración listo',
        'Puedes gestionar usuarios y revisar las incidencias enviadas desde la app.',
        FALSE, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 HOUR)
   FROM USUARIO u WHERE u.email = 'admin@email.com';
+
+-- ============================================================================
+-- CONVERSACIÓN DE DEMO (H31)
+-- ============================================================================
+DELETE FROM MENSAJE;
+DELETE FROM CONVERSACION;
+
+INSERT INTO CONVERSACION (id_usuario, asunto, estado, fecha_inicio)
+SELECT u.id_usuario, 'Duda con las mediciones del Port de Gandia', 'abierta',
+       DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 DAY)
+  FROM USUARIO u WHERE u.email = 'cliente@email.com';
+
+INSERT INTO MENSAJE (id_conversacion, id_autor, texto, fecha)
+SELECT c.id_conversacion, c.id_usuario,
+       'Hola, ¿por qué el NO2 del Port de Gandia aparece más alto por la tarde?',
+       DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 DAY)
+  FROM CONVERSACION c
+ WHERE c.asunto = 'Duda con las mediciones del Port de Gandia';
+
+INSERT INTO MENSAJE (id_conversacion, id_autor, texto, fecha)
+SELECT c.id_conversacion, u.id_usuario,
+       'Hola, es normal: el tráfico marítimo y pesado aumenta en esa franja. Los valores siguen dentro de los umbrales.',
+       DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)
+  FROM CONVERSACION c
+  JOIN USUARIO u ON u.email = 'admin@email.com'
+ WHERE c.asunto = 'Duda con las mediciones del Port de Gandia';

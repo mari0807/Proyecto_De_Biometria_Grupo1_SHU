@@ -166,6 +166,38 @@ CREATE TABLE IF NOT EXISTS NOTIFICACION (
 ) ENGINE=InnoDB;
 
 -- ----------------------------------------------------------------------------
+-- CONVERSACION y MENSAJE (H31): chat de soporte usuario <-> administradores.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS CONVERSACION (
+  id_conversacion INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_usuario      INT UNSIGNED NOT NULL,
+  asunto          VARCHAR(150) NOT NULL,
+  estado          ENUM('abierta','cerrada') NOT NULL DEFAULT 'abierta',
+  fecha_inicio    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_cierre    DATETIME NULL,
+  activa          BOOLEAN      NOT NULL DEFAULT TRUE,
+  PRIMARY KEY (id_conversacion),
+  KEY idx_conversacion_usuario (id_usuario, estado, activa),
+  CONSTRAINT fk_conversacion_usuario FOREIGN KEY (id_usuario)
+    REFERENCES USUARIO (id_usuario) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS MENSAJE (
+  id_mensaje      INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_conversacion INT UNSIGNED NOT NULL,
+  id_autor        INT UNSIGNED NOT NULL,
+  texto           VARCHAR(1000) NOT NULL,
+  leido           BOOLEAN      NOT NULL DEFAULT FALSE,
+  fecha           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_mensaje),
+  KEY idx_mensaje_conversacion (id_conversacion, fecha),
+  CONSTRAINT fk_mensaje_conversacion FOREIGN KEY (id_conversacion)
+    REFERENCES CONVERSACION (id_conversacion) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT fk_mensaje_autor FOREIGN KEY (id_autor)
+    REFERENCES USUARIO (id_usuario) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------------
 -- ESTACION_OFICIAL y MEDICION_OFICIAL
 -- Se anadiran mas adelante (06_estaciones_oficiales.sql). No se crean aqui.
 -- ----------------------------------------------------------------------------

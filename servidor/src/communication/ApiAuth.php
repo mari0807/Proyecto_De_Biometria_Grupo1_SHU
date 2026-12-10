@@ -84,6 +84,21 @@ final class ApiAuth
         if ($metodo === 'POST' && $ruta === '/api/incidencias') {
             return $this->crearIncidencia($cuerpo ?? [], $autorizacion);
         }
+        if ($metodo === 'GET' && $ruta === '/api/comunicaciones') {
+            return $this->listarConversaciones($autorizacion);
+        }
+        if ($metodo === 'POST' && $ruta === '/api/comunicaciones') {
+            return $this->crearConversacion($cuerpo ?? [], $autorizacion);
+        }
+        if ($metodo === 'GET' && preg_match('#^/api/comunicaciones/(\d+)$#', $ruta, $m) === 1) {
+            return $this->verConversacion((int) $m[1], $autorizacion);
+        }
+        if ($metodo === 'POST' && preg_match('#^/api/comunicaciones/(\d+)/mensajes$#', $ruta, $m) === 1) {
+            return $this->enviarMensaje((int) $m[1], $cuerpo ?? [], $autorizacion);
+        }
+        if ($metodo === 'POST' && preg_match('#^/api/comunicaciones/(\d+)/cerrar$#', $ruta, $m) === 1) {
+            return $this->cerrarConversacion((int) $m[1], $autorizacion);
+        }
 
         return [404, ['ok' => false, 'mensaje' => 'Ruta no encontrada.']];
     }
@@ -395,6 +410,83 @@ final class ApiAuth
             $this->texto($cuerpo, 'asunto'),
             $this->texto($cuerpo, 'mensaje')
         );
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function listarConversaciones(?string $autorizacion): array
+    {
+        $resultado = $this->logica->listarConversaciones($this->token($autorizacion));
+
+        return [$this->estado($resultado['codigo']), [
+            'ok' => $resultado['ok'],
+            'mensaje' => $resultado['mensaje'],
+            'conversaciones' => $resultado['conversaciones'],
+        ]];
+    }
+
+    /**
+     * @param array<string, mixed> $cuerpo
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function crearConversacion(array $cuerpo, ?string $autorizacion): array
+    {
+        $resultado = $this->logica->crearConversacion(
+            $this->token($autorizacion),
+            $this->texto($cuerpo, 'asunto'),
+            $this->texto($cuerpo, 'mensaje')
+        );
+
+        return [$this->estado($resultado['codigo']), [
+            'ok' => $resultado['ok'],
+            'mensaje' => $resultado['mensaje'],
+            'id_conversacion' => $resultado['id_conversacion'],
+        ]];
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function verConversacion(int $idConversacion, ?string $autorizacion): array
+    {
+        $resultado = $this->logica->verConversacion($this->token($autorizacion), $idConversacion);
+
+        return [$this->estado($resultado['codigo']), [
+            'ok' => $resultado['ok'],
+            'mensaje' => $resultado['mensaje'],
+            'conversacion' => $resultado['conversacion'],
+            'mensajes' => $resultado['mensajes'],
+        ]];
+    }
+
+    /**
+     * @param array<string, mixed> $cuerpo
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function enviarMensaje(int $idConversacion, array $cuerpo, ?string $autorizacion): array
+    {
+        $resultado = $this->logica->enviarMensaje(
+            $this->token($autorizacion),
+            $idConversacion,
+            $this->texto($cuerpo, 'texto')
+        );
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function cerrarConversacion(int $idConversacion, ?string $autorizacion): array
+    {
+        $resultado = $this->logica->cerrarConversacion($this->token($autorizacion), $idConversacion);
         $json = $resultado->aJson();
         unset($json['token']);
 

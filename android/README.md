@@ -12,6 +12,7 @@ cierre de sesión.
 | **H16** — Mapa de calidad del aire | `MainActivity` + paquete `mapa/` | `app/src/main/java/com/grupo1/biometria/ui/MainActivity.java` |
 | **Admin** - Gestión de usuarios | `AdminActivity` + `data/ClienteAdmin` | `app/src/main/java/com/grupo1/biometria/ui/AdminActivity.java` |
 | **H30** - Avisos y notificaciones | `NotificacionesActivity` + `data/ClienteNotificaciones` | `app/src/main/java/com/grupo1/biometria/ui/NotificacionesActivity.java` |
+| **H31** - Soporte (chat) | `SoporteActivity` + `ChatActivity` + `data/ClienteComunicaciones` | `app/src/main/java/com/grupo1/biometria/ui/ChatActivity.java` |
 | **H26-T1** - Mi ubicación en el mapa | `mapa/UbicacionUsuario` + `mapa/PosicionOverlay` | `app/src/main/java/com/grupo1/biometria/mapa/UbicacionUsuario.java` |
 
 ## Requisitos
@@ -120,6 +121,11 @@ Implementado según `servidor/src/communication/ApiAuth.php`:
 | `/api/notificaciones/{id}/leida` | POST | cabecera `Bearer` | 200 | 400, 401 |
 | `/api/notificaciones` | DELETE | cabecera `Bearer` | 200 (borrado lógico) | 401 |
 | `/api/incidencias` | POST | `asunto, mensaje` | 200 (acuse + aviso a admins) | 400, 401 |
+| `/api/comunicaciones` | GET | cabecera `Bearer` | 200 `{ok, conversaciones}` | 401 |
+| `/api/comunicaciones` | POST | `asunto, mensaje` | 200 `{ok, id_conversacion}` | 400, 401 |
+| `/api/comunicaciones/{id}` | GET | cabecera `Bearer` | 200 `{ok, conversacion, mensajes}` | 401, 403, 400 |
+| `/api/comunicaciones/{id}/mensajes` | POST | `texto` | 200 (avisa a la otra parte) | 400, 401, 403 |
+| `/api/comunicaciones/{id}/cerrar` | POST | cabecera `Bearer` | 200 | 400, 401, 403 |
 
 - **Política de contraseña** (idéntica a `password.js`): 8–72 caracteres,
   mayúscula, minúscula, número y signo especial.
