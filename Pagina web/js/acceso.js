@@ -15,6 +15,8 @@ const infoRegistro = document.querySelector("#register-password-info");
 const listaReqs = document.querySelector("#register-password-reqs");
 const inputRegistroPassword = document.querySelector("#register-password");
 const errorPasswordRegistro = document.querySelector("#register-password-error");
+const errorPassword2Registro = document.querySelector("#register-password2-error");
+const inputRegistroPassword2 = document.querySelector("#register-password2");
 const checkTerminos = document.querySelector("#register-terminos");
 const errorTerminos = document.querySelector("#register-terminos-error");
 const modalTerminos = document.querySelector("#modal-terminos");
@@ -129,7 +131,8 @@ formRegistro?.addEventListener("submit", async (evento) => {
   const apellidos = String(datos.get("apellidos") || "").trim();
   const email = String(datos.get("email") || "").trim();
   const password = String(datos.get("password") || "");
-  if (!nombre || !apellidos || !email || !password) {
+  const password2 = String(datos.get("password2") || "");
+  if (!nombre || !apellidos || !email || !password || !password2) {
     mostrar(mensajeRegistro, "Completa los campos obligatorios.", false);
     return;
   }
@@ -140,11 +143,19 @@ formRegistro?.addEventListener("submit", async (evento) => {
   const errorPassword = validarPassword(password);
   if (errorPassword) {
     mostrar(errorPasswordRegistro, errorPassword, false);
+    ocultar(errorPassword2Registro);
     ocultar(mensajeRegistro);
     inputRegistroPassword?.focus();
     return;
   }
   ocultar(errorPasswordRegistro);
+  if (password !== password2) {
+    mostrar(errorPassword2Registro, "Las contraseñas no coinciden.", false);
+    ocultar(mensajeRegistro);
+    inputRegistroPassword2?.focus();
+    return;
+  }
+  ocultar(errorPassword2Registro);
   if (!checkTerminos?.checked) {
     mostrar(errorTerminos, "Debes aceptar los términos de uso para continuar", false);
     ocultar(mensajeRegistro);

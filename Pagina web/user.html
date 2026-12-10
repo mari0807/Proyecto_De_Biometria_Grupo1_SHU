@@ -221,6 +221,9 @@
             <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="Ej. QueAire1!" required>
             <ul class="password-reqs live" id="register-password-reqs" aria-live="polite"></ul>
             <p class="form-message" id="register-password-error" hidden></p>
+            <label for="register-password2">Confirmar contraseña</label>
+            <input id="register-password2" name="password2" type="password" autocomplete="new-password" placeholder="Repite la contraseña" required>
+            <p class="form-message" id="register-password2-error" hidden></p>
             <label class="consent-row" for="register-terminos">
               <input id="register-terminos" name="terminos" type="checkbox" value="1">
               <span>He leído y acepto los términos de uso</span>
@@ -278,7 +281,7 @@
       </div>
     </section>
 
-    <script type="module" src="js/acceso.js?v=3"></script>
+    <script type="module" src="js/acceso.js?v=4"></script>
     <script type="module" src="js/mapa.js"></script>
   </body>
 </html>
