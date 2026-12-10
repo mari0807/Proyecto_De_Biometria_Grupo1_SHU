@@ -182,6 +182,12 @@
     <string name="sensor_desvincular_texto">¿Seguro que quieres desvincular «%1$s»? Dejará de aparecer en tu cuenta.</string>
     <string name="sensor_desvincular_accion">Desvincular</string>
     <string name="sensor_cancelar">Cancelar</string>
+    <string name="sensor_envio_iniciar">Enviar mediciones</string>
+    <string name="sensor_envio_detener">Detener envío</string>
+    <string name="sensor_envio_activo">Envío activo · %1$d pendientes</string>
+    <string name="sensor_envio_inactivo">Envío detenido. Pulsa para empezar a enviar.</string>
+    <string name="sensor_envio_sin_identidad">No se ha podido identificar el beacon del sensor.</string>
+    <string name="sensor_envio_sin_permiso">Faltan permisos de Bluetooth o ubicación para enviar.</string>
 
     <!-- Navegación inferior y perfil (T1) -->
     <string name="nav_mapa">Mapa</string>

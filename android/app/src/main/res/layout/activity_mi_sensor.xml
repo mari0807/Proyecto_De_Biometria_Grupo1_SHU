@@ -282,6 +282,22 @@
                     android:text="@string/sensor_actualizar" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_envio_sensor"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/espacio_pequeno"
+                    android:text="@string/sensor_envio_iniciar" />
+
+                <TextView
+                    android:id="@+id/sensor_envio_estado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/muted"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_desvincular_sensor"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="match_parent"

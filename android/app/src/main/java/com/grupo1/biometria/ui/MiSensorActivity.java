@@ -30,6 +30,8 @@ import com.grupo1.biometria.mapa.Formato;
 import com.grupo1.biometria.mapa.Paleta;
 import com.grupo1.biometria.sensor.BleSensorScanner;
 import com.grupo1.biometria.sensor.ClienteSensor;
+import com.grupo1.biometria.sensor.ColaMediciones;
+import com.grupo1.biometria.sensor.SeguimientoSensorService;
 import com.grupo1.biometria.sensor.SensorBle;
 import com.grupo1.biometria.sensor.model.MiSensor;
 import com.grupo1.biometria.sensor.model.UltimaMedicion;
@@ -75,11 +77,14 @@ public class MiSensorActivity extends AppCompatActivity {
     private MaterialButton actualizar;
     private MaterialButton buscar;
     private MaterialButton desvincular;
+    private MaterialButton botonEnvio;
+    private TextView envioEstado;
 
     private BleSensorScanner escaner;
     private ActivityResultLauncher<String[]> permisosBluetooth;
     private MiSensor sensorActual;
     private boolean propio = true;
+    private boolean iniciarEnvioPendiente;
 
     /**
      * --------------------
@@ -138,6 +143,8 @@ public class MiSensorActivity extends AppCompatActivity {
         actualizar = findViewById(R.id.btn_actualizar_sensor);
         buscar = findViewById(R.id.btn_buscar_sensor);
         desvincular = findViewById(R.id.btn_desvincular_sensor);
+        botonEnvio = findViewById(R.id.btn_envio_sensor);
+        envioEstado = findViewById(R.id.sensor_envio_estado);
 
         cliente = new ClienteSensor(UrlServidor.url(this), () -> {
             SesionManager sesion = AuthRepositoryProvider.sesion();
@@ -157,6 +164,15 @@ public class MiSensorActivity extends AppCompatActivity {
         permisosBluetooth = registerForActivityResult(
                 new ActivityResultContracts.RequestMultiplePermissions(),
                 resultado -> {
+                    if (iniciarEnvioPendiente) {
+                        iniciarEnvioPendiente = false;
+                        if (puedeEscanear()) {
+                            iniciarEnvio();
+                        } else {
+                            aviso(getString(R.string.sensor_envio_sin_permiso));
+                        }
+                        return;
+                    }
                     if (puedeEscanear()) {
                         escanear();
                     } else {
@@ -169,6 +185,14 @@ public class MiSensorActivity extends AppCompatActivity {
         actualizar.setOnClickListener(v -> cargarSensor());
         buscar.setOnClickListener(v -> pedirPermisosYBuscar());
         desvincular.setOnClickListener(v -> confirmarDesvinculo());
+        botonEnvio.setOnClickListener(v -> {
+            if (SeguimientoSensorService.estaActivo(this)) {
+                SeguimientoSensorService.detener(this);
+                actualizarBotonEnvio();
+            } else {
+                pedirPermisosYEnviar();
+            }
+        });
 
         cargarSensor();
     }
@@ -224,6 +248,8 @@ public class MiSensorActivity extends AppCompatActivity {
         vacio.setVisibility(View.VISIBLE);
         buscar.setVisibility(propio ? View.VISIBLE : View.GONE);
         desvincular.setVisibility(View.GONE);
+        botonEnvio.setVisibility(View.GONE);
+        envioEstado.setVisibility(View.GONE);
         vacioTitulo.setText(R.string.sensor_sin_sensor_titulo);
         vacioTexto.setText(texto(mensaje, getString(R.string.sensor_sin_sensor_texto)));
     }
@@ -236,6 +262,11 @@ public class MiSensorActivity extends AppCompatActivity {
         buscar.setVisibility(View.GONE);
         desvincular.setVisibility(propio ? View.VISIBLE : View.GONE);
         desvincular.setEnabled(propio);
+        botonEnvio.setVisibility(propio ? View.VISIBLE : View.GONE);
+        envioEstado.setVisibility(propio ? View.VISIBLE : View.GONE);
+        if (propio) {
+            actualizarBotonEnvio();
+        }
 
         nombre.setText(texto(sensor.getNombre(), getString(R.string.sensor_nombre_desconocido)));
 
@@ -287,6 +318,8 @@ public class MiSensorActivity extends AppCompatActivity {
         vacio.setVisibility(View.GONE);
         buscar.setVisibility(View.GONE);
         desvincular.setVisibility(View.GONE);
+        botonEnvio.setVisibility(View.GONE);
+        envioEstado.setVisibility(View.GONE);
         estadoMensaje.setText(texto(mensaje, getString(R.string.sensor_error)));
         estadoMensaje.setVisibility(View.VISIBLE);
         reintentar.setVisibility(View.VISIBLE);
@@ -333,6 +366,63 @@ public class MiSensorActivity extends AppCompatActivity {
             return checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED;
         }
         return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** -------------------- () --> permisos --> iniciar_envio() -------------------- */
+    private void pedirPermisosYEnviar() {
+        if (sensorActual == null || sensorActual.getUuid().isEmpty() || sensorActual.getMajor() < 1) {
+            aviso(getString(R.string.sensor_envio_sin_identidad));
+            return;
+        }
+
+        List<String> necesarios = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
+                necesarios.add(Manifest.permission.BLUETOOTH_SCAN);
+            }
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                necesarios.add(Manifest.permission.BLUETOOTH_CONNECT);
+            }
+        } else if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            necesarios.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            necesarios.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+
+        if (!necesarios.isEmpty()) {
+            iniciarEnvioPendiente = true;
+            permisosBluetooth.launch(necesarios.toArray(new String[0]));
+            return;
+        }
+        iniciarEnvio();
+    }
+
+    private void iniciarEnvio() {
+        if (sensorActual == null) {
+            return;
+        }
+        SeguimientoSensorService.iniciar(
+                this,
+                sensorActual.getUuid(),
+                sensorActual.getMajor(),
+                sensorActual.getNombre());
+        actualizarBotonEnvio();
+    }
+
+    private void actualizarBotonEnvio() {
+        if (botonEnvio == null) {
+            return;
+        }
+        boolean activo = SeguimientoSensorService.estaActivo(this);
+        botonEnvio.setText(activo ? R.string.sensor_envio_detener : R.string.sensor_envio_iniciar);
+        if (envioEstado != null) {
+            int pendientes = new ColaMediciones(this).tamano();
+            envioEstado.setText(activo
+                    ? getString(R.string.sensor_envio_activo, pendientes)
+                    : getString(R.string.sensor_envio_inactivo));
+        }
     }
 
     /** -------------------- () --> mostrar_buscando() --> escaner.iniciar() -------------------- */
@@ -512,6 +602,15 @@ public class MiSensorActivity extends AppCompatActivity {
     private void volverALogin() {
         startActivity(new Intent(this, LoginActivity.class));
         finish();
+    }
+
+    /** -------------------- () --> () -------------------- */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (propio) {
+            actualizarBotonEnvio();
+        }
     }
 
     /** -------------------- () --> () -------------------- */
