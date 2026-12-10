@@ -193,11 +193,13 @@ CREATE TABLE IF NOT EXISTS NOTIFICACION (
                    NOT NULL DEFAULT 'sistema',
   titulo           VARCHAR(120) NOT NULL,
   mensaje          VARCHAR(500) NOT NULL,
+  id_referencia    INT UNSIGNED NULL DEFAULT NULL,
   leida            BOOLEAN      NOT NULL DEFAULT FALSE,
   activa           BOOLEAN      NOT NULL DEFAULT TRUE,
   fecha_creacion   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id_notificacion),
   KEY idx_notificacion_usuario (id_usuario, activa, leida),
+  KEY idx_notificacion_referencia (id_referencia),
   CONSTRAINT fk_notificacion_usuario FOREIGN KEY (id_usuario)
     REFERENCES USUARIO (id_usuario) ON DELETE CASCADE ON UPDATE RESTRICT
 ) ENGINE=InnoDB;

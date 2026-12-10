@@ -138,18 +138,37 @@ public class NotificacionesActivity extends AppCompatActivity {
 
     /**
      * --------------------
-     * notificacion: Notificacion --> marcar leida -->
+     * notificacion: Notificacion --> marcar leida + abrir mensaje si aplica -->
      * --------------------
      */
     private void abrirNotificacion(Notificacion notificacion) {
+        Runnable irAlMensaje = () -> {
+            String tipo = notificacion.getTipo() == null ? "" : notificacion.getTipo();
+            boolean esMensaje = "mensaje".equals(tipo) || "incidencia".equals(tipo);
+            if (!esMensaje) {
+                cargar();
+                return;
+            }
+            Intent intent;
+            if (notificacion.getIdReferencia() > 0) {
+                intent = new Intent(this, ChatActivity.class);
+                intent.putExtra(ChatActivity.EXTRA_ID, notificacion.getIdReferencia());
+                intent.putExtra(ChatActivity.EXTRA_ASUNTO, notificacion.getTitulo());
+            } else {
+                intent = new Intent(this, SoporteActivity.class);
+            }
+            startActivity(intent);
+        };
+
         if (notificacion.isLeida()) {
+            irAlMensaje.run();
             return;
         }
         cliente.marcarLeida(notificacion.getId(), new ClienteNotificaciones.AccionCallback() {
             /** -------------------- mensaje: Text --> () -------------------- */
             @Override
             public void onExito(String texto) {
-                cargar();
+                irAlMensaje.run();
             }
 
             /** -------------------- texto, noAutorizado --> () -------------------- */
@@ -158,7 +177,9 @@ public class NotificacionesActivity extends AppCompatActivity {
                 if (noAutorizado) {
                     cerrarSesionLocal();
                     irALogin();
+                    return;
                 }
+                irAlMensaje.run();
             }
         });
     }

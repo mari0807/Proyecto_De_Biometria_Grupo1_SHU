@@ -97,7 +97,12 @@ function irA(seccion) {
     return;
   }
   if (seccion === "incidencias") {
-    cambiarHash("incidencias");
+    const hiloPendiente = Number(
+      new URLSearchParams(
+        location.hash.includes("?") ? location.hash.slice(location.hash.indexOf("?") + 1) : ""
+      ).get("hilo") || 0
+    );
+    cambiarHash(hiloPendiente > 0 ? `incidencias?hilo=${hiloPendiente}` : "incidencias");
     Promise.resolve(abrirGestionIncidencias()).catch(() => {
       const aviso = document.querySelector("#btn-gestionar-incidencias");
       if (aviso) {
@@ -150,6 +155,6 @@ export function montarPanelAdmin() {
     if (evento.key === "Escape") cerrarModal();
   });
 
-  const inicial = location.hash.replace("#", "");
+  const inicial = location.hash.replace(/^#/, "").split("?")[0];
   if (inicial) irA(inicial);
 }

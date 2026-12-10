@@ -82,8 +82,8 @@ afirmar($diasEstado === 200 && $diasCuerpo['dias'] === ['2026-11-19'], 'H26 solo
 
 [$todoEstado, $todoCuerpo] = $api->manejar('GET', '/api/recorridos', null, 'Bearer ' . $tokenAna);
 afirmar($todoEstado === 200 && count($todoCuerpo['mediciones']) === 3, 'H26 filtra mediciones por usuario');
-afirmar(count($todoCuerpo['tramos']) === 2, 'H26 separa tramos con saltos mayores a 30 minutos');
-afirmar(count($todoCuerpo['tramos'][0]['puntos']) === 2, 'H26 conserva puntos cercanos en el mismo tramo');
+afirmar(count($todoCuerpo['tramos']) === 1, 'H26 agrupa el día en un único tramo continuo');
+afirmar(count($todoCuerpo['tramos'][0]['puntos']) === 3, 'H26 incluye todas las mediciones del periodo en el tramo');
 afirmar($todoCuerpo['distancia_total_m'] > 0, 'H26 calcula distancia total recorrida');
 afirmar($todoCuerpo['mediciones'][0]['contaminante'] === 'CO2' && $todoCuerpo['mediciones'][0]['unidad'] === 'ppm', 'H26 incluye contaminante y unidad');
 

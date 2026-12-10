@@ -35,15 +35,20 @@ function escapar(texto) {
     .replaceAll('"', "&quot;");
 }
 
+function esIncidenciaUsuario(h) {
+  return (
+    String(h.alcance || "") === "usuario" &&
+    Number(h.id_creador) === Number(h.id_usuario)
+  );
+}
+
 function etiquetaEstado(h) {
   if (h.ultimo_autor_rol === "admin") return "Respondida";
-  if (h.alcance === "todos") return "Aviso";
   return "Pendiente de respuesta";
 }
 
 function claseEstado(h) {
   if (h.ultimo_autor_rol === "admin") return "respondida";
-  if (h.alcance === "todos") return "aviso";
   return "pendiente";
 }
 
@@ -57,10 +62,9 @@ function pintarLista() {
     .map((h) => {
       const activo = hiloActivo && hiloActivo.id_hilo === h.id_hilo ? " activo" : "";
       const reciente = Number(h.id_hilo) === idReciente ? " reciente" : "";
-      const alcance = h.alcance === "todos" ? "Aviso de administración · " : "";
       return `<button type="button" class="hilo-item${activo}${reciente}" data-id="${h.id_hilo}">
         <b>${escapar(h.asunto)} <em class="estado-hilo ${claseEstado(h)}">${etiquetaEstado(h)}</em></b>
-        <span>${alcance}${escapar(h.ultimo_extracto || "Sin mensajes")}</span>
+        <span>${escapar(h.ultimo_extracto || "Sin mensajes")}</span>
       </button>`;
     })
     .join("");
@@ -87,10 +91,7 @@ function metaHilo(hilo, mensajes = []) {
       ? mensajes[mensajes.length - 1].autor_rol
       : hilo.ultimo_autor_rol,
   });
-  if (hilo.alcance === "todos") {
-    return `Comunicación para todos · ${estado}`;
-  }
-  return `Tu comunicación · ${estado}`;
+  return `Tu incidencia · ${estado}`;
 }
 
 async function abrirHilo(id) {
@@ -137,7 +138,7 @@ async function cargar() {
     }
     return false;
   }
-  hilos = Array.isArray(resultado.hilos) ? resultado.hilos : [];
+  hilos = (Array.isArray(resultado.hilos) ? resultado.hilos : []).filter(esIncidenciaUsuario);
   pintarLista();
   return true;
 }
@@ -255,10 +256,15 @@ try {
   if (!sesion) {
     location.replace("user.html#login");
   } else if (sesion.rol === "admin") {
-    location.replace("admin.html#incidencias");
+    const hilo = Number(new URLSearchParams(location.search).get("hilo") || 0);
+    location.replace(hilo > 0 ? `admin.html#incidencias?hilo=${hilo}` : "admin.html#incidencias");
   } else {
     yoId = Number(sesion.id_usuario || 0);
     await cargar();
+    const hilo = Number(new URLSearchParams(location.search).get("hilo") || 0);
+    if (hilo > 0) {
+      await abrirHilo(hilo);
+    }
   }
 } catch {
   if (lista) {

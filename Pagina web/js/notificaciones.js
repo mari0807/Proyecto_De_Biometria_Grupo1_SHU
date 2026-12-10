@@ -3,8 +3,8 @@ import { logicaProxy } from "./logicaProxy.js";
 /**
  * Avisos dentro de la web (H30): bandeja de notificaciones del usuario.
  *
- * Las dudas/incidencias se envían desde Incidencias; aquí solo se reciben
- * avisos (mensaje nuevo, sensor, suscripción, etc.).
+ * Aquí solo se reciben avisos: comunicaciones de admin, respuesta a
+ * incidencia, sensor, suscripción, etc. Responder incidencias es otra pantalla.
  *
  *   GET    /api/notificaciones
  *   POST   /api/notificaciones/{id}/leida
@@ -16,8 +16,15 @@ let panelLista = null;
 let panelVacio = null;
 let panelResumen = null;
 let panelError = null;
+let panelAcciones = null;
+let panelDetalle = null;
+let detalleTitulo = null;
+let detalleMensaje = null;
+let detalleMeta = null;
+let detalleIr = null;
 let botonBorrar = null;
 let cargando = false;
+let destinoDetalle = "";
 
 function fechaLegible(texto) {
   const valor = String(texto || "").trim();
@@ -53,19 +60,26 @@ function construir() {
       <header class="notif-head">
         <div>
           <h2 id="notif-titulo">Avisos</h2>
-          <p class="notif-subtitulo">Alertas de sensores, suscripción y mensajes nuevos en Incidencias</p>
+          <p class="notif-subtitulo">Avisos de administración, sensores, suscripción y respuestas a incidencias</p>
         </div>
         <button type="button" class="notif-close" data-cerrar-notif aria-label="Cerrar">×</button>
       </header>
-      <div class="notif-actions">
+      <div class="notif-actions" id="notif-acciones">
         <span class="notif-resumen" id="notif-resumen">Cargando…</span>
         <button type="button" class="notif-btn danger" id="notif-borrar">Borrar todas</button>
       </div>
       <p class="notif-error" id="notif-error" hidden></p>
       <ul class="notif-lista" id="notif-lista"></ul>
       <p class="notif-vacio" id="notif-vacio" hidden>
-        No tienes avisos. Aquí aparecerán, por ejemplo, un mensaje nuevo en Incidencias o si se desconecta tu sensor.
+        No tienes avisos. Aquí aparecerán comunicaciones de la administración, respuestas a tus incidencias o alertas del sensor.
       </p>
+      <div class="notif-detalle" id="notif-detalle" hidden>
+        <button type="button" class="notif-btn outline" id="notif-volver">← Volver a la lista</button>
+        <p class="notif-detalle-titulo" id="notif-detalle-titulo"></p>
+        <p class="notif-detalle-mensaje" id="notif-detalle-mensaje"></p>
+        <p class="notif-fecha" id="notif-detalle-meta"></p>
+        <button type="button" class="notif-btn primary" id="notif-ir" hidden>Abrir incidencia</button>
+      </div>
     </div>
   `;
   document.body.appendChild(modal);
@@ -74,6 +88,12 @@ function construir() {
   panelVacio = modal.querySelector("#notif-vacio");
   panelResumen = modal.querySelector("#notif-resumen");
   panelError = modal.querySelector("#notif-error");
+  panelAcciones = modal.querySelector("#notif-acciones");
+  panelDetalle = modal.querySelector("#notif-detalle");
+  detalleTitulo = modal.querySelector("#notif-detalle-titulo");
+  detalleMensaje = modal.querySelector("#notif-detalle-mensaje");
+  detalleMeta = modal.querySelector("#notif-detalle-meta");
+  detalleIr = modal.querySelector("#notif-ir");
   botonBorrar = modal.querySelector("#notif-borrar");
 
   modal.querySelectorAll("[data-cerrar-notif]").forEach((el) => {
@@ -81,9 +101,19 @@ function construir() {
   });
 
   botonBorrar.addEventListener("click", borrarTodas);
+  modal.querySelector("#notif-volver")?.addEventListener("click", mostrarLista);
+  detalleIr?.addEventListener("click", () => {
+    if (!destinoDetalle) return;
+    cerrar();
+    location.assign(destinoDetalle);
+  });
 
   document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && !modal.hidden) {
+      if (panelDetalle && !panelDetalle.hidden) {
+        mostrarLista();
+        return;
+      }
       cerrar();
     }
   });
@@ -96,6 +126,7 @@ function abrir() {
     return;
   }
   modal.hidden = false;
+  mostrarLista();
   cargar();
 }
 
@@ -103,6 +134,38 @@ function cerrar() {
   const modal = document.getElementById(ID_MODAL);
   if (modal) {
     modal.hidden = true;
+  }
+  destinoDetalle = "";
+}
+
+function mostrarLista() {
+  destinoDetalle = "";
+  if (panelDetalle) panelDetalle.hidden = true;
+  if (panelLista) panelLista.hidden = false;
+  if (panelAcciones) panelAcciones.hidden = false;
+  if (panelVacio && panelLista && panelLista.children.length === 0) {
+    panelVacio.hidden = false;
+  }
+}
+
+function mostrarDetalle({ titulo, mensaje, fecha, tipo, destino }) {
+  if (!panelDetalle) return;
+  if (panelLista) panelLista.hidden = true;
+  if (panelVacio) panelVacio.hidden = true;
+  if (panelAcciones) panelAcciones.hidden = true;
+  panelDetalle.hidden = false;
+  if (detalleTitulo) detalleTitulo.textContent = titulo || "Aviso";
+  if (detalleMensaje) detalleMensaje.textContent = mensaje || "Sin contenido.";
+  if (detalleMeta) {
+    detalleMeta.textContent = [fechaLegible(fecha), tipo].filter(Boolean).join(" · ");
+  }
+  destinoDetalle = destino || "";
+  if (detalleIr) {
+    detalleIr.hidden = !destinoDetalle;
+    detalleIr.textContent =
+      String(logicaProxy.sesionActual()?.rol || "").toLowerCase() === "admin"
+        ? "Abrir incidencia"
+        : "Ver en Incidencias";
   }
 }
 
@@ -149,8 +212,9 @@ function pintarLista(notificaciones, sinLeer) {
   panelLista.innerHTML = lista
     .map((aviso) => {
       const leida = Boolean(aviso.leida);
+      const ref = Number(aviso.id_referencia || 0);
       return `
-        <li class="notif-item ${leida ? "leida" : ""}" data-id="${aviso.id_notificacion}" role="button" tabindex="0">
+        <li class="notif-item ${leida ? "leida" : ""}" data-id="${aviso.id_notificacion}" data-tipo="${escapar(aviso.tipo)}" data-ref="${ref || ""}" data-titulo="${escapar(aviso.titulo)}" data-mensaje="${escapar(aviso.mensaje)}" data-fecha="${escapar(aviso.fecha_creacion)}" role="button" tabindex="0">
           <span class="notif-punto" aria-hidden="true"></span>
           <div class="notif-copy">
             <p class="notif-titulo">${escapar(aviso.titulo)}</p>
@@ -162,30 +226,58 @@ function pintarLista(notificaciones, sinLeer) {
     .join("");
 
   panelLista.querySelectorAll(".notif-item").forEach((item) => {
-    item.addEventListener("click", () => marcarLeida(Number(item.dataset.id)));
+    const abrir = () => abrirAviso(item);
+    item.addEventListener("click", abrir);
     item.addEventListener("keydown", (evento) => {
       if (evento.key === "Enter" || evento.key === " ") {
         evento.preventDefault();
-        marcarLeida(Number(item.dataset.id));
+        abrir();
       }
     });
   });
+  mostrarLista();
+}
+
+function destinoAviso(tipo, idReferencia) {
+  const sesion = logicaProxy.sesionActual();
+  const esAdmin = String(sesion?.rol || "").toLowerCase() === "admin";
+  const ref = Number(idReferencia || 0);
+  // Solo respuestas/incidencias ofrecen ir al hilo. Los avisos de Comunicaciones
+  // (tipo «aviso») se leen en el detalle, sin salir de Avisos.
+  const esMensaje = tipo === "mensaje" || tipo === "incidencia";
+
+  if (esMensaje && esAdmin) {
+    return ref > 0 ? `admin.html#incidencias?hilo=${ref}` : "admin.html#incidencias";
+  }
+  if (esMensaje) {
+    return ref > 0 ? `comunicaciones.html?hilo=${ref}` : "comunicaciones.html";
+  }
+  return "";
+}
+
+async function abrirAviso(item) {
+  const id = Number(item?.dataset?.id || 0);
+  const tipo = String(item?.dataset?.tipo || "");
+  const ref = Number(item?.dataset?.ref || 0);
+  const titulo = String(item?.dataset?.titulo || "");
+  const mensaje = String(item?.dataset?.mensaje || "");
+  const fecha = String(item?.dataset?.fecha || "");
+  if (id) {
+    await logicaProxy.marcarNotificacionLeida(id);
+    item.classList.add("leida");
+  }
+  mostrarDetalle({
+    titulo,
+    mensaje,
+    fecha,
+    tipo,
+    destino: destinoAviso(tipo, ref),
+  });
+  refrescarContador();
 }
 
 function contarSinLeer(lista) {
   return lista.filter((aviso) => !aviso.leida).length;
-}
-
-async function marcarLeida(idNotificacion) {
-  if (!idNotificacion) {
-    return;
-  }
-  const resultado = await logicaProxy.marcarNotificacionLeida(idNotificacion);
-  if (!resultado.ok) {
-    mostrarError(resultado.mensaje || "No se ha podido marcar el aviso.");
-    return;
-  }
-  cargar();
 }
 
 async function borrarTodas() {

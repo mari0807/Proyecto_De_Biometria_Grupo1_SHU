@@ -34,6 +34,7 @@ const mapaAyuda = document.querySelector("#mapa-ayuda");
 const medicionesAyuda = document.querySelector("#mediciones-ayuda");
 
 const COLORES_TRAMO = ["#198db1", "#155b91", "#70b83e", "#edae35", "#e26571", "#8e6fb3"];
+const COLOR_RUTA_DIA = "#198db1";
 const COLOR_PUNTO = "#e26571";
 const MESES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -84,42 +85,87 @@ function formatearDistancia(metros) {
   return `${(valor / 1000).toFixed(2).replace(/\.00$/, "")} km`;
 }
 
+function distanciaEntre(a, b) {
+  const media = ((a[0] + b[0]) / 2) * (Math.PI / 180);
+  const dLat = ((b[0] - a[0]) * Math.PI) / 180;
+  const dLng = ((b[1] - a[1]) * Math.PI) / 180;
+  const x = dLng * Math.cos(media);
+  return Math.sqrt(dLat * dLat + x * x) * 6371000;
+}
+
+/** Distancia del recorrido del día (por si la API aún no la calcula bien). */
+function distanciaDelDia(mediciones) {
+  const coords = puntosValidos(mediciones);
+  let total = 0;
+  for (let i = 1; i < coords.length; i += 1) {
+    const salto = distanciaEntre(coords[i - 1], coords[i]);
+    if (salto <= 50000) total += salto;
+  }
+  return total;
+}
+
 function formatearRango(desdeValor, hastaValor) {
   if (!desdeValor && !hastaValor) return "—";
   if (desdeValor === hastaValor) return isoADma(desdeValor);
   return `${isoADma(desdeValor)} - ${isoADma(hastaValor)}`;
 }
 
+function coordenadaValida(latitud, longitud) {
+  if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return false;
+  if (Math.abs(latitud) > 90 || Math.abs(longitud) > 180) return false;
+  // (0,0) y cercanías = sin fix GPS; generan las rayas hacia el borde del mapa.
+  if (Math.abs(latitud) < 0.01 && Math.abs(longitud) < 0.01) return false;
+  return true;
+}
+
 function puntosValidos(puntos) {
   if (!Array.isArray(puntos)) return [];
   return puntos
     .map((punto) => [Number(punto.latitud), Number(punto.longitud)])
-    .filter(([latitud, longitud]) => Number.isFinite(latitud) && Number.isFinite(longitud));
+    .filter(([latitud, longitud]) => coordenadaValida(latitud, longitud));
+}
+
+function refrescarTamanoMapa() {
+  if (!mapa) return;
+  mapa.invalidateSize({ animate: false });
 }
 
 function crearMapa() {
   const contenedor = document.querySelector("#recorridos-canvas");
   if (!contenedor || !globalThis.L) return;
+  // El body debe estar visible: si no, Leaflet calcula 0×0 y solo pinta una esquina.
   mapa = globalThis.L.map(contenedor, { scrollWheelZoom: true }).setView([38.9748, -0.1745], 13);
   globalThis.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "&copy; OpenStreetMap",
   }).addTo(mapa);
+  requestAnimationFrame(() => {
+    refrescarTamanoMapa();
+    requestAnimationFrame(refrescarTamanoMapa);
+  });
+  window.addEventListener("resize", refrescarTamanoMapa);
 }
 
 function pintarMapa(tramos, mediciones) {
   if (!mapa || !globalThis.L) return;
+  refrescarTamanoMapa();
   if (capaRecorridos) mapa.removeLayer(capaRecorridos);
   capaRecorridos = globalThis.L.layerGroup().addTo(mapa);
 
   const limites = [];
-  tramos.forEach((tramo, indice) => {
-    const coords = puntosValidos(tramo.puntos);
-    if (!coords.length) return;
-    const color = COLORES_TRAMO[indice % COLORES_TRAMO.length];
-    globalThis.L.polyline(coords, { color, weight: 4, opacity: 0.9 }).addTo(capaRecorridos);
-    limites.push(...coords);
-  });
+
+  // Un recorrido continuo del día (todas las mediciones válidas en orden).
+  const rutaDia = puntosValidos(
+    (tramos[0] && Array.isArray(tramos[0].puntos) ? tramos[0].puntos : null) || mediciones
+  );
+  if (rutaDia.length >= 2) {
+    globalThis.L.polyline(rutaDia, {
+      color: COLOR_RUTA_DIA,
+      weight: 5,
+      opacity: 0.9,
+    }).addTo(capaRecorridos);
+    limites.push(...rutaDia);
+  }
 
   mediciones.forEach((punto) => {
     const coords = puntosValidos([punto])[0];
@@ -137,6 +183,7 @@ function pintarMapa(tramos, mediciones) {
 
   if (limites.length) mapa.fitBounds(globalThis.L.latLngBounds(limites).pad(0.15));
   else mapa.setView([38.9748, -0.1745], 13);
+  requestAnimationFrame(refrescarTamanoMapa);
 }
 
 function pintarMediciones(mediciones) {
@@ -177,7 +224,10 @@ function pintarMediciones(mediciones) {
 }
 
 function pintarResumen(resultado) {
-  statDistancia.textContent = formatearDistancia(resultado.distancia_total_m);
+  const distanciaApi = Number(resultado.distancia_total_m) || 0;
+  const distancia =
+    distanciaApi > 0 ? distanciaApi : distanciaDelDia(resultado.mediciones || []);
+  statDistancia.textContent = formatearDistancia(distancia);
   statTramos.textContent = String(resultado.tramos.length);
   statMediciones.textContent = String(resultado.mediciones.length);
   statRango.textContent = formatearRango(resultado.desde, resultado.hasta);
@@ -287,9 +337,9 @@ async function cargar() {
   }
 
   pintarResumen(resultado);
-  mapaAyuda.textContent = resultado.tramos.length
-    ? `${resultado.tramos.length} tramo(s) con ${resultado.mediciones.length} medición(es).`
-    : "No hay tramos para este día.";
+  mapaAyuda.textContent = resultado.mediciones.length
+    ? `Recorrido continuo del día · ${resultado.mediciones.length} medición(es).`
+    : "No hay recorrido para este día.";
   medicionesAyuda.textContent = `${resultado.mediciones.length} medición(es) en el día seleccionado.`;
 }
 
@@ -349,8 +399,8 @@ if (rol === "admin" && !modoAdmin) {
     }
   }
 
-  crearMapa();
   document.body.hidden = false;
+  crearMapa();
 
   const resultadoDias = await logicaProxy.obtenerDiasRecorridos(optsUsuario);
   if (!resultadoDias.ok) {

@@ -1,17 +1,27 @@
 const RADIO_TIERRA_M = 6378137;
+/** Marcador del nodo: 30 m reales (alineado con PuntosOverlay Android). */
 const METROS_REFERENCIA = 30;
+/** Halo de interpolación / calor: 40 m reales (rango H15 20-50 m). */
+const METROS_INTERPOLACION = 40;
 const TAMANO_TESELA = 256;
 
-/** metros, latitud, zoom --> pixeles */
+/** metros, latitud, zoom --> pixeles (Web Mercator) */
 export function metrosAPixeles(metros, latitud, zoom) {
   const radianes = (Math.max(-85, Math.min(85, latitud)) * Math.PI) / 180;
-  const metrosPorPixel = (Math.cos(radianes) * 2 * Math.PI * RADIO_TIERRA_M) / (TAMANO_TESELA * 2 ** zoom);
-  return Math.max(1, metros / metrosPorPixel);
+  const metrosPorPixel =
+    (Math.cos(radianes) * 2 * Math.PI * RADIO_TIERRA_M) / (TAMANO_TESELA * 2 ** zoom);
+  if (!(metrosPorPixel > 0)) return 0;
+  return metros / metrosPorPixel;
 }
 
-/** latitud, zoom --> pixeles de la referencia de 30 m */
+/** latitud, zoom --> pixeles de la referencia de 30 m (marcador) */
 export function pixelesReferencia(latitud, zoom) {
   return metrosAPixeles(METROS_REFERENCIA, latitud, zoom);
+}
+
+/** latitud, zoom --> pixeles del radio de interpolación (40 m) */
+export function pixelesInterpolacion(latitud, zoom) {
+  return metrosAPixeles(METROS_INTERPOLACION, latitud, zoom);
 }
 
 /** geolocalización, dos puntos --> metros */
@@ -32,3 +42,4 @@ export function distanciaMetros(a, b) {
 }
 
 export const REFERENCIA_METROS = METROS_REFERENCIA;
+export const INTERPOLACION_METROS = METROS_INTERPOLACION;

@@ -1082,12 +1082,30 @@ final class Logica
     }
 
     /**
+     * Aviso admin (Comunicaciones): alcance todos, o hilo a un usuario
+     * creado por el admin (no es una incidencia abierta por el portador).
+     *
+     * @param array{alcance?: string, id_usuario?: int|null, id_creador?: int} $hilo
+     */
+    private function esAvisoAdmin(array $hilo): bool
+    {
+        if (($hilo['alcance'] ?? '') === 'todos') {
+            return true;
+        }
+
+        return ($hilo['alcance'] ?? '') === 'usuario'
+            && (int) ($hilo['id_creador'] ?? 0) !== (int) ($hilo['id_usuario'] ?? 0);
+    }
+
+    /**
      * --------------------
      * autor, hilo, cuerpo --> crearAvisoApp() -->
      * --------------------
      *
-     * Aviso en la tabla NOTIFICACION para que la app lo muestre: al usuario
-     * cuando responde un admin, y a los admins cuando escribe el usuario.
+     * Aviso en la tabla NOTIFICACION:
+     * - Admin desde Comunicaciones → tipo «aviso» (solo bandeja Avisos).
+     * - Admin responde una incidencia → tipo «mensaje» (abre Incidencias).
+     * - Usuario escribe → aviso «mensaje» a admins.
      */
     private function crearAvisoApp(array $autor, array $hilo, string $cuerpo): void
     {
@@ -1102,27 +1120,42 @@ final class Logica
         $esAdmin = ($autor['rol'] ?? '') === 'admin';
 
         if ($esAdmin) {
-            if (($hilo['alcance'] ?? '') === 'todos') {
-                foreach ($this->repositorio->listarTodos() as $u) {
-                    if (!empty($u['activo']) && ($u['rol'] ?? '') === 'usuario') {
-                        $this->notificaciones->crear(
-                            (int) $u['id_usuario'],
-                            'mensaje',
-                            'Comunicación: ' . $asunto,
-                            mb_substr($cuerpo, 0, 200)
-                        );
+            // Comunicaciones: aviso unidireccional; no se trata como respuesta de incidencia.
+            if ($this->esAvisoAdmin($hilo)) {
+                $titulo = 'Aviso: ' . $asunto;
+                $texto = mb_substr($cuerpo, 0, 400);
+                if (($hilo['alcance'] ?? '') === 'todos') {
+                    foreach ($this->repositorio->listarTodos() as $u) {
+                        if (!empty($u['activo']) && ($u['rol'] ?? '') === 'usuario') {
+                            $this->notificaciones->crear(
+                                (int) $u['id_usuario'],
+                                'aviso',
+                                $titulo,
+                                $texto,
+                                null
+                            );
+                        }
                     }
+
+                    return;
+                }
+                $destino = (int) ($hilo['id_usuario'] ?? 0);
+                if ($destino > 0) {
+                    $this->notificaciones->crear($destino, 'aviso', $titulo, $texto, null);
                 }
 
                 return;
             }
+
+            // Respuesta a una incidencia del usuario.
             $destino = (int) ($hilo['id_usuario'] ?? 0);
             if ($destino > 0) {
                 $this->notificaciones->crear(
                     $destino,
                     'mensaje',
-                    'Mensaje de administración',
-                    'Tienes un mensaje nuevo en "' . $asunto . '".'
+                    'Respuesta a tu incidencia',
+                    'Hay una respuesta nueva en "' . $asunto . '".',
+                    $idHilo
                 );
             }
 
@@ -1135,7 +1168,8 @@ final class Logica
                     (int) $u['id_usuario'],
                     'mensaje',
                     'Nueva incidencia: "' . $asunto . '"',
-                    (string) ($autor['email'] ?? '') . ': ' . mb_substr($cuerpo, 0, 200)
+                    (string) ($autor['email'] ?? '') . ': ' . mb_substr($cuerpo, 0, 200),
+                    $idHilo
                 );
             }
         }
@@ -1148,12 +1182,16 @@ final class Logica
         }
         // H31: aviso dentro de la app (el correo se mantiene aparte).
         $this->crearAvisoApp($autor, $hilo, $cuerpo);
-        $asuntoMail = $esNuevoHilo
-            ? 'QuéAire: nueva comunicación — ' . (string) ($hilo['asunto'] ?? '')
-            : 'QuéAire: nuevo mensaje — ' . (string) ($hilo['asunto'] ?? '');
         $extracto = mb_substr($cuerpo, 0, 200);
         $esAdmin = ($autor['rol'] ?? '') === 'admin';
         $base = rtrim($this->urlBase, '/');
+        $esAviso = $esAdmin && $this->esAvisoAdmin($hilo);
+
+        $asuntoMail = $esAviso
+            ? 'QuéAire: aviso — ' . (string) ($hilo['asunto'] ?? '')
+            : ($esNuevoHilo
+                ? 'QuéAire: nueva comunicación — ' . (string) ($hilo['asunto'] ?? '')
+                : 'QuéAire: nuevo mensaje — ' . (string) ($hilo['asunto'] ?? ''));
 
         if (!$esAdmin) {
             // Usuario escribe → correo a TODOS los admins activos.
@@ -1195,18 +1233,36 @@ final class Logica
             return;
         }
 
-        if (($hilo['alcance'] ?? '') === 'todos') {
-            $enlace = $base . '/comunicaciones.html';
-            $texto = "Hay una comunicación de la administración.\n\nAsunto: {$hilo['asunto']}\n\n{$extracto}\n\nVer: {$enlace}\n";
-            foreach ($this->repositorio->listarTodos() as $u) {
-                if ($u['activo'] && $u['rol'] === 'usuario' && $u['email'] !== '') {
-                    $this->correo->enviar((string) $u['email'], $asuntoMail, $texto);
+        // Admin: aviso masivo/individual → solo bandeja Avisos (no Incidencias).
+        if ($esAviso) {
+            $enlace = $base . '/user.html';
+            $texto =
+                "Tienes un aviso de la administración.\n\n" .
+                "Asunto: {$hilo['asunto']}\n\n{$extracto}\n\n" .
+                "Ábrelo en Avisos dentro de la web o la app: {$enlace}\n";
+            if (($hilo['alcance'] ?? '') === 'todos') {
+                foreach ($this->repositorio->listarTodos() as $u) {
+                    if ($u['activo'] && $u['rol'] === 'usuario' && $u['email'] !== '') {
+                        $this->correo->enviar((string) $u['email'], $asuntoMail, $texto);
+                    }
                 }
+
+                return;
             }
+            $idDestino = (int) ($hilo['id_usuario'] ?? 0);
+            if ($idDestino < 1) {
+                return;
+            }
+            $dest = $this->repositorio->buscarPorId($idDestino);
+            if ($dest === null || !$dest['activo'] || $dest['email'] === '') {
+                return;
+            }
+            $this->correo->enviar((string) $dest['email'], $asuntoMail, $texto);
 
             return;
         }
 
+        // Admin responde una incidencia → correo al usuario con enlace a Incidencias.
         $idDestino = (int) ($hilo['id_usuario'] ?? 0);
         if ($idDestino < 1) {
             return;
@@ -1215,9 +1271,11 @@ final class Logica
         if ($dest === null || !$dest['activo'] || $dest['email'] === '') {
             return;
         }
-        $enlace = $base . '/comunicaciones.html';
-        $texto = "La administración ha " . ($esNuevoHilo ? 'enviado' : 'respondido') .
-            " una comunicación.\n\nAsunto: {$hilo['asunto']}\n\n{$extracto}\n\nVer: {$enlace}\n";
+        $enlace = $base . '/comunicaciones.html?hilo=' . (int) ($hilo['id_hilo'] ?? 0);
+        $texto =
+            "La administración ha respondido a tu incidencia.\n\n" .
+            "Asunto: {$hilo['asunto']}\n\n{$extracto}\n\n" .
+            "Ver respuesta: {$enlace}\n";
         $this->correo->enviar((string) $dest['email'], $asuntoMail, $texto);
     }
 
@@ -1241,11 +1299,10 @@ final class Logica
         if (($usuario['rol'] ?? '') === 'admin') {
             return true;
         }
-        if (($hilo['alcance'] ?? '') === 'todos') {
-            return true;
-        }
-
-        return (int) ($hilo['id_usuario'] ?? 0) === $idYo;
+        // El portador solo ve sus incidencias (no avisos de Comunicaciones).
+        return ($hilo['alcance'] ?? '') === 'usuario'
+            && (int) ($hilo['id_usuario'] ?? 0) === $idYo
+            && (int) ($hilo['id_creador'] ?? 0) === $idYo;
     }
 
     /** Cumple política: 8+, mayúscula, minúscula, número y signo. */
@@ -1635,12 +1692,16 @@ final class Logica
             return $this->respuestaRecorridosInvalida('El rango de fechas no es válido.', $dias, $desdeFecha, $hastaFecha);
         }
 
-        $mediciones = $repo->medicionesRecorridos($idUsuario, $desdeFecha, $hastaFecha);
+        $mediciones = array_values(array_filter(
+            $repo->medicionesRecorridos($idUsuario, $desdeFecha, $hastaFecha),
+            fn (array $m): bool => $this->coordenadaGpsValida(
+                (float) ($m['latitud'] ?? 0),
+                (float) ($m['longitud'] ?? 0)
+            )
+        ));
         $tramos = $this->agruparTramos($mediciones);
-        $distancia = 0.0;
-        foreach ($tramos as $tramo) {
-            $distancia += (float) $tramo['distancia_m'];
-        }
+        // Distancia del recorrido del día: suma entre mediciones consecutivas válidas.
+        $distancia = $this->distanciaRecorrido($mediciones);
 
         return [
             'ok' => true,
@@ -1807,25 +1868,12 @@ final class Logica
      */
     private function agruparTramos(array $mediciones): array
     {
-        $tramos = [];
-        $actual = [];
-        $anterior = null;
-        $maxHueco = 30 * 60;
-
-        foreach ($mediciones as $m) {
-            $ts = strtotime($m['fecha_hora']);
-            if ($anterior !== null && $ts !== false && ($ts - $anterior) > $maxHueco && $actual !== []) {
-                $tramos[] = $this->cerrarTramo(count($tramos) + 1, $actual);
-                $actual = [];
-            }
-            $actual[] = $m;
-            $anterior = $ts === false ? $anterior : $ts;
-        }
-        if ($actual !== []) {
-            $tramos[] = $this->cerrarTramo(count($tramos) + 1, $actual);
+        // Un tramo continuo por día/consulta: no se parte por huecos de tiempo.
+        if ($mediciones === []) {
+            return [];
         }
 
-        return $tramos;
+        return [$this->cerrarTramo(1, $mediciones)];
     }
 
     /**
@@ -1834,21 +1882,33 @@ final class Logica
      */
     private function cerrarTramo(int $id, array $puntos): array
     {
+        return [
+            'id' => $id,
+            'puntos' => $puntos,
+            'distancia_m' => round($this->distanciaRecorrido($puntos), 2),
+        ];
+    }
+
+    /**
+     * @param list<array{latitud: float|int|string, longitud: float|int|string}> $puntos
+     */
+    private function distanciaRecorrido(array $puntos): float
+    {
         $distancia = 0.0;
+        $maxSalto = 50000.0; // solo descarta saltos imposibles (~continente)
         for ($i = 1; $i < count($puntos); $i++) {
-            $distancia += $this->haversine(
+            $tramo = $this->haversine(
                 (float) $puntos[$i - 1]['latitud'],
                 (float) $puntos[$i - 1]['longitud'],
                 (float) $puntos[$i]['latitud'],
                 (float) $puntos[$i]['longitud']
             );
+            if ($tramo <= $maxSalto) {
+                $distancia += $tramo;
+            }
         }
 
-        return [
-            'id' => $id,
-            'puntos' => $puntos,
-            'distancia_m' => round($distancia, 2),
-        ];
+        return $distancia;
     }
 
     private function haversine(float $lat1, float $lon1, float $lat2, float $lon2): float
@@ -1860,6 +1920,16 @@ final class Logica
             + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
 
         return $radio * 2 * atan2(sqrt($a), sqrt(1 - $a));
+    }
+
+    /** Descarta (0,0) y coordenadas imposibles que rompen el trazado del recorrido. */
+    private function coordenadaGpsValida(float $latitud, float $longitud): bool
+    {
+        if ($latitud < -90.0 || $latitud > 90.0 || $longitud < -180.0 || $longitud > 180.0) {
+            return false;
+        }
+
+        return !(abs($latitud) < 0.01 && abs($longitud) < 0.01);
     }
 
     private function repositorioMediciones(): RepositorioMediciones

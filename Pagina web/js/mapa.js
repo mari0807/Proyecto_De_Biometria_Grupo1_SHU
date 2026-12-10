@@ -1,14 +1,14 @@
 import { logicaProxy } from "./logicaProxy.js";
-import { distanciaMetros, pixelesReferencia } from "./escalaMapa.js";
+import { distanciaMetros, pixelesInterpolacion, pixelesReferencia } from "./escalaMapa.js";
 
 const CENTRO_GANDIA = [38.9748, -0.1745];
 const ZOOM_INICIAL = 13;
 const ZOOM_UBICACION = 16;
 const DISTANCIA_RECENTRAR_M = 50;
-const RADIO_PUNTO_MIN = 7;
-const RADIO_PUNTO_MAX = 18;
-const RADIO_PUNTO_BASE = 11;
-const RADIO_PUNTO_ESCALA = 0.9;
+/** Suelo en px: a zoom de ciudad 40 m serían ~2 px y el halo desaparecería. */
+const RADIO_CALOR_MIN_PX = 14;
+const RADIO_MARCADOR_MIN_PX = 6;
+const RADIO_MARCADOR_MAX_PX = 28;
 
 const COLOR_POR_DEFECTO = {
   buena: "#70b83e",
@@ -224,9 +224,14 @@ function pintarLeyenda(puntos) {
   leyenda.addTo(mapa);
 }
 
-function radioPunto(zoom) {
-  const extra = Math.max(0, 15 - zoom) * RADIO_PUNTO_ESCALA;
-  return Math.min(RADIO_PUNTO_MAX, RADIO_PUNTO_BASE + extra);
+function radioMarcador(latitud, zoom) {
+  const calculado = pixelesReferencia(latitud, zoom);
+  return Math.min(RADIO_MARCADOR_MAX_PX, Math.max(RADIO_MARCADOR_MIN_PX, calculado));
+}
+
+function radioCalor(latitud, zoom) {
+  const calculado = pixelesInterpolacion(latitud, zoom);
+  return Math.max(RADIO_CALOR_MIN_PX, calculado);
 }
 
 const CapaCalor = globalThis.L
@@ -278,22 +283,28 @@ const CapaCalor = globalThis.L
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         if (this._puntos.length === 0) return;
 
+        const zoom = mapa.getZoom();
+        // Radio por punto en metros reales (40 m), convertido a px según lat/zoom.
         const proyeccion = this._puntos.map((p) => {
-          const pt = mapa.latLngToContainerPoint([Number(p.latitud), Number(p.longitud)]);
-          return { x: pt.x, y: pt.y, s: SEVERIDAD[p.categoria] ?? 0.5 };
+          const lat = Number(p.latitud);
+          const pt = mapa.latLngToContainerPoint([lat, Number(p.longitud)]);
+          return {
+            x: pt.x,
+            y: pt.y,
+            s: SEVERIDAD[p.categoria] ?? 0.5,
+            radio: radioCalor(lat, zoom),
+          };
         });
 
         const { paso, potencia, opacidad } = this.options;
-        const latitud = this._puntos.reduce((suma, p) => suma + Number(p.latitud), 0) / this._puntos.length;
-        const radio = Math.max(55, pixelesReferencia(latitud, mapa.getZoom()) * 1.8);
         for (let y = 0; y < canvas.height; y += paso) {
           for (let x = 0; x < canvas.width; x += paso) {
             let sumaPeso = 0;
             let sumaSev = 0;
             for (const q of proyeccion) {
               const distancia = Math.hypot(x - q.x, y - q.y);
-              if (distancia >= radio) continue;
-              const peso = (1 - distancia / radio) ** potencia;
+              if (distancia >= q.radio) continue;
+              const peso = (1 - distancia / q.radio) ** potencia;
               sumaPeso += peso;
               sumaSev += peso * q.s;
             }
@@ -324,12 +335,13 @@ function pintarPuntos(puntos) {
     const latitud = Number(punto.latitud);
     const longitud = Number(punto.longitud);
     const marcador = globalThis.L.circleMarker([latitud, longitud], {
-      radius: radioPunto(mapa.getZoom()),
+      radius: radioMarcador(latitud, mapa.getZoom()),
       color: "#ffffff",
       weight: 3,
       fillColor: punto.color || COLOR_POR_DEFECTO.sin_datos,
       fillOpacity: 1,
     });
+    marcador._latitudPunto = latitud;
     marcador.bindTooltip(
       `<b>${escapar(punto.nombre)}</b><br>${escapar(punto.contaminante)}: ${escapar(punto.valor)} ${escapar(punto.unidad)}`
     );
@@ -340,9 +352,10 @@ function pintarPuntos(puntos) {
 
 function ajustarTamanoMarcadores() {
   if (!mapa || !capaMarcadores) return;
-  const radio = radioPunto(mapa.getZoom());
+  const zoom = mapa.getZoom();
   capaMarcadores.eachLayer((marcador) => {
-    marcador.setRadius(radio);
+    const lat = Number(marcador._latitudPunto ?? marcador.getLatLng()?.lat ?? CENTRO_GANDIA[0]);
+    marcador.setRadius(radioMarcador(lat, zoom));
   });
 }
 

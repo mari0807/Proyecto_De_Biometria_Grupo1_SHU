@@ -723,7 +723,8 @@ button { font: inherit; cursor: pointer; }
 .mapa-recorridos .block-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .mapa-recorridos .cuenta-ayuda { margin: 0 20px 12px 0; }
 
-.recorridos-canvas {
+.recorridos-canvas,
+.recorridos-canvas.leaflet-container {
   height: min(60vh, 520px);
   min-height: 340px;
   margin: 0 20px 20px;
@@ -733,7 +734,7 @@ button { font: inherit; cursor: pointer; }
   overflow: hidden;
 }
 
-.recorridos-canvas .leaflet-container { height: 100%; }
+.recorridos-canvas .leaflet-container { height: 100%; width: 100%; }
 
 .leaflet-tooltip {
   border: 1px solid var(--line);

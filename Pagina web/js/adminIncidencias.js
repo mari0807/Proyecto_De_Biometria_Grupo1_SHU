@@ -136,6 +136,13 @@ export async function abrirGestionIncidencias() {
   mostrar(listaMensaje, "", false);
   modal.hidden = false;
   await cargarHilos();
+
+  const hash = location.hash || "";
+  const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
+  const hilo = Number(new URLSearchParams(query).get("hilo") || 0);
+  if (hilo > 0) {
+    await abrirHilo(hilo);
+  }
 }
 
 modal?.querySelectorAll("[data-cerrar-incidencias]").forEach((el) => {

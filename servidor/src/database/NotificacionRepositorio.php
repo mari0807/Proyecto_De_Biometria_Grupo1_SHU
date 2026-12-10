@@ -17,7 +17,8 @@ use PDO;
  */
 final class NotificacionRepositorio
 {
-    private const SELECT_BASE = 'SELECT id_notificacion, tipo, titulo, mensaje, leida, fecha_creacion
+    private const SELECT_BASE = 'SELECT id_notificacion, tipo, titulo, mensaje,
+                                        id_referencia, leida, fecha_creacion
                                  FROM NOTIFICACION';
 
     public function __construct(private PDO $pdo)
@@ -30,17 +31,29 @@ final class NotificacionRepositorio
      * --------------------
      *
      * @return list<array{id_notificacion: int, tipo: string, titulo: string,
-     *                    mensaje: string, leida: bool, fecha_creacion: string}>
+     *                    mensaje: string, id_referencia: int|null, leida: bool, fecha_creacion: string}>
      */
     public function listarActivas(int $idUsuario, int $limite = 50): array
     {
         $limite = max(1, min(200, $limite));
-        $stmt = $this->pdo->prepare(
-            self::SELECT_BASE . ' WHERE id_usuario = ? AND activa = TRUE
-             ORDER BY fecha_creacion DESC, id_notificacion DESC
-             LIMIT ' . $limite
-        );
-        $stmt->execute([$idUsuario]);
+        try {
+            $stmt = $this->pdo->prepare(
+                self::SELECT_BASE . ' WHERE id_usuario = ? AND activa = TRUE
+                 ORDER BY fecha_creacion DESC, id_notificacion DESC
+                 LIMIT ' . $limite
+            );
+            $stmt->execute([$idUsuario]);
+        } catch (\Throwable) {
+            // BD sin alter_notificacion_referencia.sql todavía.
+            $stmt = $this->pdo->prepare(
+                'SELECT id_notificacion, tipo, titulo, mensaje, leida, fecha_creacion
+                 FROM NOTIFICACION
+                 WHERE id_usuario = ? AND activa = TRUE
+                 ORDER BY fecha_creacion DESC, id_notificacion DESC
+                 LIMIT ' . $limite
+            );
+            $stmt->execute([$idUsuario]);
+        }
 
         $notificaciones = [];
         foreach ($stmt->fetchAll() as $fila) {
@@ -49,6 +62,9 @@ final class NotificacionRepositorio
                 'tipo' => (string) $fila['tipo'],
                 'titulo' => (string) $fila['titulo'],
                 'mensaje' => (string) $fila['mensaje'],
+                'id_referencia' => isset($fila['id_referencia']) && $fila['id_referencia'] !== null
+                    ? (int) $fila['id_referencia']
+                    : null,
                 'leida' => (bool) $fila['leida'],
                 'fecha_creacion' => (string) $fila['fecha_creacion'],
             ];
@@ -59,16 +75,29 @@ final class NotificacionRepositorio
 
     /**
      * --------------------
-     * id_usuario, tipo, titulo, mensaje --> crear() --> id: N
+     * id_usuario, tipo, titulo, mensaje, id_referencia? --> crear() --> id: N
      * --------------------
      */
-    public function crear(int $idUsuario, string $tipo, string $titulo, string $mensaje): int
-    {
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje)
-             VALUES (?, ?, ?, ?)'
-        );
-        $stmt->execute([$idUsuario, $tipo, $titulo, $mensaje]);
+    public function crear(
+        int $idUsuario,
+        string $tipo,
+        string $titulo,
+        string $mensaje,
+        ?int $idReferencia = null
+    ): int {
+        try {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje, id_referencia)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([$idUsuario, $tipo, $titulo, $mensaje, $idReferencia]);
+        } catch (\Throwable) {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje)
+                 VALUES (?, ?, ?, ?)'
+            );
+            $stmt->execute([$idUsuario, $tipo, $titulo, $mensaje]);
+        }
 
         return (int) $this->pdo->lastInsertId();
     }

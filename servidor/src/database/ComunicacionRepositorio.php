@@ -15,23 +15,28 @@ final class ComunicacionRepositorio implements RepositorioComunicaciones
 
     public function listarParaUsuario(int $idUsuario): array
     {
+        // Solo incidencias abiertas por el propio usuario (no avisos de admin).
         try {
             $sql = $this->sqlListado() . '
-                WHERE (h.alcance = \'todos\' OR h.id_usuario = ?)
+                WHERE h.alcance = \'usuario\'
+                  AND h.id_usuario = ?
+                  AND h.id_creador = ?
                   AND NOT EXISTS (
                     SELECT 1 FROM COMUNICACION_OCULTA o
                     WHERE o.id_hilo = h.id_hilo AND o.id_usuario = ?
                   )
                 ORDER BY h.actualizado_en DESC';
             $stmt = $this->pdo->prepare($sql);
-            $stmt->execute([$idUsuario, $idUsuario]);
+            $stmt->execute([$idUsuario, $idUsuario, $idUsuario]);
         } catch (Throwable) {
             // Sin tabla OCULTA aún: lista sin filtro de bandeja.
             $sql = $this->sqlListado() . '
-                WHERE (h.alcance = \'todos\' OR h.id_usuario = ?)
+                WHERE h.alcance = \'usuario\'
+                  AND h.id_usuario = ?
+                  AND h.id_creador = ?
                 ORDER BY h.actualizado_en DESC';
             $stmt = $this->pdo->prepare($sql);
-            $stmt->execute([$idUsuario]);
+            $stmt->execute([$idUsuario, $idUsuario]);
         }
 
         return array_map([$this, 'normalizarHilo'], $stmt->fetchAll() ?: []);

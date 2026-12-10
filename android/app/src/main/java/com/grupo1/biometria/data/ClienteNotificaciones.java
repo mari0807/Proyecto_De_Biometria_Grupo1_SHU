@@ -73,6 +73,7 @@ public final class ClienteNotificaciones {
                                 item.optString("tipo", "sistema"),
                                 item.optString("titulo", ""),
                                 item.optString("mensaje", ""),
+                                item.optInt("id_referencia", 0),
                                 item.optBoolean("leida", false),
                                 item.optString("fecha_creacion", "")
                         ));

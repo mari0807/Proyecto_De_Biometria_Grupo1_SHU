@@ -86,6 +86,15 @@ export function montarMenuPerfil({ onCerrarSesion }) {
     cerrarMenu();
     document.querySelector("#profile-name").textContent = usuario.nombre;
     pintarAvatar(document.querySelector("#profile-avatar"), usuario);
+
+    // En la vista ciudadana el admin no ve opciones de portador.
+    const esAdmin = String(usuario.rol || "").toLowerCase() === "admin";
+    const soloPortador = dropdown.querySelectorAll(
+      '[data-accion="recorridos"], [data-accion="mediciones"], [data-accion="mi-sensor"], a.profile-item[href="comunicaciones.html"]'
+    );
+    soloPortador.forEach((item) => {
+      item.hidden = esAdmin;
+    });
   }
 
   function urlPerfil() {
