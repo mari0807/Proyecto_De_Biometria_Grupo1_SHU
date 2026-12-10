@@ -781,6 +781,40 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
      * idUsuario: N? --> obtenerMiSensor() --> { ok, mensaje, sensor }
      * --------------------
      */
+    /**
+     * --------------------
+     * lat, lon, radio_km, desde, hasta --> obtenerInformeZona() --> { ok, filtros, resumen, mediciones }
+     * --------------------
+     * Solo admin. Mediciones dentro de un radio y rango de fechas.
+     */
+    async obtenerInformeZona({ lat, lon, radioKm, desde = "", hasta = "" } = {}) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesi?n.", filtros: null, resumen: null, mediciones: [] };
+      }
+      const params = new URLSearchParams();
+      params.set("lat", String(lat));
+      params.set("lon", String(lon));
+      params.set("radio_km", String(radioKm));
+      if (desde) params.set("desde", desde);
+      if (hasta) params.set("hasta", hasta);
+      let datos;
+      try {
+        datos = await pedir(`/api/informes?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido generar el informe.", filtros: null, resumen: null, mediciones: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        filtros: datos.filtros || null,
+        resumen: datos.resumen || null,
+        mediciones: Array.isArray(datos.mediciones) ? datos.mediciones : [],
+      };
+    },
+
     async listarNodos() {
       const sesion = leer();
       if (!sesion) {

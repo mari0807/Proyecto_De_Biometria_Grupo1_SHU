@@ -290,4 +290,71 @@ final class MedicionRepositorio implements RepositorioMediciones
 
         return $nodos;
     }
+
+    public function medicionesInforme(
+        float $latitud,
+        float $longitud,
+        float $radioKm,
+        ?string $desde,
+        ?string $hasta,
+        int $limite
+    ): array {
+        $limite = max(1, min($limite, 5000));
+        $radioKm = max(0.1, min($radioKm, 50.0));
+        $deltaLat = $radioKm / 111.0;
+        $deltaLon = $radioKm / (111.0 * max(cos(deg2rad($latitud)), 0.2));
+
+        $sql = 'SELECT m.id_medicion, m.id_nodo, n.nombre AS nombre_nodo,
+                       m.valor, m.fecha_hora, m.latitud, m.longitud,
+                       c.nombre AS contaminante, c.unidad_medida AS unidad,
+                       u.categoria, u.color,
+                       (6371 * ACOS(LEAST(1, GREATEST(-1,
+                         COS(RADIANS(?)) * COS(RADIANS(m.latitud)) * COS(RADIANS(m.longitud) - RADIANS(?))
+                         + SIN(RADIANS(?)) * SIN(RADIANS(m.latitud))
+                       )))) AS distancia_km
+                FROM MEDICION m
+                JOIN NODO_SENSOR n ON n.id_nodo = m.id_nodo
+                JOIN CONTAMINANTE c ON c.id_contaminante = m.id_contaminante
+                LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
+                  AND m.valor >= u.valor_desde
+                  AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
+                WHERE n.activo = TRUE
+                  AND m.latitud BETWEEN ? AND ?
+                  AND m.longitud BETWEEN ? AND ?';
+        $params = [$latitud, $longitud, $latitud, $latitud - $deltaLat, $latitud + $deltaLat, $longitud - $deltaLon, $longitud + $deltaLon];
+        if ($desde !== null) {
+            $sql .= ' AND m.fecha_hora >= ?';
+            $params[] = $desde;
+        }
+        if ($hasta !== null) {
+            $sql .= ' AND m.fecha_hora <= ?';
+            $params[] = $hasta;
+        }
+        $sql .= ' HAVING distancia_km <= ? ORDER BY m.fecha_hora DESC, m.id_medicion DESC LIMIT ' . $limite;
+        $params[] = $radioKm;
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $filas = $stmt->fetchAll();
+
+        $mediciones = [];
+        foreach ($filas as $fila) {
+            $mediciones[] = [
+                'id_medicion' => (int) $fila['id_medicion'],
+                'id_nodo' => (int) $fila['id_nodo'],
+                'nombre_nodo' => (string) ($fila['nombre_nodo'] ?? ''),
+                'contaminante' => (string) $fila['contaminante'],
+                'unidad' => (string) $fila['unidad'],
+                'valor' => (float) $fila['valor'],
+                'categoria' => (string) ($fila['categoria'] ?? self::SIN_DATOS),
+                'color' => (string) ($fila['color'] ?? self::COLOR_SIN_DATOS),
+                'fecha_hora' => (string) $fila['fecha_hora'],
+                'latitud' => (float) $fila['latitud'],
+                'longitud' => (float) $fila['longitud'],
+                'distancia_m' => round(((float) $fila['distancia_km']) * 1000.0, 1),
+            ];
+        }
+
+        return $mediciones;
+    }
 }

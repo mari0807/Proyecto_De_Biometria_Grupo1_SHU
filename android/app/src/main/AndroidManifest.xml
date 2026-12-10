@@ -67,6 +67,10 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.InformesActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.AdminActivity"
             android:exported="false" />
 

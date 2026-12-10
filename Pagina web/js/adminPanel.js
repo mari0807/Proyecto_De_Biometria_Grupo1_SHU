@@ -2,6 +2,7 @@ import { abrirGestionUsuarios } from "./adminUsuarios.js";
 import { abrirGestionComunicaciones } from "./adminComunicaciones.js";
 import { abrirActividadUsuarios } from "./adminActividad.js";
 import { abrirEstadoNodos } from "./adminNodos.js";
+import { abrirInformes } from "./adminInformes.js?v=7";
 
 /**
  * Navegación del panel de administración.
@@ -19,11 +20,6 @@ const enlacesSidebar = [...document.querySelectorAll(".sidebar [data-seccion]")]
 const VISTAS = new Set(["resumen"]);
 
 const MODALES = {
-  informes: {
-    kicker: "POR ZONA Y FECHA",
-    titulo: "Informes por zona y fecha",
-    texto: "Consulta la calidad del aire filtrando por zonas y periodos.",
-  },
   recompensas: {
     kicker: "GESTIÓN ECONÓMICA",
     titulo: "Cobros y recompensas",
@@ -108,6 +104,13 @@ function irA(seccion) {
   if (seccion === "actividad") {
     cambiarHash("actividad");
     Promise.resolve(abrirActividadUsuarios()).catch(() => {});
+    return;
+  }
+  if (seccion === "informes") {
+    cambiarHash("informes");
+    Promise.resolve(abrirInformes()).catch(() => {
+      location.hash = "#resumen";
+    });
     return;
   }
   abrirModal(seccion);

@@ -256,4 +256,31 @@
     <string name="ubicacion_abrir_ajustes">Abrir ajustes</string>
     <string name="ubicacion_desactivada_texto">La ubicación está desactivada en el móvil. Actívala para ver tu posición en el mapa.</string>
     <string name="ubicacion_error">No se ha podido obtener tu ubicación. Comprueba que el GPS está activado e inténtalo de nuevo.</string>
+    <string name="btn_informes_zona">Informes por zona y fecha</string>
+    <string name="informes_titulo">Informes por zona y fecha</string>
+    <string name="informes_subtitulo">Consulta mediciones por zona y periodo (admin).</string>
+    <string name="informes_lat">Latitud</string>
+    <string name="informes_lon">Longitud</string>
+    <string name="informes_radio">Radio (km)</string>
+    <string name="informes_desde">Desde (AAAA-MM-DD)</string>
+    <string name="informes_hasta">Hasta (AAAA-MM-DD)</string>
+    <string name="informes_generar">Generar informe</string>
+    <string name="informes_sin_datos">No hay mediciones para los filtros seleccionados.</string>
+    <string name="informes_resumen_fmt">Mediciones: %1$d ? Media: %2$s ? M?n: %3$s ? M?x: %4$s</string>
+
+    <string name="informes_subtitulo_mapa">Selecciona un punto en el mapa, ajusta el radio y el periodo para consultar las mediciones.</string>
+    <string name="informes_coords_vacias">Toca el mapa para seleccionar el centro de la zona.</string>
+    <string name="informes_coords_fmt">Centro: %1$.5f, %2$.5f ? Radio: %3$.1f km</string>
+    <string name="informes_desde_hora">Desde (AAAA-MM-DD HH:MM)</string>
+    <string name="informes_hasta_hora">Hasta (AAAA-MM-DD HH:MM)</string>
+    <string name="informes_grafico">Evoluci?n de mediciones</string>
+    <string name="informes_listado">Listado de mediciones</string>
+    <string name="informes_exportar_pdf">Exportar PDF</string>
+    <string name="informes_pdf_incluir_lista">Incluir lista</string>
+    <string name="informes_pdf_incluir_grafico">Incluir diagrama</string>
+    <string name="informes_descargar_pdf">Descargar PDF</string>
+    <string name="informes_pdf_ok">PDF guardado en Descargas.</string>
+    <string name="informes_pdf_error">No se ha podido generar el PDF.</string>
+    <string name="informes_pdf_sin_datos">Primero genera un informe.</string>
+    <string name="informes_pdf_seleccion">Selecciona al menos la lista o el diagrama.</string>
 </resources>

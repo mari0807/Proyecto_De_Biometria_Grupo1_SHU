@@ -108,6 +108,14 @@
                 android:text="@string/btn_nuevo_usuario" />
         </LinearLayout>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_informes"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/btn_informes_zona" />
+
         <ProgressBar
             android:id="@+id/admin_cargando"
             android:layout_width="wrap_content"

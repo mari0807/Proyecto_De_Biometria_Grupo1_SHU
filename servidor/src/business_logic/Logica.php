@@ -1486,6 +1486,99 @@ final class Logica
 
     /**
      * --------------------
+     * token, lat, lon, radio_km, desde, hasta --> informeZona() --> (ok, filtros, resumen, mediciones)
+     * --------------------
+     * Solo admin. Devuelve mediciones dentro del radio y rango de fechas.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, filtros: array<string,mixed>|null, resumen: array<string,mixed>|null, mediciones: list<array<string,mixed>>}
+     */
+    public function informeZona(string $token, float $latitud, float $longitud, float $radioKm, ?string $desde = null, ?string $hasta = null): array
+    {
+        $admin = $this->exigirAdmin($token);
+        if ($admin !== null) {
+            return ['ok' => false, 'codigo' => $admin->codigo, 'mensaje' => $admin->mensaje, 'filtros' => null, 'resumen' => null, 'mediciones' => []];
+        }
+        if ($latitud < -90 || $latitud > 90 || $longitud < -180 || $longitud > 180) {
+            return ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => 'La ubicaci?n seleccionada no es v?lida.', 'filtros' => null, 'resumen' => null, 'mediciones' => []];
+        }
+        if ($radioKm < 0.1 || $radioKm > 50) {
+            return ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => 'El radio debe estar entre 0,1 y 50 km.', 'filtros' => null, 'resumen' => null, 'mediciones' => []];
+        }
+        $desdeNorm = $this->normalizarFechaFiltro($desde, false);
+        $hastaNorm = $this->normalizarFechaFiltro($hasta, true);
+        if (($desde !== null && trim($desde) !== '' && $desdeNorm === null) || ($hasta !== null && trim($hasta) !== '' && $hastaNorm === null)) {
+            return ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => 'Las fechas deben tener formato AAAA-MM-DD o AAAA-MM-DDTHH:MM.', 'filtros' => null, 'resumen' => null, 'mediciones' => []];
+        }
+        if ($desdeNorm !== null && $hastaNorm !== null && $desdeNorm > $hastaNorm) {
+            return ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => 'La fecha inicial no puede ser posterior a la final.', 'filtros' => null, 'resumen' => null, 'mediciones' => []];
+        }
+
+        $mediciones = $this->repositorioMediciones()->medicionesInforme($latitud, $longitud, $radioKm, $desdeNorm, $hastaNorm, 5000);
+        $valores = array_map(static fn (array $m): float => (float) $m['valor'], $mediciones);
+        $total = count($mediciones);
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => $total === 0 ? 'No hay mediciones para los filtros seleccionados.' : 'Informe generado.',
+            'filtros' => [
+                'latitud' => $latitud,
+                'longitud' => $longitud,
+                'radio_km' => $radioKm,
+                'desde' => $desdeNorm !== null ? substr($desdeNorm, 0, 10) : null,
+                'hasta' => $hastaNorm !== null ? substr($hastaNorm, 0, 10) : null,
+            ],
+            'resumen' => [
+                'total' => $total,
+                'valor_medio' => $total === 0 ? null : round(array_sum($valores) / $total, 2),
+                'valor_min' => $total === 0 ? null : min($valores),
+                'valor_max' => $total === 0 ? null : max($valores),
+            ],
+            'mediciones' => $mediciones,
+        ];
+    }
+
+    /**
+     * --------------------
+     * fecha: Text, finDia: B --> normalizarFechaFiltro() --> Text|null
+     * --------------------
+     * Acepta AAAA-MM-DD o AAAA-MM-DDTHH:MM (hora local del filtro).
+     */
+    private function normalizarFechaFiltro(?string $fecha, bool $finDia): ?string
+    {
+        if ($fecha === null) {
+            return null;
+        }
+        $fecha = trim($fecha);
+        if ($fecha === '') {
+            return null;
+        }
+
+        // Fecha + hora (datetime-local)
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $fecha, new \DateTimeZone('UTC'));
+        if ($dt !== false && $dt->format('Y-m-d\TH:i') === $fecha) {
+            return $dt->format('Y-m-d H:i:s');
+        }
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $fecha, new \DateTimeZone('UTC'));
+        if ($dt !== false && $dt->format('Y-m-d H:i:s') === $fecha) {
+            return $dt->format('Y-m-d H:i:s');
+        }
+
+        // Solo fecha
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d', $fecha, new \DateTimeZone('UTC'));
+        $errores = \DateTimeImmutable::getLastErrors();
+        if ($dt === false || $dt->format('Y-m-d') !== $fecha) {
+            return null;
+        }
+        if (is_array($errores) && (($errores['warning_count'] ?? 0) > 0 || ($errores['error_count'] ?? 0) > 0)) {
+            return null;
+        }
+
+        return $fecha . ($finDia ? ' 23:59:59' : ' 00:00:00');
+    }
+
+    /**
+     * --------------------
      * --> puntos() --> (ok: B, codigo: Text, mensaje: Text, puntos: *)
      * --------------------
      *
