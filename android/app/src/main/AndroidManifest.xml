@@ -29,6 +29,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.RecuperarActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.MainActivity"
             android:exported="false" />
 

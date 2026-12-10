@@ -152,4 +152,16 @@
     <string name="perfil_edit_titulo_email">Editar correo</string>
     <string name="perfil_edit_titulo_password">Editar contraseña</string>
     <string name="perfil_edit_titulo_foto">Editar foto</string>
+
+    <!-- Confirmación de correo al registrarse (backend con SMTP, como la web) -->
+    <string name="registro_confirmar_titulo">Revisa tu correo</string>
+    <string name="registro_confirmar_texto">Te hemos enviado un correo para confirmar tu cuenta.</string>
+    <string name="registro_confirmar_ayuda">Abre el enlace del mensaje para activar la cuenta y después inicia sesión en la app.</string>
+    <string name="registro_confirmar_btn">Ir a iniciar sesión</string>
+
+    <!-- Recuperación de contraseña -->
+    <string name="recuperar_titulo">Recuperar contraseña</string>
+    <string name="recuperar_subtitulo_app">Te enviaremos un enlace por correo</string>
+    <string name="recuperar_explicacion">Escribe el correo de tu cuenta. Si está registrado, recibirás un mensaje con un enlace para elegir una contraseña nueva.</string>
+    <string name="recuperar_btn">Enviar enlace</string>
 </resources>
