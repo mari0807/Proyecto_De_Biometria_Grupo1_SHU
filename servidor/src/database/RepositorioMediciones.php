@@ -106,6 +106,29 @@ interface RepositorioMediciones
     public function asignarSensor(int $idNodo, int $idUsuario): bool;
 
     /**
+     * Busca un nodo por su identidad BLE (uuid del beacon + major).
+     *
+     * @return array{
+     *   id_nodo: int,
+     *   nombre: string,
+     *   estado: string,
+     *   activo: bool,
+     *   id_usuario: ?int,
+     *   ultima_comunicacion: ?string,
+     *   contaminante: string,
+     *   unidad: string
+     * }|null
+     */
+    public function buscarNodoPorIdentidad(string $uuid, int $major): ?array;
+
+    /**
+     * Quita el portador de un nodo, solo si pertenece a ese usuario.
+     *
+     * @return bool true si el nodo estaba vinculado a ese usuario y se liberó
+     */
+    public function desasignarSensor(int $idNodo, int $idUsuario): bool;
+
+    /**
      * Listado de nodos para el panel admin (estado y ultima comunicacion).
      *
      * @return list<array{

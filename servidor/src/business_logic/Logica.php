@@ -1622,6 +1622,160 @@ final class Logica
 
     /**
      * --------------------
+     * token, uuid: Text, major: N --> vincularSensor() --> (ok, codigo, mensaje, sensor)
+     * --------------------
+     * H19: vincula el beacon escaneado por BLE a la cuenta si está libre.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, sensor: array<string, mixed>|null}
+     */
+    public function vincularSensor(string $token, string $uuid, int $major): array
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return $this->resultadoSensor(false, $sesion->codigo, $sesion->mensaje, null);
+        }
+        if ($this->mediciones === null) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'Sensores no disponibles.', null);
+        }
+
+        $uuid = strtolower(trim($uuid));
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $uuid) !== 1) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'El identificador del sensor no es válido.', null);
+        }
+        if ($major < 1 || $major > 65535) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'El número de sensor (major) no es válido.', null);
+        }
+
+        $nodo = $this->mediciones->buscarNodoPorIdentidad($uuid, $major);
+        if ($nodo === null) {
+            return $this->resultadoSensor(
+                false,
+                'no_encontrado',
+                'No reconocemos ese sensor. Comprueba que sea un nodo QuéAire y que esté encendido.',
+                null
+            );
+        }
+        if (!(bool) ($nodo['activo'] ?? false)) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'Ese sensor está inactivo.', null);
+        }
+
+        $idYo = (int) $sesion->usuario['id_usuario'];
+        $propietario = $nodo['id_usuario'] === null ? 0 : (int) $nodo['id_usuario'];
+        if ($propietario === $idYo) {
+            return $this->resultadoSensor(
+                true,
+                'ok',
+                'Este sensor ya está vinculado a tu cuenta.',
+                $this->sensorDesdeNodo($nodo)
+            );
+        }
+        if ($propietario > 0) {
+            return $this->resultadoSensor(
+                false,
+                'conflicto',
+                'Ese sensor ya está vinculado a otra cuenta.',
+                null
+            );
+        }
+
+        if (!$this->mediciones->asignarSensor((int) $nodo['id_nodo'], $idYo)) {
+            return $this->resultadoSensor(
+                false,
+                'datos_invalidos',
+                'No se ha podido vincular el sensor. Inténtalo de nuevo.',
+                null
+            );
+        }
+
+        return $this->resultadoSensor(
+            true,
+            'ok',
+            'Sensor vinculado correctamente.',
+            $this->sensorDesdeNodo($nodo)
+        );
+    }
+
+    /**
+     * --------------------
+     * token, id_nodo: N? --> desvincularSensor() --> (ok, codigo, mensaje, sensor)
+     * --------------------
+     * H19: libera el sensor del usuario para poder vincular otro.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, sensor: array<string, mixed>|null}
+     */
+    public function desvincularSensor(string $token, ?int $idNodo = null): array
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return $this->resultadoSensor(false, $sesion->codigo, $sesion->mensaje, null);
+        }
+        if ($this->mediciones === null) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'Sensores no disponibles.', null);
+        }
+
+        $idYo = (int) $sesion->usuario['id_usuario'];
+        if ($idNodo === null) {
+            $sensor = $this->mediciones->sensorDelUsuario($idYo);
+            if ($sensor === null) {
+                return $this->resultadoSensor(false, 'no_encontrado', 'No tienes ningún sensor vinculado.', null);
+            }
+            $idNodo = (int) $sensor['id_nodo'];
+        }
+
+        if (!$this->mediciones->desasignarSensor($idNodo, $idYo)) {
+            return $this->resultadoSensor(
+                false,
+                'no_encontrado',
+                'Ese sensor no está vinculado a tu cuenta.',
+                null
+            );
+        }
+
+        if ($this->notificaciones !== null) {
+            try {
+                $this->notificaciones->resolverAvisosSensor($idYo, $idNodo);
+            } catch (\Throwable) {
+                // Sin tabla/columna de referencia: no impide desvincular.
+            }
+        }
+
+        return $this->resultadoSensor(true, 'ok', 'Sensor desvinculado.', null);
+    }
+
+    /**
+     * @param array<string, mixed> $nodo
+     * @return array<string, mixed>
+     */
+    private function sensorDesdeNodo(array $nodo): array
+    {
+        return [
+            'id_nodo' => (int) ($nodo['id_nodo'] ?? 0),
+            'nombre' => (string) ($nodo['nombre'] ?? ''),
+            'vinculado' => true,
+            'enchufado' => $this->sensorEnchufado(
+                (string) ($nodo['estado'] ?? ''),
+                $nodo['ultima_comunicacion'] ?? null
+            ),
+            'ultima_medicion' => null,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $sensor
+     * @return array{ok: bool, codigo: string, mensaje: string, sensor: array<string, mixed>|null}
+     */
+    private function resultadoSensor(bool $ok, string $codigo, string $mensaje, ?array $sensor): array
+    {
+        return [
+            'ok' => $ok,
+            'codigo' => $codigo,
+            'mensaje' => $mensaje,
+            'sensor' => $sensor,
+        ];
+    }
+
+    /**
+     * --------------------
      * token, lat, lon, radio_km, desde, hasta --> informeZona() --> (ok, filtros, resumen, mediciones)
      * --------------------
      * Solo admin. Devuelve mediciones dentro del radio y rango de fechas.

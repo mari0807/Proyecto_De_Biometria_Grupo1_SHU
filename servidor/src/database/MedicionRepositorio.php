@@ -292,6 +292,56 @@ final class MedicionRepositorio implements RepositorioMediciones
         return $stmt->rowCount() > 0;
     }
 
+    public function buscarNodoPorIdentidad(string $uuid, int $major): ?array
+    {
+        $uuid = strtolower(trim($uuid));
+        if ($uuid === '' || $major < 1) {
+            return null;
+        }
+        $stmt = $this->pdo->prepare(
+            'SELECT n.id_nodo, n.nombre, n.estado, n.activo, n.id_usuario,
+                    n.ultima_comunicacion,
+                    c.nombre AS contaminante, c.unidad_medida AS unidad
+             FROM NODO_SENSOR n
+             JOIN CONTAMINANTE c ON c.id_contaminante = n.id_contaminante
+             WHERE LOWER(n.uuid) = ? AND n.major = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$uuid, $major]);
+        $fila = $stmt->fetch();
+        if ($fila === false) {
+            return null;
+        }
+
+        return [
+            'id_nodo' => (int) $fila['id_nodo'],
+            'nombre' => (string) ($fila['nombre'] ?? ''),
+            'estado' => (string) ($fila['estado'] ?? ''),
+            'activo' => (bool) $fila['activo'],
+            'id_usuario' => $fila['id_usuario'] === null ? null : (int) $fila['id_usuario'],
+            'ultima_comunicacion' => $fila['ultima_comunicacion'] === null
+                ? null
+                : (string) $fila['ultima_comunicacion'],
+            'contaminante' => (string) $fila['contaminante'],
+            'unidad' => (string) $fila['unidad'],
+        ];
+    }
+
+    public function desasignarSensor(int $idNodo, int $idUsuario): bool
+    {
+        if ($idNodo < 1 || $idUsuario < 1) {
+            return false;
+        }
+        $stmt = $this->pdo->prepare(
+            'UPDATE NODO_SENSOR
+             SET id_usuario = NULL
+             WHERE id_nodo = ? AND id_usuario = ? AND activo = TRUE'
+        );
+        $stmt->execute([$idNodo, $idUsuario]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     public function listarEstadoNodos(): array
     {
         $stmt = $this->pdo->query(

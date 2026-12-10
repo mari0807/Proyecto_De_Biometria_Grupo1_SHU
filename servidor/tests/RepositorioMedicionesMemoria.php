@@ -232,6 +232,38 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         return true;
     }
 
+    public function buscarNodoPorIdentidad(string $uuid, int $major): ?array
+    {
+        foreach ($this->nodos as $nodo) {
+            $uuidNodo = strtolower((string) ($nodo['uuid'] ?? ''));
+            if ($uuidNodo === strtolower(trim($uuid)) && (int) ($nodo['major'] ?? 0) === $major) {
+                return [
+                    'id_nodo' => (int) $nodo['id_nodo'],
+                    'nombre' => (string) ($nodo['nombre'] ?? ''),
+                    'estado' => (string) ($nodo['estado'] ?? ''),
+                    'activo' => (bool) ($nodo['activo'] ?? false),
+                    'id_usuario' => isset($nodo['id_usuario']) ? (int) $nodo['id_usuario'] : null,
+                    'ultima_comunicacion' => $nodo['ultima_comunicacion'] ?? null,
+                    'contaminante' => (string) ($nodo['contaminante'] ?? ''),
+                    'unidad' => (string) ($nodo['unidad'] ?? ''),
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    public function desasignarSensor(int $idNodo, int $idUsuario): bool
+    {
+        $nodo = $this->nodos[$idNodo] ?? null;
+        if ($nodo === null || (int) ($nodo['id_usuario'] ?? 0) !== $idUsuario) {
+            return false;
+        }
+        $this->nodos[$idNodo]['id_usuario'] = null;
+
+        return true;
+    }
+
     public function medicionesInforme(
         float $latitud,
         float $longitud,
