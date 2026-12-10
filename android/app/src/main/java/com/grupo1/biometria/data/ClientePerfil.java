@@ -34,6 +34,12 @@ public final class ClientePerfil {
         void onError(String mensaje, boolean noAutorizado);
     }
 
+    public interface MensajeCallback {
+        void onExito(String mensaje);
+
+        void onError(String mensaje, boolean noAutorizado);
+    }
+
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler principal = new Handler(Looper.getMainLooper());
     private final String urlBase;
@@ -85,6 +91,30 @@ public final class ClientePerfil {
                 // por "contraseña actual incorrecta" (ApiAuth::estado). Por eso
                 // solo se cierra sesión cuando el mensaje lo indica; si no, se
                 // muestra el error y se mantiene la sesión, igual que la web.
+                boolean sesionInvalida = e.codigo == 401 && esSesionInvalida(e.getMessage());
+                principal.post(() -> callback.onError(e.getMessage(), sesionInvalida));
+            } catch (Exception e) {
+                principal.post(() -> callback.onError(
+                        "No se ha podido conectar con el servidor ("
+                                + e.getClass().getSimpleName() + ").", false));
+            }
+        });
+    }
+
+    /** -------------------- password --> DELETE /api/cuenta -------------------- */
+    public void borrarCuenta(String password, MensajeCallback callback) {
+        executor.execute(() -> {
+            try {
+                JSONObject cuerpo = new JSONObject().put("password", password);
+                String texto = peticion("DELETE", urlBase + "/api/cuenta", cuerpo.toString());
+                JSONObject json = new JSONObject(texto);
+                if (!json.optBoolean("ok", false)) {
+                    throw new HttpException(400, json.optString("mensaje",
+                            "No se ha podido borrar la cuenta."));
+                }
+                String mensaje = json.optString("mensaje", "Cuenta eliminada correctamente.");
+                principal.post(() -> callback.onExito(mensaje));
+            } catch (HttpException e) {
                 boolean sesionInvalida = e.codigo == 401 && esSesionInvalida(e.getMessage());
                 principal.post(() -> callback.onError(e.getMessage(), sesionInvalida));
             } catch (Exception e) {

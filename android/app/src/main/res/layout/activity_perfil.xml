@@ -451,7 +451,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="start|center_vertical"
-                    android:text="@string/btn_logout"
+                    android:text="@string/btn_logout" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_perfil_borrar_cuenta"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:text="@string/perfil_borrar_cuenta"
                     android:textColor="@color/error" />
             </LinearLayout>
 

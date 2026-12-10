@@ -222,6 +222,11 @@
     <string name="chat_confirmar_cierre_texto">Dejará de aparecer en tu lista. La conversación se conserva y sigue visible para la administración.</string>
     <string name="perfil_grupo_actividad">Mi actividad</string>
     <string name="perfil_grupo_cuenta">Cuenta</string>
+    <string name="perfil_borrar_cuenta">Borrar mi cuenta</string>
+    <string name="perfil_borrar_cuenta_aviso">Esta acción desactiva tu cuenta. Escribe tu contraseña para confirmar.</string>
+    <string name="perfil_borrar_cuenta_password">Contraseña actual</string>
+    <string name="perfil_borrar_cuenta_ok">Cuenta eliminada.</string>
+    <string name="perfil_borrar_cuenta_falta">Escribe tu contraseña para confirmar.</string>
     <string name="perfil_rol_admin">Administrador</string>
     <string name="perfil_rol_tecnico">Técnico</string>
     <string name="perfil_rol_usuario">Participante ciudadano</string>
