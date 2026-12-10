@@ -114,6 +114,7 @@
             <p class="panel-subtitle">Por defecto solo se muestran sensores con portador o con conexión. El stock libre se oculta.</p>
           </div>
           <div class="admin-modal-head-actions">
+            <button type="button" class="button button-primary" id="btn-nuevo-sensor">Nuevo sensor</button>
             <button type="button" class="admin-modal-close" data-cerrar-sensores aria-label="Cerrar">×</button>
           </div>
         </header>
@@ -149,14 +150,56 @@
                 <th>PORTADOR</th>
                 <th data-orden="conexion" title="Ordenar por última conexión">ÚLTIMA CONEXIÓN <span class="sort-mark"></span></th>
                 <th>ESTADO</th>
+                <th>ACCIONES</th>
               </tr>
             </thead>
             <tbody id="nodos-tbody">
-              <tr><td colspan="5">Cargando nodos…</td></tr>
+              <tr><td colspan="6">Cargando nodos…</td></tr>
             </tbody>
           </table>
         </div>
         <div class="table-footer"><span id="nodos-footer">Cargando estado de la red…</span></div>
+      </div>
+    </div>
+
+    <div class="admin-modal" id="modal-nodo" hidden>
+      <div class="admin-modal-backdrop" data-cerrar-nodo></div>
+      <div class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="nodo-titulo">
+        <button type="button" class="admin-modal-close" data-cerrar-nodo aria-label="Cerrar">×</button>
+        <p class="section-kicker">SENSOR</p>
+        <h2 id="nodo-titulo">Nuevo sensor</h2>
+        <p class="panel-subtitle" id="nodo-sub">Registra un nodo por su identidad BLE (UUID y major).</p>
+        <form id="form-nodo">
+          <input type="hidden" id="nodo-id">
+          <label for="nodo-uuid">UUID del beacon</label>
+          <input id="nodo-uuid" type="text" maxlength="36" required
+                 placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+          <label for="nodo-major">Major</label>
+          <input id="nodo-major" type="number" min="1" max="65535" step="1" required>
+          <label for="nodo-nombre">Nombre</label>
+          <input id="nodo-nombre" type="text" maxlength="100" required>
+          <label for="nodo-contaminante">Contaminante</label>
+          <select id="nodo-contaminante" required></select>
+          <label for="nodo-usuario">Portador</label>
+          <select id="nodo-usuario">
+            <option value="">Sin portador</option>
+          </select>
+          <label for="nodo-estado">Estado</label>
+          <select id="nodo-estado">
+            <option value="activo">Activo</option>
+            <option value="inactivo">Inactivo</option>
+            <option value="mantenimiento">Mantenimiento</option>
+          </select>
+          <label class="check-row" for="nodo-activo">
+            <input id="nodo-activo" type="checkbox" checked>
+            Sensor activo
+          </label>
+          <p class="form-message" id="nodo-mensaje" hidden></p>
+          <div class="admin-modal-actions">
+            <button type="button" class="button button-outline" data-cerrar-nodo>Cancelar</button>
+            <button type="submit" class="button button-primary">Guardar sensor</button>
+          </div>
+        </form>
       </div>
     </div>
 
@@ -481,10 +524,11 @@
                       <th>CALIDAD</th>
                       <th>UBICACIÓN</th>
                       <th>DISTANCIA</th>
+                      <th>ACCIONES</th>
                     </tr>
                   </thead>
                   <tbody id="informe-tbody">
-                    <tr><td colspan="8">Sin datos.</td></tr>
+                    <tr><td colspan="9">Sin datos.</td></tr>
                   </tbody>
                 </table>
               </div>

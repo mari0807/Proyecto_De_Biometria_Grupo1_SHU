@@ -452,7 +452,13 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
             $ubicacion = $this->ultimaUbicacion($nodo['id_nodo']);
             $salida[] = [
                 'id_nodo' => $nodo['id_nodo'],
+                'uuid' => (string) ($nodo['uuid'] ?? ''),
+                'major' => (int) ($nodo['major'] ?? 0),
                 'nombre' => $nodo['nombre'],
+                'id_contaminante' => (int) ($nodo['id_contaminante'] ?? 0),
+                'id_usuario' => isset($nodo['id_usuario']) ? (int) $nodo['id_usuario'] : null,
+                'activo' => (bool) ($nodo['activo'] ?? false),
+                'estado_bd' => (string) ($nodo['estado'] ?? ''),
                 'estado' => $nodo['estado'],
                 'ultima_comunicacion' => $nodo['ultima_comunicacion'] ?? null,
                 'latitud' => $ubicacion['latitud'],

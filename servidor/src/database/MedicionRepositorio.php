@@ -469,7 +469,8 @@ final class MedicionRepositorio implements RepositorioMediciones
     public function listarEstadoNodos(): array
     {
         $stmt = $this->pdo->query(
-            'SELECT n.id_nodo, n.nombre, n.estado, n.ultima_comunicacion,
+            'SELECT n.id_nodo, n.uuid, n.major, n.nombre, n.id_contaminante, n.id_usuario,
+                    n.estado, n.activo, n.ultima_comunicacion,
                     m.latitud, m.longitud,
                     u.nombre AS portador_nombre, u.apellidos AS portador_apellidos, u.email AS portador_email
              FROM NODO_SENSOR n
@@ -496,7 +497,12 @@ final class MedicionRepositorio implements RepositorioMediciones
 
             $nodos[] = [
                 'id_nodo' => (int) $fila['id_nodo'],
+                'uuid' => (string) $fila['uuid'],
+                'major' => (int) $fila['major'],
                 'nombre' => (string) ($fila['nombre'] ?? ''),
+                'id_contaminante' => (int) $fila['id_contaminante'],
+                'id_usuario' => $fila['id_usuario'] === null ? null : (int) $fila['id_usuario'],
+                'activo' => (bool) $fila['activo'],
                 'estado' => (string) ($fila['estado'] ?? ''),
                 'ultima_comunicacion' => $fila['ultima_comunicacion'] === null
                     ? null

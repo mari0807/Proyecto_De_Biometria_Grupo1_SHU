@@ -1485,6 +1485,12 @@ final class Logica
 
             $filas[] = [
                 'id_nodo' => (int) $nodo['id_nodo'],
+                'uuid' => (string) ($nodo['uuid'] ?? ''),
+                'major' => (int) ($nodo['major'] ?? 0),
+                'id_contaminante' => (int) ($nodo['id_contaminante'] ?? 0),
+                'id_usuario' => $nodo['id_usuario'] === null ? null : (int) $nodo['id_usuario'],
+                'activo' => (bool) ($nodo['activo'] ?? false),
+                'estado_bd' => $estadoBd,
                 'nombre' => (string) $nodo['nombre'],
                 'ubicacion' => $ubicacion,
                 'portador' => (string) ($nodo['portador'] ?? ''),
