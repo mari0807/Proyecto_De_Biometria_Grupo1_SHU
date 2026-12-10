@@ -9,10 +9,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
-import com.google.android.material.button.MaterialButton;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.grupo1.biometria.R;
 import com.grupo1.biometria.data.AuthRepository;
 import com.grupo1.biometria.data.AuthRepositoryProvider;
@@ -95,19 +93,9 @@ public class MainActivity extends AppCompatActivity {
         reintentar = findViewById(R.id.mapa_reintentar);
 
         // La cabecera queda DEBAJO de la barra de estado (iconos de
-        // notificaciones y cámara del móvil): se aplica como padding el alto
-        // real que informe el sistema en cada dispositivo.
+        // notificaciones y cámara del móvil).
         View cabecera = findViewById(R.id.mapa_cabecera);
-        ViewCompat.setOnApplyWindowInsetsListener(cabecera, (vista, insets) -> {
-            int barra = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
-            vista.setPadding(
-                    vista.getPaddingLeft(),
-                    barra + dp(8),
-                    vista.getPaddingRight(),
-                    vista.getPaddingBottom());
-            return WindowInsetsCompat.CONSUMED;
-        });
-        ViewCompat.requestApplyInsets(cabecera);
+        Navegacion.aplicarInsetSuperior(cabecera, Navegacion.dp(cabecera, 8));
 
         mapa.setTileSource(TileSourceFactory.DEFAULT_TILE_SOURCE);
         mapa.setMultiTouchControls(true);
@@ -129,12 +117,12 @@ public class MainActivity extends AppCompatActivity {
 
         reintentar.setOnClickListener(v -> cargarPuntos());
 
-        MaterialButton botonLogout = findViewById(R.id.btn_logout);
-        botonLogout.setOnClickListener(v -> {
-            botonLogout.setEnabled(false);
-            // La sesión local ya se borra en el repositorio; el callback solo
-            // sirve para volver cuando termine la petición (o falle la red).
-            repositorio.cerrarSesion(respuesta -> volverALogin());
+        // Navegación inferior y acceso rápido al perfil desde la cabecera.
+        BottomNavigationView barra = findViewById(R.id.nav_barra);
+        Navegacion.configurar(this, barra, R.id.nav_mapa);
+        findViewById(R.id.btn_perfil).setOnClickListener(v -> {
+            startActivity(new Intent(this, PerfilActivity.class));
+            finish();
         });
 
         cargarPuntos();
@@ -291,10 +279,5 @@ public class MainActivity extends AppCompatActivity {
         Configuration.getInstance().setOsmdroidBasePath(base);
         Configuration.getInstance().setOsmdroidTileCache(teselas);
         Configuration.getInstance().setUserAgentValue("QueAireMapa/1.0 (Android)");
-    }
-
-    /** -------------------- dp: N --> pixeles: N -------------------- */
-    private int dp(int valor) {
-        return Math.round(valor * getResources().getDisplayMetrics().density);
     }
 }
