@@ -50,14 +50,14 @@ function claseEstado(h) {
 function pintarLista() {
   if (!lista) return;
   if (!hilos.length) {
-    lista.innerHTML = '<p class="vacio">No hay comunicaciones.</p>';
+    lista.innerHTML = '<p class="vacio">No hay incidencias.</p>';
     return;
   }
   lista.innerHTML = hilos
     .map((h) => {
       const activo = hiloActivo && hiloActivo.id_hilo === h.id_hilo ? " activo" : "";
       const reciente = Number(h.id_hilo) === idReciente ? " reciente" : "";
-      const alcance = h.alcance === "todos" ? "Aviso general · " : "";
+      const alcance = h.alcance === "todos" ? "Aviso de administración · " : "";
       return `<button type="button" class="hilo-item${activo}${reciente}" data-id="${h.id_hilo}">
         <b>${escapar(h.asunto)} <em class="estado-hilo ${claseEstado(h)}">${etiquetaEstado(h)}</em></b>
         <span>${alcance}${escapar(h.ultimo_extracto || "Sin mensajes")}</span>
@@ -131,7 +131,7 @@ async function cargar() {
   if (!resultado?.ok) {
     // No vaciar si ya había algo en pantalla (p. ej. acabas de enviar).
     if (!hilos.length && lista) {
-      lista.innerHTML = '<p class="vacio">No hay comunicaciones.</p>';
+      lista.innerHTML = '<p class="vacio">No hay incidencias.</p>';
     } else {
       pintarLista();
     }
@@ -172,7 +172,7 @@ btnNuevaOtra?.addEventListener("click", () => {
 btnBorrar?.addEventListener("click", async () => {
   if (!hiloActivo?.id_hilo) return;
   const ok = window.confirm(
-    "¿Seguro que quieres quitar esta comunicación de tu bandeja?\n\nSolo desaparecerá para ti; no se borra del sistema."
+    "¿Seguro que quieres quitar esta incidencia de tu bandeja?\n\nSolo desaparecerá para ti; no se borra del sistema."
   );
   if (!ok) return;
   const resultado = await logicaProxy.borrarHilo(hiloActivo.id_hilo);
@@ -186,7 +186,7 @@ btnBorrar?.addEventListener("click", async () => {
   vistaNueva.hidden = false;
   formNueva?.reset();
   await cargar();
-  mostrar(nuevaMensaje, "Comunicación borrada.", true);
+  mostrar(nuevaMensaje, "Incidencia quitada de tu bandeja.", true);
 });
 
 formNueva?.addEventListener("submit", async (evento) => {
@@ -201,7 +201,7 @@ formNueva?.addEventListener("submit", async (evento) => {
   if (!resultado.ok) {
     const msg =
       resultado.mensaje === "Ruta no encontrada."
-        ? "No se pudo enviar. Falta subir la API de comunicaciones al servidor."
+        ? "No se pudo enviar. Falta subir la API al servidor."
         : resultado.mensaje || "No se pudo enviar.";
     mostrar(nuevaMensaje, msg, false);
     return;
@@ -221,7 +221,7 @@ formNueva?.addEventListener("submit", async (evento) => {
   }
   mostrar(
     nuevaMensaje,
-    "¡Comunicación enviada con éxito! Queda pendiente de respuesta. Ya puedes escribir otra.",
+    "¡Incidencia enviada con éxito! Queda pendiente de respuesta. Ya puedes escribir otra.",
     true
   );
   document.querySelector("#nuevo-asunto")?.focus();
@@ -255,7 +255,7 @@ try {
   if (!sesion) {
     location.replace("user.html#login");
   } else if (sesion.rol === "admin") {
-    location.replace("admin.html#comunicaciones");
+    location.replace("admin.html#incidencias");
   } else {
     yoId = Number(sesion.id_usuario || 0);
     await cargar();
@@ -263,7 +263,7 @@ try {
 } catch {
   if (lista) {
     lista.innerHTML =
-      '<p class="vacio">No se han podido cargar las comunicaciones. Revisa que la API y el SQL estén subidos.</p>';
+      '<p class="vacio">No se han podido cargar las incidencias. Revisa que la API y el SQL estén subidos.</p>';
   }
-  mostrar(listaMensaje, "Error al cargar comunicaciones.", false);
+  mostrar(listaMensaje, "Error al cargar incidencias.", false);
 }

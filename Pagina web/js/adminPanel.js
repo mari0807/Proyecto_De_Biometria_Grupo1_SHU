@@ -1,4 +1,5 @@
 import { abrirGestionUsuarios } from "./adminUsuarios.js";
+import { abrirGestionIncidencias } from "./adminIncidencias.js";
 import { abrirGestionComunicaciones } from "./adminComunicaciones.js";
 import { abrirActividadUsuarios } from "./adminActividad.js";
 import { abrirEstadoNodos } from "./adminNodos.js";
@@ -95,6 +96,16 @@ function irA(seccion) {
     abrirGestionUsuarios();
     return;
   }
+  if (seccion === "incidencias") {
+    cambiarHash("incidencias");
+    Promise.resolve(abrirGestionIncidencias()).catch(() => {
+      const aviso = document.querySelector("#btn-gestionar-incidencias");
+      if (aviso) {
+        aviso.textContent = "Error al abrir. Recarga o sube adminIncidencias.js";
+      }
+    });
+    return;
+  }
   if (seccion === "comunicaciones") {
     cambiarHash("comunicaciones");
     Promise.resolve(abrirGestionComunicaciones()).catch(() => {
@@ -119,6 +130,11 @@ export function montarPanelAdmin() {
       evento.preventDefault();
       irA(elemento.dataset.seccion);
     });
+  });
+
+  document.querySelector("#btn-gestionar-incidencias")?.addEventListener("click", (evento) => {
+    evento.preventDefault();
+    irA("incidencias");
   });
 
   document.querySelector("#btn-gestionar-comunicaciones")?.addEventListener("click", (evento) => {

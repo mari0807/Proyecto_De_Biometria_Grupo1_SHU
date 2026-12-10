@@ -1,6 +1,7 @@
 import { logicaProxy } from "./logicaProxy.js";
 import { montarMenuPerfil, actualizarLogoInicio } from "./perfilUi.js";
 import { montarGestionUsuarios } from "./adminUsuarios.js";
+import "./adminIncidencias.js";
 import "./adminComunicaciones.js";
 import { montarActividadUsuarios } from "./adminActividad.js";
 import { montarEstadoNodos } from "./adminNodos.js";

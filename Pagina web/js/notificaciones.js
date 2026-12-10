@@ -3,7 +3,7 @@ import { logicaProxy } from "./logicaProxy.js";
 /**
  * Avisos dentro de la web (H30): bandeja de notificaciones del usuario.
  *
- * Las dudas/incidencias se envían desde Comunicaciones; aquí solo se reciben
+ * Las dudas/incidencias se envían desde Incidencias; aquí solo se reciben
  * avisos (mensaje nuevo, sensor, suscripción, etc.).
  *
  *   GET    /api/notificaciones
@@ -53,7 +53,7 @@ function construir() {
       <header class="notif-head">
         <div>
           <h2 id="notif-titulo">Avisos</h2>
-          <p class="notif-subtitulo">Alertas de sensores, suscripción y mensajes nuevos en Comunicaciones</p>
+          <p class="notif-subtitulo">Alertas de sensores, suscripción y mensajes nuevos en Incidencias</p>
         </div>
         <button type="button" class="notif-close" data-cerrar-notif aria-label="Cerrar">×</button>
       </header>
@@ -64,7 +64,7 @@ function construir() {
       <p class="notif-error" id="notif-error" hidden></p>
       <ul class="notif-lista" id="notif-lista"></ul>
       <p class="notif-vacio" id="notif-vacio" hidden>
-        No tienes avisos. Aquí aparecerán, por ejemplo, un mensaje nuevo en Comunicaciones o si se desconecta tu sensor.
+        No tienes avisos. Aquí aparecerán, por ejemplo, un mensaje nuevo en Incidencias o si se desconecta tu sensor.
       </p>
     </div>
   `;

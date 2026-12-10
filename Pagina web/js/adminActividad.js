@@ -1,17 +1,20 @@
 import { logicaProxy } from "./logicaProxy.js";
 
 /**
- * Actividad de usuarios (admin): elige un portador y abre la misma pantalla
- * de recorridos que usa el usuario, pero con los datos de esa persona.
+ * Actividad de usuarios (admin): localiza un portador por su ID
+ * (útil con muchos usuarios) y abre recorridos / mediciones / sensor.
  */
 
 const modal = document.querySelector("#modal-actividad");
-const selectUsuario = document.querySelector("#actividad-usuario");
+const inputId = document.querySelector("#actividad-id");
+const btnBuscar = document.querySelector("#actividad-buscar");
+const encontrado = document.querySelector("#actividad-encontrado");
 const selectHistorial = document.querySelector("#actividad-historial");
 const mensaje = document.querySelector("#actividad-mensaje");
 const btnAbrir = document.querySelector("#actividad-abrir");
 
 let cacheUsuarios = [];
+let usuarioElegido = null;
 
 function mostrar(texto, ok = false) {
   if (!mensaje) return;
@@ -21,12 +24,16 @@ function mostrar(texto, ok = false) {
   mensaje.textContent = texto;
 }
 
-function escapar(texto) {
-  return String(texto ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+function pintarEncontrado(usuario) {
+  if (!encontrado) return;
+  if (!usuario) {
+    encontrado.hidden = true;
+    encontrado.textContent = "";
+    return;
+  }
+  const nombre = `${usuario.nombre || ""} ${usuario.apellidos || ""}`.trim();
+  encontrado.hidden = false;
+  encontrado.textContent = `Usuario #${usuario.id_usuario} · ${nombre} · ${usuario.email || ""}`;
 }
 
 function abrirModal() {
@@ -37,13 +44,32 @@ function cerrarModal() {
   if (modal) modal.hidden = true;
 }
 
+function buscarPorId() {
+  const id = Number(inputId?.value || 0);
+  usuarioElegido = null;
+  pintarEncontrado(null);
+
+  if (!id) {
+    mostrar("Escribe el ID del usuario.", false);
+    inputId?.focus();
+    return;
+  }
+
+  const hallado = cacheUsuarios.find((u) => Number(u.id_usuario) === id) || null;
+  if (!hallado) {
+    mostrar(`No hay un usuario portador activo con ID ${id}.`, false);
+    return;
+  }
+
+  usuarioElegido = hallado;
+  pintarEncontrado(hallado);
+  mostrar("Usuario encontrado.", true);
+}
+
 async function cargarUsuarios() {
-  if (!selectUsuario) return;
-  selectUsuario.innerHTML = '<option value="">Cargando…</option>';
   const resultado = await logicaProxy.listarUsuarios();
   if (!resultado.ok) {
     cacheUsuarios = [];
-    selectUsuario.innerHTML = '<option value="">No se pudo cargar</option>';
     mostrar(resultado.mensaje || "No se ha podido cargar el listado.", false);
     return;
   }
@@ -52,39 +78,23 @@ async function cargarUsuarios() {
     (u) => String(u.rol || "").toLowerCase() === "usuario" && u.activo !== false
   );
   if (!cacheUsuarios.length) {
-    selectUsuario.innerHTML = '<option value="">No hay portadores</option>';
     mostrar("No hay usuarios portadores activos.", false);
     return;
   }
-
-  selectUsuario.innerHTML =
-    '<option value="">Elige un usuario</option>' +
-    cacheUsuarios
-      .map(
-        (u) =>
-          `<option value="${u.id_usuario}">${escapar(u.nombre)} ${escapar(u.apellidos)} · ${escapar(u.email)}</option>`
-      )
-      .join("");
   mostrar("");
 }
 
 function abrirHistorial() {
-  const id = Number(selectUsuario?.value || 0);
-  const historial = selectHistorial?.value || "recorridos";
-  if (!id) {
-    mostrar("Elige un usuario para continuar.", false);
-    return;
+  if (!usuarioElegido) {
+    buscarPorId();
   }
-  const elegido = cacheUsuarios.find((u) => Number(u.id_usuario) === id);
-  if (!elegido) {
-    mostrar("Ese usuario no está en el listado.", false);
-    return;
-  }
+  if (!usuarioElegido) return;
 
-  const nombre = `${elegido.nombre || ""} ${elegido.apellidos || ""}`.trim();
+  const historial = selectHistorial?.value || "recorridos";
+  const nombre = `${usuarioElegido.nombre || ""} ${usuarioElegido.apellidos || ""}`.trim();
   const params = new URLSearchParams({
     desde: "admin",
-    id_usuario: String(id),
+    id_usuario: String(usuarioElegido.id_usuario),
     nombre,
   });
   const destino =
@@ -98,8 +108,12 @@ function abrirHistorial() {
 
 export async function abrirActividadUsuarios() {
   abrirModal();
+  usuarioElegido = null;
+  pintarEncontrado(null);
+  if (inputId) inputId.value = "";
+  mostrar("");
   await cargarUsuarios();
-  selectUsuario?.focus();
+  inputId?.focus();
 }
 
 export function montarActividadUsuarios() {
@@ -109,6 +123,18 @@ export function montarActividadUsuarios() {
     el.addEventListener("click", cerrarModal);
   });
   btnAbrir?.addEventListener("click", abrirHistorial);
+  btnBuscar?.addEventListener("click", buscarPorId);
+  inputId?.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter") {
+      evento.preventDefault();
+      buscarPorId();
+    }
+  });
+  inputId?.addEventListener("input", () => {
+    usuarioElegido = null;
+    pintarEncontrado(null);
+    mostrar("");
+  });
   document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && modal && !modal.hidden) cerrarModal();
   });

@@ -791,17 +791,6 @@ final class Logica
         $esAdmin = ($sesion->usuario['rol'] ?? '') === 'admin';
         $idYo = (int) $sesion->usuario['id_usuario'];
 
-        // El admin solo responde; no abre hilos nuevos ni escribe a todos.
-        if ($esAdmin) {
-            return [
-                'ok' => false,
-                'codigo' => 'sin_permiso',
-                'mensaje' => 'El administrador solo puede responder comunicaciones existentes.',
-                'hilo' => null,
-                'mensajes' => [],
-            ];
-        }
-
         if (mb_strlen($asunto) < 3 || mb_strlen($asunto) > 200) {
             $fallo['mensaje'] = 'El asunto debe tener entre 3 y 200 caracteres.';
 
@@ -812,17 +801,46 @@ final class Logica
 
             return $fallo;
         }
-        if ($alcance !== 'usuario') {
-            return [
-                'ok' => false,
-                'codigo' => 'sin_permiso',
-                'mensaje' => 'Solo puedes abrir una comunicación personal.',
-                'hilo' => null,
-                'mensajes' => [],
-            ];
+
+        // Usuario: solo abre incidencias personales.
+        // Admin: avisos a todos o a un usuario concreto (varias = varias llamadas).
+        if ($esAdmin) {
+            if ($alcance === 'todos') {
+                $idUsuarioHilo = null;
+            } elseif ($alcance === 'usuario') {
+                if ($idUsuarioDestino < 1) {
+                    $fallo['mensaje'] = 'Indica el usuario destinatario.';
+
+                    return $fallo;
+                }
+                $destino = $this->repositorio->buscarPorId($idUsuarioDestino);
+                if ($destino === null || empty($destino['activo']) || ($destino['rol'] ?? '') !== 'usuario') {
+                    $fallo['mensaje'] = 'El usuario destinatario no es válido.';
+
+                    return $fallo;
+                }
+                $idUsuarioHilo = $idUsuarioDestino;
+            } else {
+                return [
+                    'ok' => false,
+                    'codigo' => 'datos_invalidos',
+                    'mensaje' => 'El alcance debe ser «usuario» o «todos».',
+                    'hilo' => null,
+                    'mensajes' => [],
+                ];
+            }
+        } else {
+            if ($alcance !== 'usuario') {
+                return [
+                    'ok' => false,
+                    'codigo' => 'sin_permiso',
+                    'mensaje' => 'Solo puedes abrir una incidencia personal.',
+                    'hilo' => null,
+                    'mensajes' => [],
+                ];
+            }
+            $idUsuarioHilo = $idYo;
         }
-        unset($idUsuarioDestino);
-        $idUsuarioHilo = $idYo;
 
         try {
             $idHilo = $this->comunicaciones->crearHilo($asunto, $alcance, $idUsuarioHilo, $idYo, $cuerpo);
@@ -838,7 +856,7 @@ final class Logica
         return [
             'ok' => true,
             'codigo' => 'ok',
-            'mensaje' => 'Comunicación creada.',
+            'mensaje' => $esAdmin ? 'Comunicación enviada.' : 'Incidencia creada.',
             'hilo' => $hilo,
             'mensajes' => $mensajes,
         ];
@@ -1103,8 +1121,8 @@ final class Logica
                 $this->notificaciones->crear(
                     $destino,
                     'mensaje',
-                    'Respuesta de soporte',
-                    'Tienes una nueva respuesta en "' . $asunto . '".'
+                    'Mensaje de administración',
+                    'Tienes un mensaje nuevo en "' . $asunto . '".'
                 );
             }
 
@@ -1116,7 +1134,7 @@ final class Logica
                 $this->notificaciones->crear(
                     (int) $u['id_usuario'],
                     'mensaje',
-                    'Nuevo mensaje en "' . $asunto . '"',
+                    'Nueva incidencia: "' . $asunto . '"',
                     (string) ($autor['email'] ?? '') . ': ' . mb_substr($cuerpo, 0, 200)
                 );
             }
@@ -1139,9 +1157,9 @@ final class Logica
 
         if (!$esAdmin) {
             // Usuario escribe → correo a TODOS los admins activos.
-            $enlaceAdmin = $base . '/admin.html#comunicaciones';
+            $enlaceAdmin = $base . '/admin.html#incidencias';
             $textoAdmins = "{$autor['nombre']} ha " . ($esNuevoHilo ? 'abierto' : 'respondido') .
-                " una comunicación.\n\nAsunto: {$hilo['asunto']}\n\n{$extracto}\n\nAbrir panel: {$enlaceAdmin}\n";
+                " una incidencia.\n\nAsunto: {$hilo['asunto']}\n\n{$extracto}\n\nAbrir panel: {$enlaceAdmin}\n";
             foreach ($this->repositorio->listarTodos() as $u) {
                 if ($u['activo'] && $u['rol'] === 'admin' && $u['email'] !== '') {
                     $this->correo->enviar((string) $u['email'], $asuntoMail, $textoAdmins);
@@ -1153,10 +1171,10 @@ final class Logica
             if ($emailUsuario !== '') {
                 $enlaceUser = $base . '/comunicaciones.html';
                 if ($esNuevoHilo) {
-                    $asuntoUser = 'QuéAire: hemos recibido tu comunicación';
+                    $asuntoUser = 'QuéAire: hemos recibido tu incidencia';
                     $textoUser =
                         "Hola {$autor['nombre']},\n\n" .
-                        "Tu comunicación se ha enviado correctamente.\n\n" .
+                        "Tu incidencia se ha enviado correctamente.\n\n" .
                         "Asunto: {$hilo['asunto']}\n\n" .
                         "La administración la atenderá lo antes posible. " .
                         "Te avisaremos por correo cuando haya una respuesta.\n\n" .

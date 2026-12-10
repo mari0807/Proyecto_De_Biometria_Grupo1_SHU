@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Comunicaciones | QuéAire</title>
+    <title>Incidencias | QuéAire</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="comunicaciones.css?v=7">
+    <link rel="stylesheet" href="comunicaciones.css?v=8">
   </head>
   <body>
     <header class="topbar">
@@ -20,28 +20,28 @@
     <main class="page">
       <header class="page-hero">
         <p class="kicker">CUENTA</p>
-        <h1>Comunicaciones</h1>
+        <h1>Incidencias</h1>
         <p class="sub">Si tienes un problema o una consulta, escribe a la administración con un asunto y una descripción.</p>
       </header>
 
       <div class="layout">
         <section class="panel">
-          <h2>Tus comunicaciones</h2>
+          <h2>Tus incidencias</h2>
           <div class="lista-hilos" id="lista-hilos">
-            <p class="vacio">No hay comunicaciones.</p>
+            <p class="vacio">No hay incidencias.</p>
           </div>
           <p class="form-message" id="lista-mensaje" hidden></p>
         </section>
 
         <section class="panel" id="panel-detalle">
           <div id="vista-nueva">
-            <h2>Nueva comunicación</h2>
+            <h2>Nueva incidencia</h2>
             <form id="form-nueva" class="form-nuevo">
               <label for="nuevo-asunto">Asunto</label>
               <input id="nuevo-asunto" name="asunto" type="text" maxlength="200" required placeholder="Ej. Problema con mi sensor" autocomplete="off">
               <label for="nuevo-cuerpo">Descripción</label>
               <textarea id="nuevo-cuerpo" name="cuerpo" maxlength="4000" required placeholder="Cuéntanos qué te pasa con el mayor detalle posible"></textarea>
-              <button class="btn-primary" type="submit">Enviar comunicación</button>
+              <button class="btn-primary" type="submit">Enviar incidencia</button>
               <p class="form-message" id="nueva-mensaje" hidden></p>
             </form>
           </div>
@@ -50,7 +50,7 @@
             <div class="detalle-cabecera">
               <h2 class="detalle-asunto" id="hilo-asunto"></h2>
               <div class="detalle-acciones">
-                <button type="button" class="btn-secundario" id="btn-nueva-otra">Nueva comunicación</button>
+                <button type="button" class="btn-secundario" id="btn-nueva-otra">Nueva incidencia</button>
                 <button type="button" class="btn-peligro" id="btn-borrar-com">Borrar</button>
               </div>
             </div>
@@ -67,6 +67,6 @@
       </div>
     </main>
 
-    <script type="module" src="js/comunicacionesPagina.js?v=8"></script>
+    <script type="module" src="js/comunicacionesPagina.js?v=9"></script>
   </body>
 </html>

@@ -38,7 +38,7 @@
     <string name="titulo_recuperar">¿Olvidaste tu contraseña?</string>
     <string name="recuperar_subtitulo">Escríbenos y un administrador se pondrá en contacto contigo pronto.</string>
     <string name="msg_recuperar">Envía un correo a shu@gmail.com indicando el email de tu cuenta. Un admin te ayudará a recuperar el acceso.</string>
-    <string name="btn_soporte">Escribir a soporte</string>
+    <string name="btn_soporte">Abrir incidencias</string>
     <string name="link_volver_login">Volver a iniciar sesión</string>
 
     <!-- Apartados añadidos al diseño -->
@@ -170,14 +170,14 @@
     <string name="nav_perfil">Perfil</string>
     <string name="nav_usuarios">Usuarios</string>
     <string name="nav_avisos">Avisos</string>
-    <string name="nav_soporte">Soporte</string>
+    <string name="nav_soporte">Incidencias</string>
     <string name="perfil_titulo">Perfil</string>
     <string name="perfil_subtitulo">Cuenta y preferencias</string>
 
     <!-- H30: notificaciones -->
     <string name="avisos_titulo">Avisos</string>
-    <string name="avisos_subtitulo">Alertas de sensores, suscripción y mensajes nuevos en Soporte</string>
-    <string name="avisos_vacio">No tienes avisos. Aquí aparecerán, por ejemplo, un mensaje nuevo en Soporte o si se desconecta tu sensor.</string>
+    <string name="avisos_subtitulo">Alertas de sensores, suscripción y mensajes nuevos en Incidencias</string>
+    <string name="avisos_vacio">No tienes avisos. Aquí aparecerán, por ejemplo, un mensaje nuevo en Incidencias o si se desconecta tu sensor.</string>
     <string name="avisos_borrar_todas">Borrar todas</string>
     <string name="avisos_nueva_incidencia">Enviar duda o incidencia</string>
     <string name="avisos_incidencia_ayuda">Cuéntanos qué ocurre y el equipo de soporte lo revisará.</string>
@@ -189,11 +189,11 @@
     <string name="avisos_confirmar_borrar_titulo">¿Borrar todas las notificaciones?</string>
     <string name="avisos_confirmar_borrar_texto">Dejarán de aparecer en la lista. Esta acción no se puede deshacer.</string>
 
-    <!-- H31: comunicaciones -->
-    <string name="soporte_titulo">Soporte</string>
-    <string name="soporte_subtitulo">Consultas con el equipo de QuéAire</string>
-    <string name="soporte_vacio">No tienes consultas. Pulsa «Nueva consulta» para escribir al equipo de soporte.</string>
-    <string name="soporte_nueva">Nueva consulta</string>
+    <!-- H31: incidencias -->
+    <string name="soporte_titulo">Incidencias</string>
+    <string name="soporte_subtitulo">Incidencias y consultas con el equipo de QuéAire</string>
+    <string name="soporte_vacio">No tienes incidencias. Pulsa «Nueva incidencia» para escribir al equipo.</string>
+    <string name="soporte_nueva">Nueva incidencia</string>
     <string name="soporte_abierta">Abierta</string>
     <string name="soporte_cerrada">Cerrada</string>
     <string name="chat_escribir">Escribe un mensaje</string>
