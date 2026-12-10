@@ -112,4 +112,16 @@
     <string name="admin_password_aviso">Cópiala ahora: no se volverá a mostrar.</string>
     <string name="admin_password_copiada">Contraseña copiada al portapapeles.</string>
     <string name="admin_password_vacio">El servidor no devolvió la contraseña temporal.</string>
+
+    <!-- Navegación inferior y perfil (T1) -->
+    <string name="nav_mapa">Mapa</string>
+    <string name="nav_perfil">Perfil</string>
+    <string name="nav_usuarios">Usuarios</string>
+    <string name="perfil_titulo">Perfil</string>
+    <string name="perfil_subtitulo">Cuenta y preferencias</string>
+    <string name="perfil_grupo_cuenta">Cuenta</string>
+    <string name="perfil_rol_admin">Administrador</string>
+    <string name="perfil_rol_tecnico">Técnico</string>
+    <string name="perfil_rol_usuario">Participante ciudadano</string>
+    <string name="perfil_version">QuéAire · Versión 1.0 · Proyecto universitario</string>
 </resources>

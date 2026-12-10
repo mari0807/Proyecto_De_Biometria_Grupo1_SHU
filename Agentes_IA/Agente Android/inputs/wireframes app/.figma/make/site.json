@@ -1,0 +1,10 @@
+{
+  "description": "Monitor local air quality, connect portable sensors, and track personal readings with clear insights and environmental guidance for community users.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

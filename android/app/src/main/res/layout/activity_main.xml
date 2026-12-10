@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Cabecera: título del mapa y cierre de sesión. El padding superior lo
+    <!-- Cabecera: título del mapa y acceso al perfil. El padding superior lo
          fija MainActivity con el alto real de la barra de estado (notificaciones
          y cámara del móvil), que cambia según el dispositivo. -->
     <LinearLayout
@@ -41,21 +42,22 @@
                 android:textSize="@dimen/texto_pequeno" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_logout"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:text="@string/btn_logout"
-            android:textColor="@android:color/white"
-            android:textSize="12sp" />
+        <ImageButton
+            android:id="@+id/btn_perfil"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/nav_perfil"
+            android:padding="8dp"
+            android:src="@drawable/ic_nav_perfil"
+            app:tint="@android:color/white" />
     </LinearLayout>
 
     <!-- Mapa con sus capas flotantes. -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <org.osmdroid.views.MapView
             android:id="@+id/mapa"
@@ -113,5 +115,14 @@
             android:text="@string/mapa_reintentar"
             android:visibility="gone" />
     </FrameLayout>
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/nav_barra"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface"
+        app:itemActiveIndicatorStyle="@null"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/menu_navegacion" />
 
 </LinearLayout>
