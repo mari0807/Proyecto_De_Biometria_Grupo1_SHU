@@ -1743,6 +1743,220 @@ final class Logica
     }
 
     /**
+     * --------------------
+     * token, datos --> crearNodoAdmin() --> ResultadoAuth
+     * --------------------
+     * H27: alta de sensores desde el panel de administración.
+     */
+    public function crearNodoAdmin(string $token, array $datos): ResultadoAuth
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null) {
+            return $fallo;
+        }
+        if ($this->mediciones === null) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Sensores no disponibles.');
+        }
+
+        $error = $this->validarNodoAdmin($datos, true);
+        if ($error !== null) {
+            return ResultadoAuth::fallo('datos_invalidos', $error);
+        }
+
+        $normal = $this->normalizarNodoAdmin($datos);
+        try {
+            $this->mediciones->crearNodo(
+                (string) $normal['uuid'],
+                (int) $normal['major'],
+                (string) $normal['nombre'],
+                (int) $normal['id_contaminante'],
+                $normal['id_usuario'],
+                (string) $normal['estado'],
+                (bool) $normal['activo']
+            );
+        } catch (\Throwable $e) {
+            return ResultadoAuth::fallo('datos_invalidos', 'No se ha podido crear el sensor: ' . $e->getMessage());
+        }
+
+        return ResultadoAuth::acierto('Sensor creado correctamente.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token, id, datos --> actualizarNodoAdmin() --> ResultadoAuth
+     * --------------------
+     * H27: edición de nombre, contaminante, portador, estado y actividad.
+     */
+    public function actualizarNodoAdmin(string $token, int $idNodo, array $datos): ResultadoAuth
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null) {
+            return $fallo;
+        }
+        if ($this->mediciones === null || $idNodo < 1) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Sensor no válido.');
+        }
+        if ($this->mediciones->buscarNodoAdmin($idNodo) === null) {
+            return ResultadoAuth::fallo('no_encontrado', 'El sensor no existe.');
+        }
+
+        $error = $this->validarNodoAdmin($datos, false);
+        if ($error !== null) {
+            return ResultadoAuth::fallo('datos_invalidos', $error);
+        }
+
+        $normal = $this->normalizarNodoAdmin($datos);
+        try {
+            $this->mediciones->actualizarNodo(
+                $idNodo,
+                (string) $normal['nombre'],
+                (int) $normal['id_contaminante'],
+                $normal['id_usuario'],
+                (string) $normal['estado'],
+                (bool) $normal['activo']
+            );
+        } catch (\Throwable $e) {
+            return ResultadoAuth::fallo('datos_invalidos', 'No se ha podido guardar el sensor: ' . $e->getMessage());
+        }
+
+        return ResultadoAuth::acierto('Sensor actualizado correctamente.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token, id --> desactivarNodoAdmin() --> ResultadoAuth
+     * --------------------
+     * H27: baja lógica del sensor para conservar sus mediciones.
+     */
+    public function desactivarNodoAdmin(string $token, int $idNodo): ResultadoAuth
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null) {
+            return $fallo;
+        }
+        if ($this->mediciones === null || $idNodo < 1) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Sensor no válido.');
+        }
+        $nodo = $this->mediciones->buscarNodoAdmin($idNodo);
+        if ($nodo === null) {
+            return ResultadoAuth::fallo('no_encontrado', 'El sensor no existe.');
+        }
+        if (!(bool) $nodo['activo']) {
+            return ResultadoAuth::acierto('El sensor ya estaba desactivado.', ResultadoAuth::usuarioVacio(), '');
+        }
+
+        $this->mediciones->desactivarNodo($idNodo);
+
+        return ResultadoAuth::acierto('Sensor desactivado correctamente.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token --> contaminantesAdmin() --> (ok, codigo, mensaje, contaminantes)
+     * --------------------
+     */
+    public function contaminantesAdmin(string $token): array
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null || $this->mediciones === null) {
+            return [
+                'ok' => false,
+                'codigo' => $fallo?->codigo ?? 'datos_invalidos',
+                'mensaje' => $fallo?->mensaje ?? 'Sensores no disponibles.',
+                'contaminantes' => [],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => 'Contaminantes.',
+            'contaminantes' => $this->mediciones->listarContaminantes(),
+        ];
+    }
+
+    /**
+     * --------------------
+     * token, id_medicion --> eliminarMedicionAdmin() --> ResultadoAuth
+     * --------------------
+     * H27: borra una medición errónea desde los informes.
+     */
+    public function eliminarMedicionAdmin(string $token, int $idMedicion): ResultadoAuth
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null) {
+            return $fallo;
+        }
+        if ($this->mediciones === null || $idMedicion < 1) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Medición no válida.');
+        }
+        if (!$this->mediciones->eliminarMedicion($idMedicion)) {
+            return ResultadoAuth::fallo('no_encontrado', 'La medición no existe.');
+        }
+
+        return ResultadoAuth::acierto('Medición eliminada correctamente.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * @param array<string, mixed> $datos
+     */
+    private function validarNodoAdmin(array $datos, bool $identidad): ?string
+    {
+        $nombre = trim((string) ($datos['nombre'] ?? ''));
+        if ($nombre === '' || mb_strlen($nombre) > 100) {
+            return 'El nombre es obligatorio (máx. 100 caracteres).';
+        }
+
+        $contaminantes = $this->mediciones?->listarContaminantes() ?? [];
+        $ids = array_map(static fn (array $c): int => (int) $c['id_contaminante'], $contaminantes);
+        if (!in_array((int) ($datos['id_contaminante'] ?? 0), $ids, true)) {
+            return 'Selecciona un contaminante válido.';
+        }
+
+        $estado = strtolower(trim((string) ($datos['estado'] ?? 'activo')));
+        if (!in_array($estado, ['activo', 'inactivo', 'mantenimiento'], true)) {
+            return 'El estado del sensor no es válido.';
+        }
+
+        $idUsuario = (int) ($datos['id_usuario'] ?? 0);
+        if ($idUsuario > 0 && $this->repositorio->buscarPorId($idUsuario) === null) {
+            return 'El usuario indicado no existe.';
+        }
+
+        if ($identidad) {
+            $uuid = strtolower(trim((string) ($datos['uuid'] ?? '')));
+            if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $uuid) !== 1) {
+                return 'El UUID del sensor no es válido.';
+            }
+            $major = (int) ($datos['major'] ?? 0);
+            if ($major < 1 || $major > 65535) {
+                return 'El major debe estar entre 1 y 65535.';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $datos
+     * @return array<string, mixed>
+     */
+    private function normalizarNodoAdmin(array $datos): array
+    {
+        $idUsuario = (int) ($datos['id_usuario'] ?? 0);
+
+        return [
+            'uuid' => strtolower(trim((string) ($datos['uuid'] ?? ''))),
+            'major' => (int) ($datos['major'] ?? 0),
+            'nombre' => trim((string) ($datos['nombre'] ?? '')),
+            'id_contaminante' => (int) ($datos['id_contaminante'] ?? 0),
+            'id_usuario' => $idUsuario > 0 ? $idUsuario : null,
+            'estado' => strtolower(trim((string) ($datos['estado'] ?? 'activo'))),
+            'activo' => filter_var($datos['activo'] ?? true, FILTER_VALIDATE_BOOLEAN),
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $nodo
      * @return array<string, mixed>
      */

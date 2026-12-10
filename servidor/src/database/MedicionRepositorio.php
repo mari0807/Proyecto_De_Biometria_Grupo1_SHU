@@ -342,6 +342,130 @@ final class MedicionRepositorio implements RepositorioMediciones
         return $stmt->rowCount() > 0;
     }
 
+    public function buscarNodoAdmin(int $idNodo): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id_nodo, uuid, major, nombre, id_contaminante, id_usuario,
+                    estado, activo, ultima_comunicacion
+             FROM NODO_SENSOR
+             WHERE id_nodo = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$idNodo]);
+        $fila = $stmt->fetch();
+        if ($fila === false) {
+            return null;
+        }
+
+        return [
+            'id_nodo' => (int) $fila['id_nodo'],
+            'uuid' => (string) $fila['uuid'],
+            'major' => (int) $fila['major'],
+            'nombre' => (string) ($fila['nombre'] ?? ''),
+            'id_contaminante' => (int) $fila['id_contaminante'],
+            'id_usuario' => $fila['id_usuario'] === null ? null : (int) $fila['id_usuario'],
+            'estado' => (string) $fila['estado'],
+            'activo' => (bool) $fila['activo'],
+            'ultima_comunicacion' => $fila['ultima_comunicacion'] === null
+                ? null
+                : (string) $fila['ultima_comunicacion'],
+        ];
+    }
+
+    public function crearNodo(
+        string $uuid,
+        int $major,
+        string $nombre,
+        int $idContaminante,
+        ?int $idUsuario,
+        string $estado,
+        bool $activo
+    ): int {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO NODO_SENSOR
+                (uuid, major, nombre, id_contaminante, id_usuario, estado, activo)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            strtolower(trim($uuid)),
+            $major,
+            $nombre,
+            $idContaminante,
+            $idUsuario,
+            $estado,
+            $activo ? 1 : 0,
+        ]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    public function actualizarNodo(
+        int $idNodo,
+        string $nombre,
+        int $idContaminante,
+        ?int $idUsuario,
+        string $estado,
+        bool $activo
+    ): bool {
+        $stmt = $this->pdo->prepare(
+            'UPDATE NODO_SENSOR
+                SET nombre = ?, id_contaminante = ?, id_usuario = ?,
+                    estado = ?, activo = ?
+              WHERE id_nodo = ?'
+        );
+        $stmt->execute([
+            $nombre,
+            $idContaminante,
+            $idUsuario,
+            $estado,
+            $activo ? 1 : 0,
+            $idNodo,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function desactivarNodo(int $idNodo): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE NODO_SENSOR SET activo = FALSE WHERE id_nodo = ? AND activo = TRUE'
+        );
+        $stmt->execute([$idNodo]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function listarContaminantes(): array
+    {
+        $stmt = $this->pdo->query(
+            'SELECT id_contaminante, nombre, unidad_medida
+             FROM CONTAMINANTE
+             ORDER BY id_contaminante'
+        );
+
+        $salida = [];
+        foreach ($stmt->fetchAll() as $fila) {
+            $salida[] = [
+                'id_contaminante' => (int) $fila['id_contaminante'],
+                'nombre' => (string) $fila['nombre'],
+                'unidad_medida' => (string) $fila['unidad_medida'],
+            ];
+        }
+
+        return $salida;
+    }
+
+    public function eliminarMedicion(int $idMedicion): bool
+    {
+        if ($idMedicion < 1) {
+            return false;
+        }
+        $stmt = $this->pdo->prepare('DELETE FROM MEDICION WHERE id_medicion = ?');
+        $stmt->execute([$idMedicion]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     public function listarEstadoNodos(): array
     {
         $stmt = $this->pdo->query(

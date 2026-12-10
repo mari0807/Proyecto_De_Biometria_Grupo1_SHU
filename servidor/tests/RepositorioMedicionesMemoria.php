@@ -264,6 +264,114 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         return true;
     }
 
+    public function buscarNodoAdmin(int $idNodo): ?array
+    {
+        $nodo = $this->nodos[$idNodo] ?? null;
+        if ($nodo === null) {
+            return null;
+        }
+
+        return [
+            'id_nodo' => (int) $nodo['id_nodo'],
+            'uuid' => (string) ($nodo['uuid'] ?? ''),
+            'major' => (int) ($nodo['major'] ?? 0),
+            'nombre' => (string) ($nodo['nombre'] ?? ''),
+            'id_contaminante' => (int) ($nodo['id_contaminante'] ?? 1),
+            'id_usuario' => isset($nodo['id_usuario']) ? (int) $nodo['id_usuario'] : null,
+            'estado' => (string) ($nodo['estado'] ?? 'activo'),
+            'activo' => (bool) ($nodo['activo'] ?? false),
+            'ultima_comunicacion' => $nodo['ultima_comunicacion'] ?? null,
+        ];
+    }
+
+    public function crearNodo(
+        string $uuid,
+        int $major,
+        string $nombre,
+        int $idContaminante,
+        ?int $idUsuario,
+        string $estado,
+        bool $activo
+    ): int {
+        foreach ($this->nodos as $nodo) {
+            if (strcasecmp((string) ($nodo['uuid'] ?? ''), $uuid) === 0
+                && (int) ($nodo['major'] ?? 0) === $major) {
+                throw new \RuntimeException('Ya existe un sensor con ese UUID y major.');
+            }
+        }
+        $id = $this->nodos === [] ? 1 : (max(array_keys($this->nodos)) + 1);
+        $this->nodos[$id] = [
+            'id_nodo' => $id,
+            'uuid' => strtolower(trim($uuid)),
+            'major' => $major,
+            'nombre' => $nombre,
+            'id_contaminante' => $idContaminante,
+            'id_usuario' => $idUsuario,
+            'estado' => $estado,
+            'activo' => $activo,
+            'contaminante' => '',
+            'unidad' => '',
+            'latitud' => null,
+            'longitud' => null,
+        ];
+
+        return $id;
+    }
+
+    public function actualizarNodo(
+        int $idNodo,
+        string $nombre,
+        int $idContaminante,
+        ?int $idUsuario,
+        string $estado,
+        bool $activo
+    ): bool {
+        if (!isset($this->nodos[$idNodo])) {
+            return false;
+        }
+        $this->nodos[$idNodo]['nombre'] = $nombre;
+        $this->nodos[$idNodo]['id_contaminante'] = $idContaminante;
+        $this->nodos[$idNodo]['id_usuario'] = $idUsuario;
+        $this->nodos[$idNodo]['estado'] = $estado;
+        $this->nodos[$idNodo]['activo'] = $activo;
+
+        return true;
+    }
+
+    public function desactivarNodo(int $idNodo): bool
+    {
+        if (!isset($this->nodos[$idNodo]) || !$this->nodos[$idNodo]['activo']) {
+            return false;
+        }
+        $this->nodos[$idNodo]['activo'] = false;
+
+        return true;
+    }
+
+    public function listarContaminantes(): array
+    {
+        return [
+            ['id_contaminante' => 1, 'nombre' => 'CO2', 'unidad_medida' => 'ppm'],
+            ['id_contaminante' => 2, 'nombre' => 'NO2', 'unidad_medida' => 'ppb'],
+            ['id_contaminante' => 3, 'nombre' => 'PM2.5', 'unidad_medida' => 'µg/m³'],
+            ['id_contaminante' => 4, 'nombre' => 'O3', 'unidad_medida' => 'ppb'],
+        ];
+    }
+
+    public function eliminarMedicion(int $idMedicion): bool
+    {
+        foreach ($this->mediciones as $indice => $medicion) {
+            $id = (int) ($medicion['id_medicion'] ?? ($indice + 1));
+            if ($id === $idMedicion) {
+                unset($this->mediciones[$indice]);
+                $this->mediciones = array_values($this->mediciones);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function medicionesInforme(
         float $latitud,
         float $longitud,

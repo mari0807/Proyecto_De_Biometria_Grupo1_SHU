@@ -129,6 +129,51 @@ interface RepositorioMediciones
     public function desasignarSensor(int $idNodo, int $idUsuario): bool;
 
     /**
+     * Datos completos de un nodo para el editor del administrador.
+     *
+     * @return array{
+     *   id_nodo: int, uuid: string, major: int, nombre: string,
+     *   id_contaminante: int, id_usuario: ?int, estado: string,
+     *   activo: bool, ultima_comunicacion: ?string
+     * }|null
+     */
+    public function buscarNodoAdmin(int $idNodo): ?array;
+
+    /** Crea un nodo y devuelve su id_nodo. */
+    public function crearNodo(
+        string $uuid,
+        int $major,
+        string $nombre,
+        int $idContaminante,
+        ?int $idUsuario,
+        string $estado,
+        bool $activo
+    ): int;
+
+    /** Actualiza los datos editables de un nodo (no cambia uuid/major). */
+    public function actualizarNodo(
+        int $idNodo,
+        string $nombre,
+        int $idContaminante,
+        ?int $idUsuario,
+        string $estado,
+        bool $activo
+    ): bool;
+
+    /** Baja lógica del nodo (activo = FALSE). */
+    public function desactivarNodo(int $idNodo): bool;
+
+    /**
+     * Catálogo de contaminantes para los formularios de administración.
+     *
+     * @return list<array{id_contaminante: int, nombre: string, unidad_medida: string}>
+     */
+    public function listarContaminantes(): array;
+
+    /** Borra una medición concreta (dato erróneo). */
+    public function eliminarMedicion(int $idMedicion): bool;
+
+    /**
      * Listado de nodos para el panel admin (estado y ultima comunicacion).
      *
      * @return list<array{
