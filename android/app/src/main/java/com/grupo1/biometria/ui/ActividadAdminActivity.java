@@ -151,6 +151,7 @@ public class ActividadAdminActivity extends AppCompatActivity {
         TextView email = vista.findViewById(R.id.actividad_usuario_email);
         MaterialButton recorridos = vista.findViewById(R.id.actividad_usuario_recorridos);
         MaterialButton mediciones = vista.findViewById(R.id.actividad_usuario_mediciones);
+        MaterialButton sensor = vista.findViewById(R.id.actividad_usuario_sensor);
 
         String nombreCompleto = (usuario.getNombre() + " " + usuario.getApellidos()).trim();
         nombre.setText("#" + usuario.getId() + " · " + (nombreCompleto.isEmpty() ? "Sin nombre" : nombreCompleto));
@@ -158,6 +159,7 @@ public class ActividadAdminActivity extends AppCompatActivity {
 
         recorridos.setOnClickListener(v -> abrir(usuario, RecorridosActivity.class));
         mediciones.setOnClickListener(v -> abrir(usuario, MedicionesActivity.class));
+        sensor.setOnClickListener(v -> abrir(usuario, MiSensorActivity.class));
         return vista;
     }
 

@@ -47,17 +47,28 @@ public final class ClienteSensor {
     private final Handler principal = new Handler(Looper.getMainLooper());
     private final String urlBase;
     private final Supplier<String> token;
+    private final Integer idUsuario;
 
     /** -------------------- urlBase: Text, token: () --> token:Text|NULL -------------------- */
     public ClienteSensor(String urlBase, Supplier<String> token) {
+        this(urlBase, token, null);
+    }
+
+    /** Variante de administrador: consulta el sensor de otro usuario. */
+    public ClienteSensor(String urlBase, Supplier<String> token, Integer idUsuario) {
         this.urlBase = urlBase == null ? "" : urlBase.trim().replaceAll("/+$", "");
         this.token = token;
+        this.idUsuario = idUsuario;
     }
 
     /** -------------------- callback --> GET /api/mi-sensor -------------------- */
     public void consultar(SensorCallback callback) {
         ejecutar(() -> {
-            String texto = peticion("GET", urlBase + RUTA_SENSOR, null);
+            String url = urlBase + RUTA_SENSOR;
+            if (idUsuario != null && idUsuario > 0) {
+                url += "?id_usuario=" + idUsuario;
+            }
+            String texto = peticion("GET", url, null);
             validarRespuesta(texto, "No se ha podido consultar el sensor.");
             MiSensor sensor = SensorJson.sensor(texto);
             String mensaje = SensorJson.mensaje(texto, "");

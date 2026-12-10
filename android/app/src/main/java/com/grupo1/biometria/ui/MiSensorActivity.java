@@ -79,6 +79,7 @@ public class MiSensorActivity extends AppCompatActivity {
     private BleSensorScanner escaner;
     private ActivityResultLauncher<String[]> permisosBluetooth;
     private MiSensor sensorActual;
+    private boolean propio = true;
 
     /**
      * --------------------
@@ -94,7 +95,9 @@ public class MiSensorActivity extends AppCompatActivity {
             volverALogin();
             return;
         }
-        if (Rol.esAdmin(repositorio.usuario())) {
+        int idUsuario = getIntent().getIntExtra(RecorridosActivity.EXTRA_ID_USUARIO, 0);
+        propio = idUsuario <= 0;
+        if (Rol.esAdmin(repositorio.usuario()) && propio) {
             startActivity(new Intent(this, AdminActivity.class));
             finish();
             return;
@@ -139,7 +142,7 @@ public class MiSensorActivity extends AppCompatActivity {
         cliente = new ClienteSensor(UrlServidor.url(this), () -> {
             SesionManager sesion = AuthRepositoryProvider.sesion();
             return sesion == null ? null : sesion.token();
-        });
+        }, idUsuario > 0 ? idUsuario : null);
         escaner = new BleSensorScanner(this, new BleSensorScanner.Callback() {
             @Override
             public void onResultados(List<SensorBle> sensores) {
@@ -219,7 +222,7 @@ public class MiSensorActivity extends AppCompatActivity {
         sensorActual = null;
         contenido.setVisibility(View.GONE);
         vacio.setVisibility(View.VISIBLE);
-        buscar.setVisibility(View.VISIBLE);
+        buscar.setVisibility(propio ? View.VISIBLE : View.GONE);
         desvincular.setVisibility(View.GONE);
         vacioTitulo.setText(R.string.sensor_sin_sensor_titulo);
         vacioTexto.setText(texto(mensaje, getString(R.string.sensor_sin_sensor_texto)));
@@ -231,8 +234,8 @@ public class MiSensorActivity extends AppCompatActivity {
         vacio.setVisibility(View.GONE);
         contenido.setVisibility(View.VISIBLE);
         buscar.setVisibility(View.GONE);
-        desvincular.setVisibility(View.VISIBLE);
-        desvincular.setEnabled(true);
+        desvincular.setVisibility(propio ? View.VISIBLE : View.GONE);
+        desvincular.setEnabled(propio);
 
         nombre.setText(texto(sensor.getNombre(), getString(R.string.sensor_nombre_desconocido)));
 

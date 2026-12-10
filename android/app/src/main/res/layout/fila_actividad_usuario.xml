@@ -45,5 +45,13 @@
             android:layout_height="wrap_content"
             android:minWidth="0dp"
             android:text="@string/actividad_admin_mediciones" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/actividad_usuario_sensor"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:text="@string/actividad_admin_sensor" />
     </LinearLayout>
 </LinearLayout>

@@ -309,6 +309,7 @@
     <string name="actividad_admin_vacio">No hay usuarios que coincidan.</string>
     <string name="actividad_admin_recorridos">Recorridos</string>
     <string name="actividad_admin_mediciones">Mediciones</string>
+    <string name="actividad_admin_sensor">Sensor</string>
     <string name="informes_titulo">Informes por zona y fecha</string>
     <string name="informes_subtitulo">Consulta mediciones por zona y periodo (admin).</string>
     <string name="informes_lat">Latitud</string>
