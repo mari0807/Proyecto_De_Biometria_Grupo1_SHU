@@ -297,6 +297,13 @@
     <string name="mediciones_resumen">%1$d mediciones · media %2$s · mín %3$s · máx %4$s</string>
     <string name="mediciones_sin_dias">No hay días con mediciones.</string>
     <string name="mediciones_sin_datos">No hay mediciones en este día.</string>
+    <string name="btn_actividad_admin">Actividad de usuarios</string>
+    <string name="actividad_admin_titulo">Actividad de usuarios</string>
+    <string name="actividad_admin_subtitulo">Consulta recorridos y mediciones de un portador</string>
+    <string name="actividad_admin_buscar">Buscar por nombre, correo o ID</string>
+    <string name="actividad_admin_vacio">No hay usuarios que coincidan.</string>
+    <string name="actividad_admin_recorridos">Recorridos</string>
+    <string name="actividad_admin_mediciones">Mediciones</string>
     <string name="informes_titulo">Informes por zona y fecha</string>
     <string name="informes_subtitulo">Consulta mediciones por zona y periodo (admin).</string>
     <string name="informes_lat">Latitud</string>

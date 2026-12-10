@@ -82,6 +82,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.ActividadAdminActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.InformesActivity"
             android:exported="false" />
 

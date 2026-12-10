@@ -104,6 +104,8 @@ public class AdminActivity extends AppCompatActivity {
         findViewById(R.id.btn_nuevo_usuario).setOnClickListener(v -> abrirAlta());
         findViewById(R.id.btn_sensores).setOnClickListener(v ->
                 startActivity(new Intent(this, NodosAdminActivity.class)));
+        findViewById(R.id.btn_actividad).setOnClickListener(v ->
+                startActivity(new Intent(this, ActividadAdminActivity.class)));
         findViewById(R.id.btn_informes).setOnClickListener(v ->
                 startActivity(new Intent(this, InformesActivity.class)));
         findViewById(R.id.btn_admin_reintentar).setOnClickListener(v -> cargarUsuarios());
