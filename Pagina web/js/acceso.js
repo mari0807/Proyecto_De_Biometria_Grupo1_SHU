@@ -15,11 +15,22 @@ const infoRegistro = document.querySelector("#register-password-info");
 const listaReqs = document.querySelector("#register-password-reqs");
 const inputRegistroPassword = document.querySelector("#register-password");
 const errorPasswordRegistro = document.querySelector("#register-password-error");
+const checkTerminos = document.querySelector("#register-terminos");
+const errorTerminos = document.querySelector("#register-terminos-error");
+const modalTerminos = document.querySelector("#modal-terminos");
 const mensajeLogin = document.querySelector("#login-message");
 const mensajeRegistro = document.querySelector("#register-message");
 const mensajeRecuperar = document.querySelector("#recuperar-message");
 const authGuest = document.querySelector("#auth-guest");
 const volverPanel = document.querySelector("#volver-panel");
+
+function abrirTerminos() {
+  if (modalTerminos) modalTerminos.hidden = false;
+}
+
+function cerrarTerminos() {
+  if (modalTerminos) modalTerminos.hidden = true;
+}
 
 function mostrar(elemento, texto, ok) {
   if (!elemento) return;
@@ -134,6 +145,12 @@ formRegistro?.addEventListener("submit", async (evento) => {
     return;
   }
   ocultar(errorPasswordRegistro);
+  if (!checkTerminos?.checked) {
+    mostrar(errorTerminos, "Debes aceptar los términos de uso para continuar", false);
+    ocultar(mensajeRegistro);
+    return;
+  }
+  ocultar(errorTerminos);
   const boton = formRegistro.querySelector("button[type=submit]");
   boton.disabled = true;
   const resultado = await logicaProxy.registrar(nombre, apellidos, email, password);
@@ -149,6 +166,19 @@ formRegistro?.addEventListener("submit", async (evento) => {
   boton.disabled = false;
   formRegistro.reset();
   mostrarRegistroPendienteConfirmacion();
+});
+
+document.querySelector("#abrir-terminos")?.addEventListener("click", abrirTerminos);
+document.querySelector("#aceptar-terminos")?.addEventListener("click", () => {
+  if (checkTerminos) checkTerminos.checked = true;
+  ocultar(errorTerminos);
+  cerrarTerminos();
+});
+modalTerminos?.querySelectorAll("[data-cerrar-terminos]").forEach((el) => {
+  el.addEventListener("click", cerrarTerminos);
+});
+checkTerminos?.addEventListener("change", () => {
+  if (checkTerminos.checked) ocultar(errorTerminos);
 });
 
 formRecuperar?.addEventListener("submit", async (evento) => {
