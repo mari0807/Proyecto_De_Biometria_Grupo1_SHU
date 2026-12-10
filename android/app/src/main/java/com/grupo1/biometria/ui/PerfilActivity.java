@@ -97,6 +97,11 @@ public class PerfilActivity extends AppCompatActivity {
         findViewById(R.id.btn_editar_password).setOnClickListener(v -> abrirEditor(CAMPO_PASSWORD));
         findViewById(R.id.btn_editar_foto).setOnClickListener(v -> abrirEditor(CAMPO_FOTO));
 
+        findViewById(R.id.btn_perfil_recorridos).setOnClickListener(v ->
+                startActivity(new Intent(this, RecorridosActivity.class)));
+        findViewById(R.id.btn_perfil_mi_sensor).setOnClickListener(v ->
+                startActivity(new Intent(this, MiSensorActivity.class)));
+
         botonLogout = findViewById(R.id.btn_perfil_logout);
         botonLogout.setOnClickListener(v -> {
             botonLogout.setEnabled(false);
