@@ -41,6 +41,7 @@ test("registrar envía el alta y no guarda sesión", async () => {
     apellidos: "Pérez",
     email: "ana@correo.com",
     password: "1234",
+    id_nodo: 0,
   });
   assert.equal(proxy.sesionActual(), null);
 });

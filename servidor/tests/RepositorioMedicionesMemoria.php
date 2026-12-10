@@ -232,6 +232,76 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         return true;
     }
 
+    public function medicionesInforme(
+        float $latitud,
+        float $longitud,
+        float $radioKm,
+        ?string $desde,
+        ?string $hasta,
+        int $limite
+    ): array {
+        $limite = max(1, min($limite, 5000));
+        $radioKm = max(0.1, min($radioKm, 50.0));
+
+        $salida = [];
+        foreach ($this->mediciones as $indice => $m) {
+            if ($desde !== null && $m['fecha_hora'] < $desde) {
+                continue;
+            }
+            if ($hasta !== null && $m['fecha_hora'] > $hasta) {
+                continue;
+            }
+
+            $distanciaKm = $this->distanciaKm(
+                $latitud,
+                $longitud,
+                (float) $m['latitud'],
+                (float) $m['longitud']
+            );
+            if ($distanciaKm > $radioKm) {
+                continue;
+            }
+
+            $nodo = $this->nodos[$m['id_nodo']] ?? null;
+            $idUsuario = $nodo['id_usuario'] ?? null;
+            $salida[] = [
+                'id_medicion' => $indice + 1,
+                'id_nodo' => $m['id_nodo'],
+                'nombre_nodo' => $nodo['nombre'] ?? '',
+                'id_usuario' => $idUsuario === null ? null : (int) $idUsuario,
+                'nombre_usuario' => $idUsuario === null ? 'Sin usuario' : 'Usuario ' . (int) $idUsuario,
+                'contaminante' => $m['contaminante'] ?? ($nodo['contaminante'] ?? ''),
+                'unidad' => $m['unidad'] ?? ($nodo['unidad'] ?? ''),
+                'valor' => $m['valor'],
+                'categoria' => $m['categoria'],
+                'color' => $m['color'],
+                'fecha_hora' => $m['fecha_hora'],
+                'latitud' => (float) $m['latitud'],
+                'longitud' => (float) $m['longitud'],
+                'distancia_m' => round($distanciaKm * 1000.0, 1),
+            ];
+        }
+
+        usort(
+            $salida,
+            static fn (array $a, array $b): int =>
+                [$b['fecha_hora'], $b['id_medicion']] <=> [$a['fecha_hora'], $a['id_medicion']]
+        );
+
+        return array_slice($salida, 0, $limite);
+    }
+
+    private function distanciaKm(float $lat1, float $lon1, float $lat2, float $lon2): float
+    {
+        $radioTierra = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
+
+        return $radioTierra * 2 * atan2(sqrt($a), sqrt(max(0.0, 1 - $a)));
+    }
+
     public function listarEstadoNodos(): array
     {
         $salida = [];
