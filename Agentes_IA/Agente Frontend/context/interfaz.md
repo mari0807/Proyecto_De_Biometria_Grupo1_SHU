@@ -74,6 +74,10 @@ id_nodo: N   --> obtener_detalle_zona() -->
                  |
                  | ir_a_admin() -->
                  |
+                 |
+                 | ir_a_comunicaciones() -->
+                 |  (menú perfil, bajo «Mis notificaciones»)
+                 |
                  --------------------------------------
 ```
 
@@ -82,6 +86,7 @@ Registro OK → aviso «revisa tu correo para confirmar»; no entra hasta confir
 Confirmación OK (`confirmar.html`) → mensaje y enlace a login.
 Recuperar: formulario con email → correo SMTP con enlace; `restablecer.html` pide nueva contraseña.
 Biometría visible, no autentica.
+Menú perfil: Perfil → Mis notificaciones (puede estar deshabilitado) → **Comunicaciones** → Cerrar sesión.
 
 ### PaginaPerfil (`perfil.html`)
 
@@ -154,9 +159,42 @@ id_usuario: N --> generar_password() -->
                  | ver_pagina_ciudadana() -->
                  |
                  |
+                 | gestionar_comunicaciones() -->
+                 |  (lista hilos, broadcast a todos, responder)
+                 |
+                 |
 token: Text   --> cerrar_sesion() -->
                  |
                  --------------------------------------
 ```
 
 Solo rol `admin`; si no → `user.html#login` o `user.html`.
+
+### PaginaComunicaciones (`comunicaciones.html`)
+
+```text
+                 --------- PaginaComunicaciones ------------------
+                 |
+                 | proxy: LogicaProxy
+                 |
+                 |
+                 | cargar_hilos() -->
+                 |
+                 |
+asunto: Text,
+cuerpo: Text --> crear_hilo() -->
+                 |
+                 |
+id_hilo: N   --> abrir_hilo() -->
+                 |
+                 |
+id_hilo: N,
+cuerpo: Text --> responder() -->
+                 |
+                 |
+                 | volver() -->
+                 |
+                 --------------------------------------
+```
+
+Exige sesión. Estilo QuéAire (mismo lenguaje visual que perfil/acceso). Usuario solo crea hilos `alcance=usuario`.

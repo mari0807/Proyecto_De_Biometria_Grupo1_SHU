@@ -147,6 +147,26 @@ id_usuario: N --> generarPasswordAdmin() -->
 resultado: ResultadoPasswordProxy <--
                  |
                  |
+                 | listarHilos() -->
+resultado: ResultadoHilosProxy <--
+                 |
+                 |
+id_hilo: N   --> obtenerHilo() -->
+resultado: ResultadoHiloProxy <--
+                 |
+                 |
+asunto: Text,
+cuerpo: Text,
+alcance: Text,
+id_usuario: N --> crearHilo() -->
+resultado: ResultadoHiloProxy <--
+                 |
+                 |
+id_hilo: N,
+cuerpo: Text --> responderHilo() -->
+resultado: ResultadoHiloProxy <--
+                 |
+                 |
                  | obtenerPuntosMapa() -->
 resultado: ResultadoMapaProxy <--
                  |

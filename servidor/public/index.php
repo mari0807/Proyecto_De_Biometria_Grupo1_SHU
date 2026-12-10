@@ -7,7 +7,9 @@ use QueAire\BusinessLogic\CorreoPhpMail;
 use QueAire\BusinessLogic\CorreoSmtp;
 use QueAire\BusinessLogic\Logica;
 use QueAire\Communication\ApiAuth;
+use QueAire\Communication\ApiComunicaciones;
 use QueAire\Communication\ApiMapa;
+use QueAire\Database\ComunicacionRepositorio;
 use QueAire\Database\Conexion;
 use QueAire\Database\MedicionRepositorio;
 use QueAire\Database\UsuarioRepositorio;
@@ -18,6 +20,8 @@ require dirname(__DIR__) . '/src/database/RepositorioMediciones.php';
 require dirname(__DIR__) . '/src/database/Conexion.php';
 require dirname(__DIR__) . '/src/database/UsuarioRepositorio.php';
 require dirname(__DIR__) . '/src/database/MedicionRepositorio.php';
+require dirname(__DIR__) . '/src/database/RepositorioComunicaciones.php';
+require dirname(__DIR__) . '/src/database/ComunicacionRepositorio.php';
 require dirname(__DIR__) . '/src/business_logic/ResultadoAuth.php';
 require dirname(__DIR__) . '/src/business_logic/Token.php';
 require dirname(__DIR__) . '/src/business_logic/CorreoEnviador.php';
@@ -27,6 +31,7 @@ require dirname(__DIR__) . '/src/business_logic/CorreoSmtp.php';
 require dirname(__DIR__) . '/src/business_logic/Logica.php';
 require dirname(__DIR__) . '/src/communication/ApiAuth.php';
 require dirname(__DIR__) . '/src/communication/ApiMapa.php';
+require dirname(__DIR__) . '/src/communication/ApiComunicaciones.php';
 
 $rutaArchivo = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $fichero = __DIR__ . (is_string($rutaArchivo) ? $rutaArchivo : '/');
@@ -105,19 +110,43 @@ $logica = new Logica(
     48,
     $correo,
     (int) ($config['confirmacion_ttl'] ?? 86400),
-    $urlBase
+    $urlBase,
+    new ComunicacionRepositorio($pdo)
 );
 $api = new ApiAuth($logica);
 $apiMapa = new ApiMapa($logica);
+$apiComunicaciones = new ApiComunicaciones($logica);
 
 $ruta = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $ruta = is_string($ruta) ? $ruta : '/';
+// Normaliza a /api/... (Plesk, subcarpeta, index.php o PATH_INFO).
+if (preg_match('#/api/index\.php(/.*)$#', $ruta, $m) === 1) {
+    $ruta = '/api' . $m[1];
+} elseif (preg_match('#(/api/.+)$#', $ruta, $m) === 1) {
+    $ruta = $m[1];
+} elseif (
+    preg_match('#/api(?:/index\.php)?/?$#', $ruta) === 1
+    && !empty($_SERVER['PATH_INFO'])
+    && is_string($_SERVER['PATH_INFO'])
+) {
+    $ruta = '/api' . $_SERVER['PATH_INFO'];
+} elseif (preg_match('#(/api)$#', $ruta, $m) === 1) {
+    $ruta = '/api';
+}
+$ruta = rtrim($ruta, '/') ?: '/';
 $cuerpo = json_decode(file_get_contents('php://input') ?: '', true);
 $autorizacion = $_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null);
 $autorizacion = is_string($autorizacion) ? $autorizacion : null;
 
 if (str_starts_with($ruta, '/api/mapa')) {
     [$estado, $respuesta] = $apiMapa->manejar(
+        $metodo,
+        $ruta,
+        is_array($cuerpo) ? $cuerpo : null,
+        $autorizacion
+    );
+} elseif (str_starts_with($ruta, '/api/comunicaciones')) {
+    [$estado, $respuesta] = $apiComunicaciones->manejar(
         $metodo,
         $ruta,
         is_array($cuerpo) ? $cuerpo : null,
