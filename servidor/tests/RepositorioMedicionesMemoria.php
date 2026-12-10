@@ -243,6 +243,7 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
                     'estado' => (string) ($nodo['estado'] ?? ''),
                     'activo' => (bool) ($nodo['activo'] ?? false),
                     'id_usuario' => isset($nodo['id_usuario']) ? (int) $nodo['id_usuario'] : null,
+                    'id_contaminante' => (int) ($nodo['id_contaminante'] ?? 0),
                     'ultima_comunicacion' => $nodo['ultima_comunicacion'] ?? null,
                     'contaminante' => (string) ($nodo['contaminante'] ?? ''),
                     'unidad' => (string) ($nodo['unidad'] ?? ''),
@@ -251,6 +252,63 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         }
 
         return null;
+    }
+
+    public function insertarMedicion(
+        int $idNodo,
+        int $idContaminante,
+        float $valor,
+        ?int $minorBruto,
+        string $fechaHora,
+        float $latitud,
+        float $longitud
+    ): int {
+        $id = 1;
+        foreach ($this->mediciones as $medicion) {
+            $id = max($id, (int) ($medicion['id_medicion'] ?? 0) + 1);
+        }
+        $nodo = $this->nodos[$idNodo] ?? [];
+        $this->mediciones[] = [
+            'id_medicion' => $id,
+            'id_nodo' => $idNodo,
+            'id_contaminante' => $idContaminante,
+            'valor' => $valor,
+            'minor_bruto' => $minorBruto,
+            'fecha_hora' => $fechaHora,
+            'latitud' => $latitud,
+            'longitud' => $longitud,
+            'contaminante' => (string) ($nodo['contaminante'] ?? ''),
+            'unidad' => (string) ($nodo['unidad'] ?? ''),
+            'categoria' => 'sin_datos',
+            'color' => '',
+        ];
+
+        return $id;
+    }
+
+    public function buscarMedicionIdPorClave(
+        int $idNodo,
+        int $idContaminante,
+        string $fechaHora
+    ): ?int {
+        foreach ($this->mediciones as $medicion) {
+            $contaminante = (int) ($medicion['id_contaminante']
+                ?? ($this->nodos[$idNodo]['id_contaminante'] ?? 0));
+            if ((int) ($medicion['id_nodo'] ?? 0) === $idNodo
+                && $contaminante === $idContaminante
+                && (string) ($medicion['fecha_hora'] ?? '') === $fechaHora) {
+                return (int) ($medicion['id_medicion'] ?? 0);
+            }
+        }
+
+        return null;
+    }
+
+    public function actualizarUltimaComunicacion(int $idNodo, string $fechaHora): void
+    {
+        if (isset($this->nodos[$idNodo])) {
+            $this->nodos[$idNodo]['ultima_comunicacion'] = $fechaHora;
+        }
     }
 
     public function desasignarSensor(int $idNodo, int $idUsuario): bool

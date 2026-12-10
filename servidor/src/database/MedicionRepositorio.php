@@ -300,7 +300,7 @@ final class MedicionRepositorio implements RepositorioMediciones
         }
         $stmt = $this->pdo->prepare(
             'SELECT n.id_nodo, n.nombre, n.estado, n.activo, n.id_usuario,
-                    n.ultima_comunicacion,
+                    n.id_contaminante, n.ultima_comunicacion,
                     c.nombre AS contaminante, c.unidad_medida AS unidad
              FROM NODO_SENSOR n
              JOIN CONTAMINANTE c ON c.id_contaminante = n.id_contaminante
@@ -319,12 +319,66 @@ final class MedicionRepositorio implements RepositorioMediciones
             'estado' => (string) ($fila['estado'] ?? ''),
             'activo' => (bool) $fila['activo'],
             'id_usuario' => $fila['id_usuario'] === null ? null : (int) $fila['id_usuario'],
+            'id_contaminante' => (int) $fila['id_contaminante'],
             'ultima_comunicacion' => $fila['ultima_comunicacion'] === null
                 ? null
                 : (string) $fila['ultima_comunicacion'],
             'contaminante' => (string) $fila['contaminante'],
             'unidad' => (string) $fila['unidad'],
         ];
+    }
+
+    public function insertarMedicion(
+        int $idNodo,
+        int $idContaminante,
+        float $valor,
+        ?int $minorBruto,
+        string $fechaHora,
+        float $latitud,
+        float $longitud
+    ): int {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO MEDICION
+                (id_nodo, id_contaminante, valor, minor_bruto, fecha_hora, latitud, longitud)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $idNodo,
+            $idContaminante,
+            $valor,
+            $minorBruto,
+            $fechaHora,
+            $latitud,
+            $longitud,
+        ]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    public function buscarMedicionIdPorClave(
+        int $idNodo,
+        int $idContaminante,
+        string $fechaHora
+    ): ?int {
+        $stmt = $this->pdo->prepare(
+            'SELECT id_medicion FROM MEDICION
+             WHERE id_nodo = ? AND id_contaminante = ? AND fecha_hora = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$idNodo, $idContaminante, $fechaHora]);
+        $id = $stmt->fetchColumn();
+
+        return $id === false ? null : (int) $id;
+    }
+
+    public function actualizarUltimaComunicacion(int $idNodo, string $fechaHora): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE NODO_SENSOR
+                SET ultima_comunicacion = ?
+              WHERE id_nodo = ?'
+        );
+        $stmt->execute([$fechaHora, $idNodo]);
     }
 
     public function desasignarSensor(int $idNodo, int $idUsuario): bool

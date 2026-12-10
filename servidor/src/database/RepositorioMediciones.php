@@ -114,12 +114,34 @@ interface RepositorioMediciones
      *   estado: string,
      *   activo: bool,
      *   id_usuario: ?int,
+     *   id_contaminante: int,
      *   ultima_comunicacion: ?string,
      *   contaminante: string,
      *   unidad: string
      * }|null
      */
     public function buscarNodoPorIdentidad(string $uuid, int $major): ?array;
+
+    /** Inserta una medición y devuelve su id. */
+    public function insertarMedicion(
+        int $idNodo,
+        int $idContaminante,
+        float $valor,
+        ?int $minorBruto,
+        string $fechaHora,
+        float $latitud,
+        float $longitud
+    ): int;
+
+    /** Busca una medición por la clave única (nodo, contaminante, fecha). */
+    public function buscarMedicionIdPorClave(
+        int $idNodo,
+        int $idContaminante,
+        string $fechaHora
+    ): ?int;
+
+    /** Actualiza la última comunicación del nodo tras una ingesta. */
+    public function actualizarUltimaComunicacion(int $idNodo, string $fechaHora): void;
 
     /**
      * Quita el portador de un nodo, solo si pertenece a ese usuario.

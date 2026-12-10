@@ -1963,6 +1963,155 @@ final class Logica
     }
 
     /**
+     * --------------------
+     * token, uuid, major, minor, fecha, lat, lon --> registrarMedicion() -->
+     * (ok, codigo, mensaje, medicion)
+     * --------------------
+     * H2/H5: ingesta de una medición BLE del sensor vinculado al portador.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, medicion: array<string, mixed>|null}
+     */
+    public function registrarMedicion(
+        string $token,
+        string $uuid,
+        int $major,
+        int $minor,
+        string $fechaHora,
+        float $latitud,
+        float $longitud
+    ): array {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return $this->resultadoMedicion(false, $sesion->codigo, $sesion->mensaje, null);
+        }
+        if ($this->mediciones === null) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'Mediciones no disponibles.', null);
+        }
+
+        $uuid = strtolower(trim($uuid));
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $uuid) !== 1) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'El UUID del sensor no es válido.', null);
+        }
+        if ($major < 1 || $major > 65535) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'El major del sensor no es válido.', null);
+        }
+        if ($minor < 0 || $minor > 65535) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'El valor del beacon no es válido.', null);
+        }
+        if (!$this->coordenadaGpsValida($latitud, $longitud)) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'La ubicación de la medición no es válida.', null);
+        }
+        $fecha = $this->normalizarFechaHoraMedicion($fechaHora);
+        if ($fecha === null) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'La fecha de la medición no es válida.', null);
+        }
+
+        $nodo = $this->mediciones->buscarNodoPorIdentidad($uuid, $major);
+        if ($nodo === null) {
+            return $this->resultadoMedicion(
+                false,
+                'no_encontrado',
+                'Ese sensor no está registrado.',
+                null
+            );
+        }
+        if (!(bool) ($nodo['activo'] ?? false)) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'El sensor está inactivo.', null);
+        }
+        $idYo = (int) $sesion->usuario['id_usuario'];
+        if ((int) ($nodo['id_usuario'] ?? 0) !== $idYo) {
+            return $this->resultadoMedicion(false, 'sin_permiso', 'Ese sensor no está vinculado a tu cuenta.', null);
+        }
+
+        $idNodo = (int) $nodo['id_nodo'];
+        $idContaminante = (int) $nodo['id_contaminante'];
+        $valor = $this->valorDesdeMinor($minor, (string) $nodo['unidad']);
+
+        $existente = $this->mediciones->buscarMedicionIdPorClave($idNodo, $idContaminante, $fecha);
+        if ($existente !== null) {
+            $this->mediciones->actualizarUltimaComunicacion($idNodo, $fecha);
+            return $this->resultadoMedicion(true, 'ok', 'Medición ya registrada.', [
+                'id_medicion' => $existente,
+                'id_nodo' => $idNodo,
+                'valor' => $valor,
+                'unidad' => (string) $nodo['unidad'],
+                'fecha_hora' => $fecha,
+            ]);
+        }
+
+        $idMedicion = $this->mediciones->insertarMedicion(
+            $idNodo,
+            $idContaminante,
+            $valor,
+            $minor,
+            $fecha,
+            $latitud,
+            $longitud
+        );
+        $this->mediciones->actualizarUltimaComunicacion($idNodo, $fecha);
+
+        return $this->resultadoMedicion(true, 'ok', 'Medición registrada.', [
+            'id_medicion' => $idMedicion,
+            'id_nodo' => $idNodo,
+            'valor' => $valor,
+            'unidad' => (string) $nodo['unidad'],
+            'fecha_hora' => $fecha,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed>|null $medicion
+     * @return array{ok: bool, codigo: string, mensaje: string, medicion: array<string, mixed>|null}
+     */
+    private function resultadoMedicion(bool $ok, string $codigo, string $mensaje, ?array $medicion): array
+    {
+        return [
+            'ok' => $ok,
+            'codigo' => $codigo,
+            'mensaje' => $mensaje,
+            'medicion' => $medicion,
+        ];
+    }
+
+    /**
+     * El firmware emite minor = O3(ppm) * 100. Se convierte a la unidad del
+     * contaminante del nodo (O3 del proyecto está en ppb).
+     */
+    private function valorDesdeMinor(int $minor, string $unidad): float
+    {
+        $u = strtolower(trim($unidad));
+        if (str_contains($u, 'ppb')) {
+            return round($minor * 10.0, 3);
+        }
+        if (str_contains($u, 'µg') || str_contains($u, 'ug')) {
+            return round($minor * 19.6, 3);
+        }
+
+        return round($minor / 100.0, 3);
+    }
+
+    private function normalizarFechaHoraMedicion(string $fechaHora): ?string
+    {
+        $texto = trim($fechaHora);
+        if ($texto === '') {
+            return gmdate('Y-m-d H:i:s');
+        }
+        $texto = str_replace('T', ' ', $texto);
+        $texto = rtrim($texto, 'Zz');
+        $texto = substr($texto, 0, 19);
+        $marca = strtotime($texto . ' UTC');
+        if ($marca === false) {
+            return null;
+        }
+        $ahora = time();
+        if ($marca > $ahora + 600 || $marca < $ahora - 7 * 86400) {
+            $marca = $ahora;
+        }
+
+        return gmdate('Y-m-d H:i:s', $marca);
+    }
+
+    /**
      * @param array<string, mixed> $nodo
      * @return array<string, mixed>
      */
