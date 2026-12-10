@@ -16,6 +16,8 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.grupo1.biometria.R;
@@ -51,7 +53,7 @@ import java.util.List;
  * el detalle de zona (`GET /api/mapa/zona/{id}`) en un panel inferior. Si el
  * token ya no es válido (401) se limpia la sesión local y se vuelve al login.
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements DetalleZonaBottomSheet.Acciones {
     private static final double CENTRO_LATITUD = 38.9748;
     private static final double CENTRO_LONGITUD = -0.1745;
     private static final int ZOOM_INICIAL = 13;
@@ -400,9 +402,24 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * --------------------
+     * idNodo: N --> refrescar_zona() -->
+     * --------------------
+     *
+     * Botón «Actualizar» del panel: cierra el detalle y vuelve a pedir la zona.
+     */
+    @Override
+    public void refrescarZona(int idNodo) {
+        Fragment actual = getSupportFragmentManager().findFragmentByTag("detalle_zona");
+        if (actual instanceof DialogFragment) {
+            ((DialogFragment) actual).dismiss();
+        }
+        abrirDetalle(idNodo);
+    }
+
     /** -------------------- mensaje:Text --> () -------------------- */
-    private void mostrarEstado(String mensaje) {
-        estado.setText(mensaje);
+    private void mostrarEstado(String mensaje) {        estado.setText(mensaje);
         estado.setVisibility(View.VISIBLE);
         reintentar.setVisibility(View.VISIBLE);
     }

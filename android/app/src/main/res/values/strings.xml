@@ -85,7 +85,13 @@
     <string name="mapa_reintentar">Reintentar</string>
     <string name="detalle_cerrar">Cerrar</string>
     <string name="detalle_sin_mediciones">No hay mediciones disponibles para esta zona.</string>
-    <string name="detalle_evolucion">Evolución</string>
+    <string name="detalle_evolucion">Evolución reciente</string>
+    <string name="detalle_actualizar">Actualizar</string>
+    <string name="detalle_principal">Contaminante principal</string>
+    <string name="detalle_titulo_zona">%1$s · %2$s</string>
+    <string name="detalle_ubicacion">Ubicación: %1$s</string>
+    <string name="detalle_estado">Estado: %1$s</string>
+    <string name="detalle_medicion">Medición: %1$s</string>
 
     <!-- Gestión de usuarios del administrador (equivalente a adminUsuarios.js) -->
     <string name="admin_gestion">Gestión de usuarios</string>
