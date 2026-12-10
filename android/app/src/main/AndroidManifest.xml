@@ -53,6 +53,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.MedicionesActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.MiSensorActivity"
             android:exported="false" />
 

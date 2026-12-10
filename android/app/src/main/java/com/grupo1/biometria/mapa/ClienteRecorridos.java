@@ -52,17 +52,28 @@ public final class ClienteRecorridos {
     private final Handler principal = new Handler(Looper.getMainLooper());
     private final String urlBase;
     private final Supplier<String> token;
+    private final Integer idUsuario;
 
     /** -------------------- urlBase: Text, token: () --> token:Text|NULL -------------------- */
     public ClienteRecorridos(String urlBase, Supplier<String> token) {
+        this(urlBase, token, null);
+    }
+
+    /** Variante de administrador: consulta el historial de otro usuario. */
+    public ClienteRecorridos(String urlBase, Supplier<String> token, Integer idUsuario) {
         this.urlBase = urlBase == null ? "" : urlBase.trim().replaceAll("/+$", "");
         this.token = token;
+        this.idUsuario = idUsuario;
     }
 
     /** -------------------- callback --> GET /api/recorridos/dias -------------------- */
     public void dias(DiasCallback callback) {
         ejecutar(() -> {
-            String texto = peticion(urlBase + "/api/recorridos/dias");
+            String url = urlBase + "/api/recorridos/dias";
+            if (idUsuario != null && idUsuario > 0) {
+                url += "?id_usuario=" + idUsuario;
+            }
+            String texto = peticion(url);
             validarRespuesta(texto, "No se han podido cargar los días.");
             List<String> dias = RecorridosJson.dias(texto);
             principal.post(() -> callback.onExito(dias));
@@ -76,6 +87,9 @@ public final class ClienteRecorridos {
             StringBuilder query = new StringBuilder();
             agregarQuery(query, "desde", desde);
             agregarQuery(query, "hasta", hasta);
+            if (idUsuario != null && idUsuario > 0) {
+                agregarQuery(query, "id_usuario", String.valueOf(idUsuario));
+            }
             if (query.length() > 0) {
                 url = url + "?" + query;
             }

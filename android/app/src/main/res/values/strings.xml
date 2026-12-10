@@ -291,6 +291,12 @@
     <string name="nodo_admin_estado">Estado</string>
     <string name="nodo_admin_activo">Sensor activo</string>
     <string name="nodo_admin_guardar">Guardar sensor</string>
+    <string name="mediciones_titulo">Mis mediciones</string>
+    <string name="mediciones_subtitulo">Historial por día de tu sensor</string>
+    <string name="mediciones_dia">Día</string>
+    <string name="mediciones_resumen">%1$d mediciones · media %2$s · mín %3$s · máx %4$s</string>
+    <string name="mediciones_sin_dias">No hay días con mediciones.</string>
+    <string name="mediciones_sin_datos">No hay mediciones en este día.</string>
     <string name="informes_titulo">Informes por zona y fecha</string>
     <string name="informes_subtitulo">Consulta mediciones por zona y periodo (admin).</string>
     <string name="informes_lat">Latitud</string>

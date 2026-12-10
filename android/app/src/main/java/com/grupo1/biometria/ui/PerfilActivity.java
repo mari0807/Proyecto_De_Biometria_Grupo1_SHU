@@ -99,6 +99,8 @@ public class PerfilActivity extends AppCompatActivity {
 
         findViewById(R.id.btn_perfil_recorridos).setOnClickListener(v ->
                 startActivity(new Intent(this, RecorridosActivity.class)));
+        findViewById(R.id.btn_perfil_mediciones).setOnClickListener(v ->
+                startActivity(new Intent(this, MedicionesActivity.class)));
         findViewById(R.id.btn_perfil_mi_sensor).setOnClickListener(v ->
                 startActivity(new Intent(this, MiSensorActivity.class)));
 
