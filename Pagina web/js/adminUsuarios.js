@@ -209,15 +209,6 @@ form?.addEventListener("submit", (evento) => {
   );
 });
 
-document.querySelector("#btn-gen-password")?.addEventListener("click", () => {
-  pedirConfirmacion(
-    "password",
-    "¿Generar contraseña nueva?",
-    "Se creará una contraseña temporal. La anterior no se puede ver (solo hay un hash). ¿Continuar?",
-    { id_usuario: Number(editId.value) },
-  );
-});
-
 document.querySelector("#btn-borrar-usuario")?.addEventListener("click", () => {
   pedirConfirmacion(
     "borrar",
@@ -289,21 +280,6 @@ document.querySelector("#btn-confirmar-usuario")?.addEventListener("click", asyn
     cerrar(modalEditar);
     mostrar(mensajeLista, resultado.mensaje || "Cuenta eliminada.", true);
     await cargarUsuarios();
-    return;
-  }
-
-  if (accion === "password") {
-    const resultado = await logicaProxy.generarPasswordAdmin(id);
-    btn.disabled = false;
-    cerrar(modalConfirmar);
-    pendiente = null;
-    if (!resultado.ok) {
-      mostrar(mensajeEditar, resultado.mensaje, false);
-      return;
-    }
-    passwordTempValor.textContent = resultado.password_temporal;
-    abrir(modalPasswordTemp);
-    mostrar(mensajeLista, resultado.mensaje, true);
     return;
   }
 

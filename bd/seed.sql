@@ -28,18 +28,19 @@ ON DUPLICATE KEY UPDATE
 -- ----------------------------------------------------------------------------
 -- 2) USUARIOS DE PRUEBA  (contrasena: 1234 para los tres)
 -- ----------------------------------------------------------------------------
-INSERT INTO USUARIO (nombre, apellidos, email, password_hash, id_rol) VALUES
+INSERT INTO USUARIO (nombre, apellidos, email, password_hash, id_rol, email_confirmado) VALUES
   ('Admin',   'QueAire', 'admin@email.com',
-   '$2y$10$ZMY/mBqCKxeF4hbnnKxCkebVXdIp/xd7.FnoRE8GVj0TsQrcmh6eO', 1),
+   '$2y$10$ZMY/mBqCKxeF4hbnnKxCkebVXdIp/xd7.FnoRE8GVj0TsQrcmh6eO', 1, TRUE),
   ('Tecnico', 'QueAire', 'tecnico@email.com',
-   '$2y$10$q4q57LI1w1ZPd25y091kSuPtFDli7JjzYUlYEWdD0mYh4Rdm7Ivey', 2),
+   '$2y$10$q4q57LI1w1ZPd25y091kSuPtFDli7JjzYUlYEWdD0mYh4Rdm7Ivey', 2, TRUE),
   ('Cliente', 'QueAire', 'cliente@email.com',
-   '$2y$10$KstHsuP1QFlSL8.bDWugwORqQvNgnQrv4ZPI9hsQG5BOWdVpuOlXO', 3)
+   '$2y$10$KstHsuP1QFlSL8.bDWugwORqQvNgnQrv4ZPI9hsQG5BOWdVpuOlXO', 3, TRUE)
 ON DUPLICATE KEY UPDATE
-  nombre    = VALUES(nombre),
-  apellidos = VALUES(apellidos),
-  id_rol    = VALUES(id_rol),
-  activo    = TRUE;
+  nombre           = VALUES(nombre),
+  apellidos        = VALUES(apellidos),
+  id_rol           = VALUES(id_rol),
+  activo           = TRUE,
+  email_confirmado = TRUE;
 
 -- ----------------------------------------------------------------------------
 -- 3) CONTAMINANTES (IDs fijos)
@@ -180,3 +181,57 @@ INSERT INTO MEDICION (id_nodo, id_contaminante, valor, minor_bruto, fecha_hora, 
   (4, 4, 148.000, 1480, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 20 HOUR), 38.983000, -0.162300),
   (4, 4, 210.000, 2100, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 22 HOUR), 38.985000, -0.160200),
   (4, 4,  38.000,  380, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 24 HOUR), 38.981500, -0.160500);
+
+-- ============================================================================
+-- NOTIFICACIONES DE DEMO (H30)
+-- Se borran y recrean para que el seed sea idempotente.
+-- ============================================================================
+DELETE FROM NOTIFICACION;
+
+INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje, leida, fecha_creacion)
+SELECT u.id_usuario, 'sistema', 'Bienvenido/a a QuéAire',
+       'Ya puedes consultar la calidad del aire de tu zona y recibir avisos del equipo de soporte.',
+       FALSE, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 3 DAY)
+  FROM USUARIO u WHERE u.email = 'cliente@email.com';
+
+INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje, leida, fecha_creacion)
+SELECT u.id_usuario, 'mensaje', 'Respuesta de soporte',
+       'Hemos revisado tu consulta sobre las mediciones del Port de Gandia. Todo correcto.',
+       FALSE, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 DAY)
+  FROM USUARIO u WHERE u.email = 'cliente@email.com';
+
+INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje, leida, fecha_creacion)
+SELECT u.id_usuario, 'sensor', 'Revisa la batería de tu sensor',
+       'La batería de tu nodo está por debajo del 20 %. Cárgalo para no perder mediciones.',
+       TRUE, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)
+  FROM USUARIO u WHERE u.email = 'cliente@email.com';
+
+INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje, leida, fecha_creacion)
+SELECT u.id_usuario, 'sistema', 'Panel de administración listo',
+       'Puedes gestionar usuarios y revisar las incidencias enviadas desde la app.',
+       FALSE, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 HOUR)
+  FROM USUARIO u WHERE u.email = 'admin@email.com';
+
+-- ============================================================================
+-- COMUNICACIÓN DE DEMO (H31) — tablas de develop
+-- ============================================================================
+DELETE FROM COMUNICACION_MENSAJE;
+DELETE FROM COMUNICACION_OCULTA;
+DELETE FROM COMUNICACION_HILO;
+
+INSERT INTO COMUNICACION_HILO (asunto, alcance, id_usuario, id_creador, estado)
+SELECT 'Duda con las mediciones del Port de Gandia', 'usuario', u.id_usuario, u.id_usuario, 'abierto'
+  FROM USUARIO u WHERE u.email = 'cliente@email.com';
+
+INSERT INTO COMUNICACION_MENSAJE (id_hilo, id_autor, cuerpo)
+SELECT h.id_hilo, h.id_usuario,
+       'Hola, ¿por qué el NO2 del Port de Gandia aparece más alto por la tarde?'
+  FROM COMUNICACION_HILO h
+ WHERE h.asunto = 'Duda con las mediciones del Port de Gandia';
+
+INSERT INTO COMUNICACION_MENSAJE (id_hilo, id_autor, cuerpo)
+SELECT h.id_hilo, u.id_usuario,
+       'Hola, es normal: el tráfico marítimo y pesado aumenta en esa franja. Los valores siguen dentro de los umbrales.'
+  FROM COMUNICACION_HILO h
+  JOIN USUARIO u ON u.email = 'admin@email.com'
+ WHERE h.asunto = 'Duda con las mediciones del Port de Gandia';

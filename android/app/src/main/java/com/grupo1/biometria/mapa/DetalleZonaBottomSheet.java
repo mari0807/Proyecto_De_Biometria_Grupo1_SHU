@@ -6,10 +6,10 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.TextView;
 
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.button.MaterialButton;
 
 import com.grupo1.biometria.R;
 import com.grupo1.biometria.mapa.model.Medicion;
@@ -20,12 +20,19 @@ import java.util.Locale;
 /**
  * --------------------
  * CD: DetalleZonaBottomSheet = ( ZonaDetalle --> panel: View )
- * CC: Panel inferior con los campos de H18 que la web muestra en user.html:101-111.
+ * CC: Réplica del panel `#zona-detalle` de `user.html` + `pintarZona` de
+ *     `mapa.js`: nombre del nodo, «contaminante · ubicación», calidad actual,
+ *     medición principal y evolución reciente. Añade el botón «Actualizar».
  * GR: La zona viaja por Bundle como Serializable; la gráfica se dibuja en la UI.
  * --------------------
  */
 public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
     private static final String CLAVE_ZONA = "zona";
+
+    /** Acciones que la pantalla del mapa ofrece al panel. */
+    public interface Acciones {
+        void refrescarZona(int idNodo);
+    }
 
     /** -------------------- zona: ZonaDetalle --> DetalleZonaBottomSheet -------------------- */
     public static DetalleZonaBottomSheet nuevaInstancia(ZonaDetalle zona) {
@@ -47,20 +54,33 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
         }
 
         TextView nombre = vista.findViewById(R.id.detalle_nombre);
+        TextView titulo = vista.findViewById(R.id.detalle_contaminante);
         TextView categoria = vista.findViewById(R.id.detalle_categoria);
-        TextView contaminante = vista.findViewById(R.id.detalle_contaminante);
+        TextView estadoNodo = vista.findViewById(R.id.detalle_estado);
         TextView valor = vista.findViewById(R.id.detalle_valor);
-        TextView ubicacion = vista.findViewById(R.id.detalle_ubicacion);
+        TextView unidad = vista.findViewById(R.id.detalle_unidad);
         TextView fecha = vista.findViewById(R.id.detalle_fecha);
+        TextView ubicacion = vista.findViewById(R.id.detalle_ubicacion);
         TextView graficaVacia = vista.findViewById(R.id.detalle_grafica_vacio);
         GraficaEvolucionView grafica = vista.findViewById(R.id.detalle_grafica);
-        Button cerrar = vista.findViewById(R.id.detalle_cerrar);
+        View tituloGrafica = vista.findViewById(R.id.detalle_grafica_titulo);
+        MaterialButton actualizar = vista.findViewById(R.id.detalle_actualizar);
+        MaterialButton cerrar = vista.findViewById(R.id.detalle_cerrar);
+
+        String coordenadas = String.format(Locale.US, "%.5f, %.5f",
+                zona.getLatitud(), zona.getLongitud());
 
         nombre.setText(zona.getNombre());
-        contaminante.setText(zona.getContaminante() + " · "
-                + String.format(Locale.US, "%.5f, %.5f", zona.getLatitud(), zona.getLongitud()));
-        ubicacion.setText("Ubicación: "
-                + String.format(Locale.US, "%.5f, %.5f", zona.getLatitud(), zona.getLongitud()));
+        titulo.setText(getString(R.string.detalle_titulo_zona, zona.getContaminante(), coordenadas));
+        ubicacion.setText(getString(R.string.detalle_ubicacion, coordenadas));
+
+        // Estado del nodo (activo / inactivo) tal y como lo devuelve la API.
+        if (zona.getEstado() == null || zona.getEstado().trim().isEmpty()) {
+            estadoNodo.setVisibility(View.GONE);
+        } else {
+            estadoNodo.setVisibility(View.VISIBLE);
+            estadoNodo.setText(getString(R.string.detalle_estado, zona.getEstado()));
+        }
 
         Medicion actual = zona.getActual();
         String categoriaTexto = actual == null ? "sin_datos" : actual.getCategoria();
@@ -71,18 +91,28 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
         chip.setColor(colorSeguro(actual == null ? Paleta.SIN_DATOS : actual.getColor()));
         categoria.setBackground(chip);
 
-        valor.setText(actual == null
-                ? "—"
-                : Formato.valor(actual.getValor()) + " " + zona.getUnidad());
-        fecha.setText(actual == null
-                ? "—"
-                : "Fecha: " + Formato.fecha(actual.getFechaHora()));
+        if (actual == null) {
+            valor.setText("—");
+            unidad.setVisibility(View.GONE);
+            fecha.setText(R.string.detalle_sin_mediciones);
+        } else {
+            unidad.setVisibility(View.VISIBLE);
+            valor.setText(Formato.valor(actual.getValor()));
+            unidad.setText(zona.getUnidad());
+            fecha.setText(getString(R.string.detalle_medicion, Formato.fecha(actual.getFechaHora())));
+        }
 
         grafica.setHistorial(zona.getHistorial());
         boolean hayGrafica = zona.getHistorial().size() >= 2;
         grafica.setVisibility(hayGrafica ? View.VISIBLE : View.GONE);
-        vista.findViewById(R.id.detalle_grafica_titulo).setVisibility(hayGrafica ? View.VISIBLE : View.GONE);
+        tituloGrafica.setVisibility(hayGrafica ? View.VISIBLE : View.GONE);
         graficaVacia.setVisibility(hayGrafica ? View.GONE : View.VISIBLE);
+
+        actualizar.setOnClickListener(v -> {
+            if (getActivity() instanceof Acciones) {
+                ((Acciones) getActivity()).refrescarZona(zona.getIdNodo());
+            }
+        });
         cerrar.setOnClickListener(v -> dismiss());
 
         return vista;

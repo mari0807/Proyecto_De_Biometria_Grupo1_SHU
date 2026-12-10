@@ -10,4 +10,10 @@
              de los campos y los dialogos siguen siendo claros. -->
         <item name="colorSurface">@color/surface</item>
     </style>
+
+    <!-- Avatar circular (foto de perfil) -->
+    <style name="ShapeAppearanceOverlay.QueAire.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
 </resources>

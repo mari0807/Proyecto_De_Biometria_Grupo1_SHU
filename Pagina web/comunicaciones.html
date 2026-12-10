@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comunicaciones | QuéAire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="comunicaciones.css?v=7">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="user.html" aria-label="QuéAire">
+        <img src="logo.png" alt="QuéAire">
+      </a>
+      <a class="btn-volver" id="volver" href="user.html">← Volver</a>
+    </header>
+
+    <main class="page">
+      <header class="page-hero">
+        <p class="kicker">CUENTA</p>
+        <h1>Comunicaciones</h1>
+        <p class="sub">Si tienes un problema o una consulta, escribe a la administración con un asunto y una descripción.</p>
+      </header>
+
+      <div class="layout">
+        <section class="panel">
+          <h2>Tus comunicaciones</h2>
+          <div class="lista-hilos" id="lista-hilos">
+            <p class="vacio">No hay comunicaciones.</p>
+          </div>
+          <p class="form-message" id="lista-mensaje" hidden></p>
+        </section>
+
+        <section class="panel" id="panel-detalle">
+          <div id="vista-nueva">
+            <h2>Nueva comunicación</h2>
+            <form id="form-nueva" class="form-nuevo">
+              <label for="nuevo-asunto">Asunto</label>
+              <input id="nuevo-asunto" name="asunto" type="text" maxlength="200" required placeholder="Ej. Problema con mi sensor" autocomplete="off">
+              <label for="nuevo-cuerpo">Descripción</label>
+              <textarea id="nuevo-cuerpo" name="cuerpo" maxlength="4000" required placeholder="Cuéntanos qué te pasa con el mayor detalle posible"></textarea>
+              <button class="btn-primary" type="submit">Enviar comunicación</button>
+              <p class="form-message" id="nueva-mensaje" hidden></p>
+            </form>
+          </div>
+
+          <div id="vista-hilo" hidden>
+            <div class="detalle-cabecera">
+              <h2 class="detalle-asunto" id="hilo-asunto"></h2>
+              <div class="detalle-acciones">
+                <button type="button" class="btn-secundario" id="btn-nueva-otra">Nueva comunicación</button>
+                <button type="button" class="btn-peligro" id="btn-borrar-com">Borrar</button>
+              </div>
+            </div>
+            <p class="detalle-meta" id="hilo-meta"></p>
+            <div class="mensajes" id="hilo-mensajes"></div>
+            <form class="respuesta" id="form-respuesta">
+              <label for="respuesta-cuerpo">Responder</label>
+              <textarea id="respuesta-cuerpo" name="cuerpo" maxlength="4000" required placeholder="Escribe tu respuesta"></textarea>
+              <button class="btn-primary" type="submit">Enviar respuesta</button>
+              <p class="form-message" id="respuesta-mensaje" hidden></p>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="js/comunicacionesPagina.js?v=8"></script>
+  </body>
+</html>

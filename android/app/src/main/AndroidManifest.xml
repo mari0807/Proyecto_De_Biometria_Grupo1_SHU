@@ -4,7 +4,7 @@
     <!-- Necesaria para hablar con el backend por HTTP. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- H26: situar al usuario en el mapa con el proveedor del sistema. -->
+    <!-- H26-T1: mostrar la ubicación del usuario en el mapa. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
@@ -33,6 +33,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.RecuperarActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.MainActivity"
             android:exported="false" />
 
@@ -43,6 +48,23 @@
         <activity
             android:name=".ui.MiSensorActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".ui.PerfilActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.NotificacionesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.SoporteActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.ChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ui.AdminActivity"

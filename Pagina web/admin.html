@@ -8,8 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="admin.css?v=7">
     <link rel="stylesheet" href="interaccion.css">
+    <link rel="stylesheet" href="notificaciones.css">
   </head>
   <body hidden>
     <!-- ===== CABECERA ===== -->
@@ -28,7 +29,7 @@
           <div class="profile-dropdown" id="profile-dropdown" role="menu" hidden>
             <button type="button" class="profile-item" data-accion="perfil" role="menuitem">Perfil</button>
             <button type="button" class="profile-item" data-accion="recorridos" role="menuitem">Mis recorridos</button>
-            <button type="button" class="profile-item" data-accion="notificaciones" role="menuitem" disabled>Mis notificaciones</button>
+            <button type="button" class="profile-item" data-accion="notificaciones" role="menuitem">Mis notificaciones</button>
             <hr class="profile-separator" aria-hidden="true">
             <button type="button" class="profile-item danger" data-accion="cerrar-sesion" role="menuitem">Cerrar sesión</button>
           </div>
@@ -86,9 +87,9 @@
             <button type="button" class="button button-outline full-button" id="btn-gestionar-usuarios">Gestionar usuarios <span>→</span></button>
           </section>
           <section class="panel management-card" id="comunicaciones">
-            <div class="panel-heading"><div><p class="section-kicker">COMUNICACIONES</p><h2>Enviar comunicaciones</h2></div><span class="stat-icon amber">✉</span></div>
-            <p class="management-copy">Prepara comunicaciones dirigidas a los usuarios de la plataforma.</p>
-            <button type="button" class="button button-outline full-button" data-seccion="comunicaciones">Gestionar comunicaciones <span>→</span></button>
+            <div class="panel-heading"><div><p class="section-kicker">COMUNICACIONES</p><h2>Comunicaciones</h2></div><span class="stat-icon amber">✉</span></div>
+            <p class="management-copy">Lee y responde a los usuarios, o escribe a todos o a uno concreto.</p>
+            <button type="button" class="button button-outline full-button" id="btn-gestionar-comunicaciones">Abrir comunicaciones <span>→</span></button>
           </section>
           <section class="panel management-card" id="historial">
             <div class="panel-heading"><div><p class="section-kicker">DATOS HISTÓRICOS</p><h2>Histórico de mapas</h2></div><span class="stat-icon mint">◷</span></div>
@@ -196,7 +197,6 @@
           </label>
           <p class="form-message" id="editar-usuario-mensaje" hidden></p>
           <div class="admin-modal-actions wrap-actions">
-            <button type="button" class="button button-outline" id="btn-gen-password">Generar contraseña</button>
             <button type="button" class="button button-danger" id="btn-borrar-usuario">Borrar cuenta</button>
           </div>
           <div class="admin-modal-actions">
@@ -223,12 +223,59 @@
       <div class="admin-modal-backdrop" data-cerrar-password-temp></div>
       <div class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="password-temp-titulo">
         <h2 id="password-temp-titulo">Contraseña temporal</h2>
-        <p class="panel-subtitle">Cópiala y envíasela al usuario (p. ej. por correo). La anterior no se puede ver: solo había un hash.</p>
+        <p class="panel-subtitle">Cópiala y envíasela al usuario (p. ej. por correo). Solo se muestra una vez al crear la cuenta.</p>
         <p class="password-temp-box" id="password-temp-valor"></p>
         <p class="form-message ok" id="password-temp-aviso">Esta contraseña no se volverá a mostrar.</p>
         <div class="admin-modal-actions">
           <button type="button" class="button button-outline" id="btn-copiar-password">Copiar</button>
           <button type="button" class="button button-primary" data-cerrar-password-temp>Hecho</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-modal" id="modal-comunicaciones" hidden>
+      <div class="admin-modal-backdrop" data-cerrar-comunicaciones></div>
+      <div class="admin-modal-panel admin-com-panel" role="dialog" aria-modal="true" aria-labelledby="comunicaciones-titulo">
+        <header class="admin-modal-head">
+          <div>
+            <p class="section-kicker">COMUNICACIONES</p>
+            <h2 id="comunicaciones-titulo">Comunicaciones</h2>
+            <p class="panel-subtitle">Lee las comunicaciones de los usuarios y responde. Cada respuesta envía correo.</p>
+          </div>
+          <div class="admin-modal-head-actions">
+            <button type="button" class="admin-modal-close" data-cerrar-comunicaciones aria-label="Cerrar">×</button>
+          </div>
+        </header>
+        <div class="admin-com-layout">
+          <div class="admin-com-col">
+            <p class="section-kicker">COMUNICACIONES</p>
+            <div class="admin-com-lista" id="admin-com-lista"></div>
+            <p class="form-message" id="admin-com-lista-mensaje" hidden></p>
+          </div>
+          <div class="admin-com-col">
+            <div id="admin-com-nueva">
+              <p class="admin-com-vacio">Selecciona una comunicación de la lista para responder.</p>
+            </div>
+            <div id="admin-com-hilo" hidden>
+              <div class="admin-com-detalle-cabecera">
+                <div>
+                  <p class="section-kicker">COMUNICACIÓN</p>
+                  <h3 class="admin-com-hilo-titulo" id="admin-com-hilo-titulo"></h3>
+                </div>
+                <button type="button" class="button button-danger" id="btn-admin-borrar-com">Quitar de mi bandeja</button>
+              </div>
+              <p class="panel-subtitle" id="admin-com-meta"></p>
+              <div class="admin-com-mensajes" id="admin-com-mensajes"></div>
+              <form id="form-admin-respuesta" class="admin-com-form">
+                <label for="admin-respuesta-cuerpo">Responder</label>
+                <textarea id="admin-respuesta-cuerpo" name="cuerpo" maxlength="4000" required rows="4" placeholder="Escribe tu respuesta"></textarea>
+                <div class="admin-modal-actions">
+                  <button type="submit" class="button button-primary">Enviar respuesta</button>
+                </div>
+                <p class="form-message" id="admin-respuesta-mensaje" hidden></p>
+              </form>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -247,6 +294,7 @@
       </div>
     </div>
 
-    <script type="module" src="js/adminAcceso.js"></script>
+    <script type="module" src="js/adminAcceso.js?v=8"></script>
+    <script type="module" src="js/notificaciones.js"></script>
   </body>
 </html>

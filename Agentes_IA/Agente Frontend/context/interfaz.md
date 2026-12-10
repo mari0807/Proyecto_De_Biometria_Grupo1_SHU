@@ -40,9 +40,21 @@ password: Text --> registrar() -->
                  |
                  |
                  | mostrar_exito_registro() -->
+                 |  (pide revisar el correo; no inicia sesión)
+                 |
+                 |
+token: Text   --> confirmar_correo() -->
+                 |  confirmar.html?token=
                  |
                  |
                  | mostrar_recuperacion() -->
+                 |
+email: Text    --> solicitar_recuperacion() -->
+                 |
+                 |
+token: Text,
+password: Text --> restablecer_password() -->
+                 |  restablecer.html?token=
                  |
                  |
                  | abrir_menu_perfil() -->
@@ -62,12 +74,19 @@ id_nodo: N   --> obtener_detalle_zona() -->
                  |
                  | ir_a_admin() -->
                  |
+                 |
+                 | ir_a_comunicaciones() -->
+                 |  (menú perfil, bajo «Mis notificaciones»)
+                 |
                  --------------------------------------
 ```
 
 Login OK → `admin.html` si rol `admin`, si no sigue en `user.html`.
-Registro OK → pantalla «¡Te has registrado con éxito!» y entra.
-Recuperar: solo aviso a soporte (sin API). Biometría visible, no autentica.
+Registro OK → aviso «revisa tu correo para confirmar»; no entra hasta confirmar.
+Confirmación OK (`confirmar.html`) → mensaje y enlace a login.
+Recuperar: formulario con email → correo SMTP con enlace; `restablecer.html` pide nueva contraseña.
+Biometría visible, no autentica.
+Menú perfil: Perfil → Mis notificaciones (puede estar deshabilitado) → **Comunicaciones** → Cerrar sesión.
 
 ### PaginaPerfil (`perfil.html`)
 
@@ -140,9 +159,42 @@ id_usuario: N --> generar_password() -->
                  | ver_pagina_ciudadana() -->
                  |
                  |
+                 | gestionar_comunicaciones() -->
+                 |  (lista hilos, broadcast a todos, responder)
+                 |
+                 |
 token: Text   --> cerrar_sesion() -->
                  |
                  --------------------------------------
 ```
 
 Solo rol `admin`; si no → `user.html#login` o `user.html`.
+
+### PaginaComunicaciones (`comunicaciones.html`)
+
+```text
+                 --------- PaginaComunicaciones ------------------
+                 |
+                 | proxy: LogicaProxy
+                 |
+                 |
+                 | cargar_hilos() -->
+                 |
+                 |
+asunto: Text,
+cuerpo: Text --> crear_hilo() -->
+                 |
+                 |
+id_hilo: N   --> abrir_hilo() -->
+                 |
+                 |
+id_hilo: N,
+cuerpo: Text --> responder() -->
+                 |
+                 |
+                 | volver() -->
+                 |
+                 --------------------------------------
+```
+
+Exige sesión. Estilo QuéAire (mismo lenguaje visual que perfil/acceso). Usuario solo crea hilos `alcance=usuario`.

@@ -79,6 +79,19 @@ password: Text --> registrar() -->
 resultado: ResultadoAuth <--
                  |
                  |
+token: Text   --> confirmarCorreo() -->
+resultado: ResultadoAuth <--
+                 |
+                 |
+email: Text    --> solicitarRecuperacion() -->
+resultado: ResultadoAuth <--
+                 |
+                 |
+token: Text,
+password: Text --> restablecerPassword() -->
+resultado: ResultadoAuth <--
+                 |
+                 |
 email: Text,
 password: Text --> iniciarSesion() -->
 resultado: ResultadoAuth <--
@@ -132,6 +145,26 @@ resultado: ResultadoOkProxy <--
                  |
 id_usuario: N --> generarPasswordAdmin() -->
 resultado: ResultadoPasswordProxy <--
+                 |
+                 |
+                 | listarHilos() -->
+resultado: ResultadoHilosProxy <--
+                 |
+                 |
+id_hilo: N   --> obtenerHilo() -->
+resultado: ResultadoHiloProxy <--
+                 |
+                 |
+asunto: Text,
+cuerpo: Text,
+alcance: Text,
+id_usuario: N --> crearHilo() -->
+resultado: ResultadoHiloProxy <--
+                 |
+                 |
+id_hilo: N,
+cuerpo: Text --> responderHilo() -->
+resultado: ResultadoHiloProxy <--
                  |
                  |
                  | obtenerPuntosMapa() -->

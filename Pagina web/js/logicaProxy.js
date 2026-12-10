@@ -94,6 +94,66 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
 
     /**
      * --------------------
+     * token: Text --> confirmarCorreo() --> ResultadoAuth
+     * --------------------
+     */
+    async confirmarCorreo(token) {
+      const id = ++generacion;
+      let datos;
+      try {
+        const q = encodeURIComponent(String(token || ""));
+        datos = await pedir(`/api/confirmar-correo?token=${q}`, { method: "GET" });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido confirmar el correo.", usuario: null, token: "", obsoleta: id !== generacion, red: true };
+      }
+      if (id !== generacion) return { ok: false, mensaje: "", usuario: null, token: "", obsoleta: true, red: false };
+      return resultado(datos);
+    },
+
+    /**
+     * --------------------
+     * email: Text --> solicitarRecuperacion() --> ResultadoAuth
+     * --------------------
+     */
+    async solicitarRecuperacion(email) {
+      const id = ++generacion;
+      let datos;
+      try {
+        datos = await pedir("/api/recuperar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido solicitar la recuperación.", usuario: null, token: "", obsoleta: id !== generacion, red: true };
+      }
+      if (id !== generacion) return { ok: false, mensaje: "", usuario: null, token: "", obsoleta: true, red: false };
+      return resultado(datos);
+    },
+
+    /**
+     * --------------------
+     * token: Text, password: Text --> restablecerPassword() --> ResultadoAuth
+     * --------------------
+     */
+    async restablecerPassword(token, password) {
+      const id = ++generacion;
+      let datos;
+      try {
+        datos = await pedir("/api/restablecer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, password }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido restablecer la contraseña.", usuario: null, token: "", obsoleta: id !== generacion, red: true };
+      }
+      if (id !== generacion) return { ok: false, mensaje: "", usuario: null, token: "", obsoleta: true, red: false };
+      return resultado(datos);
+    },
+
+    /**
+     * --------------------
      * email: Text, password: Text --> iniciarSesion() --> ResultadoAuth
      * --------------------
      */
@@ -389,6 +449,177 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
       return salida;
     },
 
+    async listarNotificaciones() {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", notificaciones: [], sin_leer: 0 };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/notificaciones", {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return {
+          ok: false,
+          mensaje: "No se han podido cargar los avisos.",
+          notificaciones: [],
+          sin_leer: 0,
+        };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        notificaciones: Array.isArray(datos.notificaciones) ? datos.notificaciones : [],
+        sin_leer: Number(datos.sin_leer) || 0,
+      };
+    },
+
+    async marcarNotificacionLeida(idNotificacion) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      try {
+        const datos = await pedir(`/api/notificaciones/${idNotificacion}/leida`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+        return { ok: Boolean(datos.ok), mensaje: datos.mensaje || "" };
+      } catch {
+        return { ok: false, mensaje: "No se ha podido marcar el aviso." };
+      }
+    },
+
+    async borrarNotificaciones() {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      try {
+        const datos = await pedir("/api/notificaciones", {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+        return { ok: Boolean(datos.ok), mensaje: datos.mensaje || "" };
+      } catch {
+        return { ok: false, mensaje: "No se han podido borrar los avisos." };
+      }
+    },
+
+    async listarHilos() {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", hilos: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/comunicaciones", {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se han podido cargar las comunicaciones.", hilos: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        hilos: Array.isArray(datos.hilos) ? datos.hilos : [],
+      };
+    },
+
+    async obtenerHilo(idHilo) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", hilo: null, mensajes: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/comunicaciones/${idHilo}`, {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido abrir la comunicación.", hilo: null, mensajes: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        hilo: datos.hilo || null,
+        mensajes: Array.isArray(datos.mensajes) ? datos.mensajes : [],
+      };
+    },
+
+    async crearHilo({ asunto, cuerpo, alcance = "usuario", id_usuario = 0 } = {}) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", hilo: null, mensajes: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/comunicaciones", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ asunto, cuerpo, alcance, id_usuario }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido crear la comunicación.", hilo: null, mensajes: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        hilo: datos.hilo || null,
+        mensajes: Array.isArray(datos.mensajes) ? datos.mensajes : [],
+      };
+    },
+
+    async responderHilo(idHilo, cuerpo) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", hilo: null, mensajes: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/comunicaciones/${idHilo}/mensajes`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ cuerpo }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido enviar el mensaje.", hilo: null, mensajes: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        hilo: datos.hilo || null,
+        mensajes: Array.isArray(datos.mensajes) ? datos.mensajes : [],
+      };
+    },
+
+    async borrarHilo(idHilo) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/comunicaciones/${idHilo}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido borrar la comunicación." };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+      };
+    },
+
     /**
      * --------------------
      * obtenerPuntosMapa() --> { ok, mensaje, puntos }
@@ -522,13 +753,28 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
   };
 }
 
-function baseDelApi() {
-  const origen = globalThis.location?.origin;
-  return origen && /^https?:\/\//i.test(origen) ? origen : "http://localhost";
+function apiBasePorDefecto() {
+  // En hosting (Plesk UPV, etc.) la API va en el mismo origen (/api/...).
+  try {
+    const host = globalThis.location?.hostname ?? "";
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return globalThis.location.origin;
+    }
+    // Servida por un servidor local (XAMPP): se usa la API de ese mismo
+    // servidor, para que la web y la app compartan la misma BD en desarrollo.
+    // Abierta como fichero (file://) no hay servidor: se usa Plesk.
+    const protocolo = globalThis.location?.protocol ?? "";
+    if (host && (protocolo === "http:" || protocolo === "https:")) {
+      return globalThis.location.origin;
+    }
+  } catch (_) {
+    /* Node / tests sin location */
+  }
+  return "https://rsanrod1.upv.edu.es";
 }
 
 export const logicaProxy = crearLogicaProxy({
   fetchImpl: (...args) => globalThis.fetch(...args),
   almacenamiento: globalThis.sessionStorage,
-  apiBase: baseDelApi(),
+  apiBase: apiBasePorDefecto(),
 });

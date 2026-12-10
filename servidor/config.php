@@ -17,4 +17,15 @@ return [
         ? 'queaire-dev-solo-local'
         : $secreto,
     'token_ttl' => 600,
+    'confirmacion_ttl' => 86400,
+    'url_base' => getenv('QUEAIRE_URL_BASE') ?: 'http://localhost',
+    // Sin smtp.host → los correos se guardan en servidor/tmp/correos/
+    'smtp' => [
+        'host' => getenv('QUEAIRE_SMTP_HOST') ?: '',
+        'puerto' => getenv('QUEAIRE_SMTP_PORT') ?: '587',
+        'usuario' => getenv('QUEAIRE_SMTP_USER') ?: '',
+        'password' => getenv('QUEAIRE_SMTP_PASSWORD') ?: '',
+        'from' => getenv('QUEAIRE_SMTP_FROM') ?: '',
+        'from_nombre' => 'QuéAire',
+    ],
 ];

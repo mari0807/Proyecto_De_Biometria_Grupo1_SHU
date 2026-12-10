@@ -1,27 +1,25 @@
 package com.grupo1.biometria.ui;
 
-import android.Manifest;
-import android.annotation.SuppressLint;
-import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.location.Criteria;
-import android.location.Location;
-import android.location.LocationListener;
-import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
 
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.grupo1.biometria.R;
 import com.grupo1.biometria.data.AuthRepository;
@@ -33,8 +31,9 @@ import com.grupo1.biometria.mapa.ClienteMapa;
 import com.grupo1.biometria.mapa.DetalleZonaBottomSheet;
 import com.grupo1.biometria.mapa.Formato;
 import com.grupo1.biometria.mapa.LeyendaView;
+import com.grupo1.biometria.mapa.PosicionOverlay;
 import com.grupo1.biometria.mapa.PuntosOverlay;
-import com.grupo1.biometria.mapa.UbicacionOverlay;
+import com.grupo1.biometria.mapa.UbicacionUsuario;
 import com.grupo1.biometria.mapa.model.PuntoMapa;
 import com.grupo1.biometria.mapa.model.ZonaDetalle;
 import com.grupo1.biometria.util.Rol;
@@ -55,31 +54,31 @@ import java.util.List;
  * el detalle de zona (`GET /api/mapa/zona/{id}`) en un panel inferior. Si el
  * token ya no es válido (401) se limpia la sesión local y se vuelve al login.
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements DetalleZonaBottomSheet.Acciones {
     private static final double CENTRO_LATITUD = 38.9748;
     private static final double CENTRO_LONGITUD = -0.1745;
     private static final int ZOOM_INICIAL = 13;
-    private static final double ZOOM_UBICACION = 16d;
-    private static final double DISTANCIA_RECENTRAR_M = 50d;
-    private static final int CODIGO_UBICACION = 31;
 
     private MapView mapa;
     private CalorOverlay capaCalor;
     private PuntosOverlay capaPuntos;
-    private UbicacionOverlay capaUbicacion;
     private LeyendaView leyenda;
     private TextView estado;
     private TextView actualizacion;
     private ProgressBar cargando;
     private Button reintentar;
-    private MaterialButton botonUbicacion;
 
     private AuthRepository repositorio;
     private ClienteMapa cliente;
-    private LocationManager gestorUbicacion;
-    private LocationListener oyenteUbicacion;
-    private boolean siguiendoUbicacion;
-    private boolean centrarSolicitado;
+
+    // H26-T1: ubicación del usuario
+    private PosicionOverlay capaPosicion;
+    private UbicacionUsuario ubicacion;
+    private ActivityResultLauncher<String[]> permisosUbicacion;
+    private final Handler manejador = new Handler(Looper.getMainLooper());
+    private Runnable avisoSinUbicacion;
+    private boolean escuchandoUbicacion;
+    private boolean centradoInicial;
 
     /**
      * --------------------
@@ -115,19 +114,9 @@ public class MainActivity extends AppCompatActivity {
         reintentar = findViewById(R.id.mapa_reintentar);
 
         // La cabecera queda DEBAJO de la barra de estado (iconos de
-        // notificaciones y cámara del móvil): se aplica como padding el alto
-        // real que informe el sistema en cada dispositivo.
+        // notificaciones y cámara del móvil).
         View cabecera = findViewById(R.id.mapa_cabecera);
-        ViewCompat.setOnApplyWindowInsetsListener(cabecera, (vista, insets) -> {
-            int barra = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
-            vista.setPadding(
-                    vista.getPaddingLeft(),
-                    barra + dp(8),
-                    vista.getPaddingRight(),
-                    vista.getPaddingBottom());
-            return WindowInsetsCompat.CONSUMED;
-        });
-        ViewCompat.requestApplyInsets(cabecera);
+        Navegacion.aplicarInsetSuperior(cabecera, Navegacion.dp(cabecera, 8));
 
         mapa.setTileSource(TileSourceFactory.DEFAULT_TILE_SOURCE);
         mapa.setMultiTouchControls(true);
@@ -138,10 +127,29 @@ public class MainActivity extends AppCompatActivity {
 
         capaCalor = new CalorOverlay(this);
         capaPuntos = new PuntosOverlay(this, punto -> abrirDetalle(punto.getIdNodo()));
-        capaUbicacion = new UbicacionOverlay(this);
+        capaPosicion = new PosicionOverlay(this);
         mapa.getOverlays().add(capaCalor);
         mapa.getOverlays().add(capaPuntos);
-        mapa.getOverlays().add(capaUbicacion);
+        mapa.getOverlays().add(capaPosicion);
+
+        // H26-T1: permiso de ubicación y botón «centrar en mí».
+        ubicacion = new UbicacionUsuario(this);
+        permisosUbicacion = registerForActivityResult(
+                new ActivityResultContracts.RequestMultiplePermissions(),
+                resultado -> {
+                    boolean concedido = false;
+                    for (Boolean valor : resultado.values()) {
+                        if (Boolean.TRUE.equals(valor)) {
+                            concedido = true;
+                        }
+                    }
+                    if (concedido) {
+                        iniciarUbicacion(true);
+                    } else {
+                        mostrarAvisoSinPermiso();
+                    }
+                });
+        findViewById(R.id.mapa_ubicacion).setOnClickListener(v -> centrarEnMi());
 
         // La URL base es la misma que usa el login (campo «Servidor»).
         cliente = new ClienteMapa(UrlServidor.url(this), () -> {
@@ -150,27 +158,14 @@ public class MainActivity extends AppCompatActivity {
         });
 
         reintentar.setOnClickListener(v -> cargarPuntos());
-        botonUbicacion = findViewById(R.id.btn_ubicacion);
-        botonUbicacion.setOnClickListener(v -> situarme());
-        gestorUbicacion = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-        oyenteUbicacion = new LocationListener() {
-            @Override
-            public void onLocationChanged(Location location) {
-                actualizarUbicacion(location);
-            }
 
-            @Override
-            public void onProviderEnabled(String proveedor) {
-            }
-
-            @Override
-            public void onProviderDisabled(String proveedor) {
-            }
-
-            @Override
-            public void onStatusChanged(String proveedor, int estado, Bundle extras) {
-            }
-        };
+        // Navegación inferior y acceso rápido al perfil desde la cabecera.
+        BottomNavigationView barra = findViewById(R.id.nav_barra);
+        Navegacion.configurar(this, barra, R.id.nav_mapa);
+        findViewById(R.id.btn_perfil).setOnClickListener(v -> {
+            startActivity(new Intent(this, PerfilActivity.class));
+            finish();
+        });
 
         MaterialButton botonSensor = findViewById(R.id.btn_mi_sensor);
         botonSensor.setOnClickListener(v -> startActivity(new Intent(this, MiSensorActivity.class)));
@@ -178,117 +173,120 @@ public class MainActivity extends AppCompatActivity {
         MaterialButton botonRecorridos = findViewById(R.id.btn_recorridos);
         botonRecorridos.setOnClickListener(v -> startActivity(new Intent(this, RecorridosActivity.class)));
 
-        MaterialButton botonLogout = findViewById(R.id.btn_logout);
-        botonLogout.setOnClickListener(v -> {
-            botonLogout.setEnabled(false);
-            // La sesión local ya se borra en el repositorio; el callback solo
-            // sirve para volver cuando termine la petición (o falle la red).
-            repositorio.cerrarSesion(respuesta -> volverALogin());
-        });
-
         cargarPuntos();
-        situarme();
+
+        // Si ya hay permiso, se empieza a escuchar sin pedir nada al usuario.
+        if (UbicacionUsuario.tienePermiso(this)) {
+            iniciarUbicacion(false);
+        }
     }
 
-    /** -------------------- () --> () -------------------- */
-    private void situarme() {
-        if (!tienePermisoUbicacion()) {
-            ActivityCompat.requestPermissions(
-                    this,
-                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
-                    CODIGO_UBICACION);
+    /**
+     * --------------------
+     * centrar --> iniciar_ubicacion() -->
+     * --------------------
+     */
+    private void iniciarUbicacion(boolean centrar) {
+        if (ubicacion == null || !UbicacionUsuario.tienePermiso(this)) {
             return;
         }
-        siguiendoUbicacion = true;
-        centrarSolicitado = true;
-        GeoPoint conocido = ultimaUbicacionConocida();
-        if (conocido != null) {
-            actualizarUbicacion(conocido);
+        if (!UbicacionUsuario.ubicacionActivada(this)) {
+            Toast.makeText(this, R.string.ubicacion_desactivada_texto, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (centrar) {
+            Toast.makeText(this, R.string.ubicacion_buscando, Toast.LENGTH_SHORT).show();
+            programarAvisoSinUbicacion();
+        }
+        if (escuchandoUbicacion) {
+            centrarEnPosicion();
+            return;
+        }
+
+        escuchandoUbicacion = true;
+        ubicacion.iniciar(new UbicacionUsuario.Escucha() {
+            /** -------------------- lat, lon, precision --> () -------------------- */
+            @Override
+            public void onUbicacion(double latitud, double longitud, float precisionMetros) {
+                capaPosicion.setUbicacion(latitud, longitud, precisionMetros);
+                mapa.invalidate();
+                cancelarAvisoSinUbicacion();
+                if (!centradoInicial && centrar) {
+                    centrarEnPosicion();
+                    centradoInicial = true;
+                }
+            }
+
+            /** -------------------- mensaje: Text --> () -------------------- */
+            @Override
+            public void onError(String mensaje) {
+                cancelarAvisoSinUbicacion();
+                Toast.makeText(MainActivity.this, mensaje, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /**
+     * --------------------
+     * () --> centrar_en_mi() -->
+     * --------------------
+     */
+    private void centrarEnMi() {
+        if (!UbicacionUsuario.tienePermiso(this)) {
+            permisosUbicacion.launch(new String[]{
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION});
+            return;
+        }
+        if (!escuchandoUbicacion) {
+            iniciarUbicacion(true);
         } else {
-            Toast.makeText(this, R.string.ubicacion_obteniendo, Toast.LENGTH_SHORT).show();
-        }
-        comenzarUbicacion();
-    }
-
-    /** -------------------- () --> tienePermiso:B -------------------- */
-    private boolean tienePermisoUbicacion() {
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-    }
-
-    /** -------------------- () --> () -------------------- */
-    private void comenzarUbicacion() {
-        if (!tienePermisoUbicacion() || gestorUbicacion == null) {
-            return;
-        }
-        String proveedor = gestorUbicacion.getBestProvider(new Criteria(), true);
-        if (proveedor == null) {
-            Toast.makeText(this, R.string.ubicacion_sin_servicio, Toast.LENGTH_LONG).show();
-            return;
-        }
-        try {
-            gestorUbicacion.requestLocationUpdates(proveedor, 5000L, 10f, oyenteUbicacion, getMainLooper());
-        } catch (SecurityException e) {
-            Toast.makeText(this, R.string.ubicacion_permiso_denegado, Toast.LENGTH_LONG).show();
-        } catch (IllegalArgumentException e) {
-            Toast.makeText(this, R.string.ubicacion_no_disponible, Toast.LENGTH_LONG).show();
-        }
-    }
-
-    /** -------------------- () --> punto:GeoPoint? -------------------- */
-    @SuppressLint("MissingPermission")
-    private GeoPoint ultimaUbicacionConocida() {
-        if (gestorUbicacion == null || !tienePermisoUbicacion()) {
-            return null;
-        }
-        Location mejor = null;
-        for (String proveedor : gestorUbicacion.getProviders(true)) {
-            Location candidata = gestorUbicacion.getLastKnownLocation(proveedor);
-            if (candidata != null && (mejor == null || candidata.getTime() > mejor.getTime())) {
-                mejor = candidata;
+            centrarEnPosicion();
+            if (capaPosicion.getUbicacion() == null) {
+                Toast.makeText(this, R.string.ubicacion_buscando, Toast.LENGTH_SHORT).show();
+                programarAvisoSinUbicacion();
             }
         }
-        return mejor == null ? null : new GeoPoint(mejor.getLatitude(), mejor.getLongitude());
     }
 
-    /** -------------------- location: Location --> () -------------------- */
-    private void actualizarUbicacion(Location location) {
-        actualizarUbicacion(new GeoPoint(location.getLatitude(), location.getLongitude()));
-    }
-
-    /** -------------------- punto: GeoPoint --> () -------------------- */
-    private void actualizarUbicacion(GeoPoint punto) {
-        if (mapa == null || capaUbicacion == null) {
+    /** -------------------- () --> () -------------------- */
+    private void centrarEnPosicion() {
+        if (capaPosicion == null || capaPosicion.getUbicacion() == null || mapa == null) {
             return;
         }
-        capaUbicacion.setPunto(punto);
-        mapa.invalidate();
-        GeoPoint centro = (GeoPoint) mapa.getMapCenter();
-        double distancia = centro.distanceToAsDouble(punto);
-        if (centrarSolicitado || !siguiendoUbicacion || distancia > DISTANCIA_RECENTRAR_M) {
-            centrarSolicitado = false;
-            siguiendoUbicacion = true;
-            mapa.getController().animateTo(punto);
-            mapa.getController().setZoom(ZOOM_UBICACION);
+        if (mapa.getZoomLevelDouble() < 15) {
+            mapa.getController().setZoom(16.0);
+        }
+        mapa.getController().animateTo(capaPosicion.getUbicacion());
+    }
+
+    /** -------------------- () --> () -------------------- */
+    private void programarAvisoSinUbicacion() {
+        cancelarAvisoSinUbicacion();
+        avisoSinUbicacion = () -> Toast.makeText(this, R.string.ubicacion_error, Toast.LENGTH_LONG).show();
+        manejador.postDelayed(avisoSinUbicacion, 25000L);
+    }
+
+    /** -------------------- () --> () -------------------- */
+    private void cancelarAvisoSinUbicacion() {
+        if (avisoSinUbicacion != null) {
+            manejador.removeCallbacks(avisoSinUbicacion);
+            avisoSinUbicacion = null;
         }
     }
 
-    /** -------------------- codigo:N, permisos:[Text], resultados:[N] --> () -------------------- */
-    @Override
-    public void onRequestPermissionsResult(int codigo, String[] permisos, int[] resultados) {
-        super.onRequestPermissionsResult(codigo, permisos, resultados);
-        if (codigo != CODIGO_UBICACION) {
-            return;
-        }
-        boolean concedido = false;
-        for (int resultado : resultados) {
-            concedido = concedido || resultado == PackageManager.PERMISSION_GRANTED;
-        }
-        if (concedido) {
-            situarme();
-        } else {
-            Toast.makeText(this, R.string.ubicacion_permiso_denegado, Toast.LENGTH_LONG).show();
-        }
+    /** -------------------- () --> aviso_sin_permiso() --> () -------------------- */
+    private void mostrarAvisoSinPermiso() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ubicacion_sin_permiso_titulo)
+                .setMessage(R.string.ubicacion_sin_permiso_texto)
+                .setPositiveButton(R.string.ubicacion_abrir_ajustes, (dialogo, cual) -> {
+                    Intent ajustes = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName()));
+                    startActivity(ajustes);
+                })
+                .setNegativeButton(R.string.dialog_cancelar, null)
+                .show();
     }
 
     /**
@@ -301,6 +299,10 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (mapa != null) {
             mapa.onResume();
+        }
+        // Al volver a la pantalla se reanuda la escucha si ya hay permiso.
+        if (ubicacion != null && UbicacionUsuario.tienePermiso(this) && !escuchandoUbicacion) {
+            iniciarUbicacion(false);
         }
     }
 
@@ -315,6 +317,12 @@ public class MainActivity extends AppCompatActivity {
         if (mapa != null) {
             mapa.onPause();
         }
+        // Se deja de escuchar la ubicación al salir de la pantalla (batería).
+        if (ubicacion != null) {
+            ubicacion.detener();
+        }
+        escuchandoUbicacion = false;
+        cancelarAvisoSinUbicacion();
     }
 
     /**
@@ -324,12 +332,13 @@ public class MainActivity extends AppCompatActivity {
      */
     @Override
     protected void onDestroy() {
-        if (gestorUbicacion != null && oyenteUbicacion != null) {
-            gestorUbicacion.removeUpdates(oyenteUbicacion);
-        }
         if (cliente != null) {
             cliente.cerrar();
         }
+        if (ubicacion != null) {
+            ubicacion.detener();
+        }
+        cancelarAvisoSinUbicacion();
         super.onDestroy();
     }
 
@@ -400,9 +409,24 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * --------------------
+     * idNodo: N --> refrescar_zona() -->
+     * --------------------
+     *
+     * Botón «Actualizar» del panel: cierra el detalle y vuelve a pedir la zona.
+     */
+    @Override
+    public void refrescarZona(int idNodo) {
+        Fragment actual = getSupportFragmentManager().findFragmentByTag("detalle_zona");
+        if (actual instanceof DialogFragment) {
+            ((DialogFragment) actual).dismiss();
+        }
+        abrirDetalle(idNodo);
+    }
+
     /** -------------------- mensaje:Text --> () -------------------- */
-    private void mostrarEstado(String mensaje) {
-        estado.setText(mensaje);
+    private void mostrarEstado(String mensaje) {        estado.setText(mensaje);
         estado.setVisibility(View.VISIBLE);
         reintentar.setVisibility(View.VISIBLE);
     }
@@ -445,10 +469,5 @@ public class MainActivity extends AppCompatActivity {
         Configuration.getInstance().setOsmdroidBasePath(base);
         Configuration.getInstance().setOsmdroidTileCache(teselas);
         Configuration.getInstance().setUserAgentValue("QueAireMapa/1.0 (Android)");
-    }
-
-    /** -------------------- dp: N --> pixeles: N -------------------- */
-    private int dp(int valor) {
-        return Math.round(valor * getResources().getDisplayMetrics().density);
     }
 }

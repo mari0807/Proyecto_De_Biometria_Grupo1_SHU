@@ -9,20 +9,20 @@ use PDOException;
 
 final class UsuarioRepositorio implements RepositorioUsuarios
 {
+    private const SELECT_BASE = 'SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.password_hash,
+                    u.foto_perfil, u.activo, u.email_confirmado, u.token_confirmacion,
+                    u.token_confirmacion_expira, u.token_recuperacion, u.token_recuperacion_expira,
+                    r.nombre AS rol
+             FROM USUARIO u
+             JOIN ROLES r ON r.id_rol = u.id_rol';
+
     public function __construct(private PDO $pdo)
     {
     }
 
     public function buscarPorEmail(string $email): ?array
     {
-        $stmt = $this->pdo->prepare(
-            'SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.password_hash,
-                    u.foto_perfil, u.activo, r.nombre AS rol
-             FROM USUARIO u
-             JOIN ROLES r ON r.id_rol = u.id_rol
-             WHERE u.email = ?
-             LIMIT 1'
-        );
+        $stmt = $this->pdo->prepare(self::SELECT_BASE . ' WHERE u.email = ? LIMIT 1');
         $stmt->execute([$email]);
         $fila = $stmt->fetch();
 
@@ -31,15 +31,32 @@ final class UsuarioRepositorio implements RepositorioUsuarios
 
     public function buscarPorId(int $idUsuario): ?array
     {
-        $stmt = $this->pdo->prepare(
-            'SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.password_hash,
-                    u.foto_perfil, u.activo, r.nombre AS rol
-             FROM USUARIO u
-             JOIN ROLES r ON r.id_rol = u.id_rol
-             WHERE u.id_usuario = ?
-             LIMIT 1'
-        );
+        $stmt = $this->pdo->prepare(self::SELECT_BASE . ' WHERE u.id_usuario = ? LIMIT 1');
         $stmt->execute([$idUsuario]);
+        $fila = $stmt->fetch();
+
+        return $fila === false ? null : $this->normalizar($fila);
+    }
+
+    public function buscarPorTokenConfirmacion(string $token): ?array
+    {
+        if ($token === '') {
+            return null;
+        }
+        $stmt = $this->pdo->prepare(self::SELECT_BASE . ' WHERE u.token_confirmacion = ? LIMIT 1');
+        $stmt->execute([$token]);
+        $fila = $stmt->fetch();
+
+        return $fila === false ? null : $this->normalizar($fila);
+    }
+
+    public function buscarPorTokenRecuperacion(string $token): ?array
+    {
+        if ($token === '') {
+            return null;
+        }
+        $stmt = $this->pdo->prepare(self::SELECT_BASE . ' WHERE u.token_recuperacion = ? LIMIT 1');
+        $stmt->execute([$token]);
         $fila = $stmt->fetch();
 
         return $fila === false ? null : $this->normalizar($fila);
@@ -59,15 +76,29 @@ final class UsuarioRepositorio implements RepositorioUsuarios
         string $apellidos,
         string $email,
         string $passwordHash,
-        int $idRol
+        int $idRol,
+        bool $emailConfirmado = false,
+        ?string $tokenConfirmacion = null,
+        ?string $tokenExpiraUtc = null
     ): int {
         $this->pdo->beginTransaction();
         try {
             $stmt = $this->pdo->prepare(
-                'INSERT INTO USUARIO (nombre, apellidos, email, password_hash, id_rol, activo)
-                 VALUES (?, ?, ?, ?, ?, TRUE)'
+                'INSERT INTO USUARIO (
+                    nombre, apellidos, email, password_hash, id_rol, activo,
+                    email_confirmado, token_confirmacion, token_confirmacion_expira
+                 ) VALUES (?, ?, ?, ?, ?, TRUE, ?, ?, ?)'
             );
-            $stmt->execute([$nombre, $apellidos, $email, $passwordHash, $idRol]);
+            $stmt->execute([
+                $nombre,
+                $apellidos,
+                $email,
+                $passwordHash,
+                $idRol,
+                $emailConfirmado ? 1 : 0,
+                $tokenConfirmacion,
+                $tokenExpiraUtc,
+            ]);
             $id = (int) $this->pdo->lastInsertId();
             $this->pdo->commit();
 
@@ -129,7 +160,11 @@ final class UsuarioRepositorio implements RepositorioUsuarios
 
     public function desactivar(int $idUsuario): void
     {
-        $stmt = $this->pdo->prepare('UPDATE USUARIO SET activo = FALSE WHERE id_usuario = ?');
+        $stmt = $this->pdo->prepare(
+            'UPDATE USUARIO
+             SET activo = FALSE, token_confirmacion = NULL, token_confirmacion_expira = NULL
+             WHERE id_usuario = ?'
+        );
         $stmt->execute([$idUsuario]);
     }
 
@@ -154,7 +189,9 @@ final class UsuarioRepositorio implements RepositorioUsuarios
     {
         $stmt = $this->pdo->query(
             'SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.password_hash,
-                    u.foto_perfil, u.activo, r.nombre AS rol
+                    u.foto_perfil, u.activo, u.email_confirmado, u.token_confirmacion,
+                    u.token_confirmacion_expira, u.token_recuperacion, u.token_recuperacion_expira,
+                    r.nombre AS rol
              FROM USUARIO u
              JOIN ROLES r ON r.id_rol = u.id_rol
              ORDER BY u.id_usuario ASC'
@@ -163,7 +200,14 @@ final class UsuarioRepositorio implements RepositorioUsuarios
         $salida = [];
         foreach ($filas as $fila) {
             $n = $this->normalizar($fila);
-            unset($n['password_hash']);
+            unset(
+                $n['password_hash'],
+                $n['token_confirmacion'],
+                $n['token_confirmacion_expira'],
+                $n['token_recuperacion'],
+                $n['token_recuperacion_expira'],
+                $n['email_confirmado']
+            );
             $salida[] = $n;
         }
 
@@ -204,6 +248,63 @@ final class UsuarioRepositorio implements RepositorioUsuarios
         $stmt->execute([$passwordHash, $idUsuario]);
     }
 
+    public function reiniciarRegistroPendiente(
+        int $idUsuario,
+        string $nombre,
+        string $apellidos,
+        string $passwordHash,
+        string $tokenConfirmacion,
+        string $tokenExpiraUtc
+    ): void {
+        $stmt = $this->pdo->prepare(
+            'UPDATE USUARIO
+             SET nombre = ?, apellidos = ?, password_hash = ?, activo = TRUE,
+                 email_confirmado = FALSE, token_confirmacion = ?, token_confirmacion_expira = ?
+             WHERE id_usuario = ?'
+        );
+        $stmt->execute([
+            $nombre,
+            $apellidos,
+            $passwordHash,
+            $tokenConfirmacion,
+            $tokenExpiraUtc,
+            $idUsuario,
+        ]);
+    }
+
+    public function marcarEmailConfirmado(int $idUsuario): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE USUARIO
+             SET email_confirmado = TRUE, token_confirmacion = NULL, token_confirmacion_expira = NULL
+             WHERE id_usuario = ?'
+        );
+        $stmt->execute([$idUsuario]);
+    }
+
+    public function guardarTokenRecuperacion(
+        int $idUsuario,
+        string $tokenRecuperacion,
+        string $tokenExpiraUtc
+    ): void {
+        $stmt = $this->pdo->prepare(
+            'UPDATE USUARIO
+             SET token_recuperacion = ?, token_recuperacion_expira = ?
+             WHERE id_usuario = ?'
+        );
+        $stmt->execute([$tokenRecuperacion, $tokenExpiraUtc, $idUsuario]);
+    }
+
+    public function restablecerPasswordConToken(int $idUsuario, string $passwordHash): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE USUARIO
+             SET password_hash = ?, token_recuperacion = NULL, token_recuperacion_expira = NULL
+             WHERE id_usuario = ?'
+        );
+        $stmt->execute([$passwordHash, $idUsuario]);
+    }
+
     /**
      * @param array<string, mixed> $fila
      * @return array{
@@ -214,6 +315,11 @@ final class UsuarioRepositorio implements RepositorioUsuarios
      *   password_hash: string,
      *   foto_perfil: string,
      *   activo: bool,
+     *   email_confirmado: bool,
+     *   token_confirmacion: string,
+     *   token_confirmacion_expira: string,
+     *   token_recuperacion: string,
+     *   token_recuperacion_expira: string,
      *   rol: string
      * }
      */
@@ -227,6 +333,11 @@ final class UsuarioRepositorio implements RepositorioUsuarios
             'password_hash' => (string) $fila['password_hash'],
             'foto_perfil' => (string) ($fila['foto_perfil'] ?? ''),
             'activo' => (bool) $fila['activo'],
+            'email_confirmado' => (bool) ($fila['email_confirmado'] ?? false),
+            'token_confirmacion' => (string) ($fila['token_confirmacion'] ?? ''),
+            'token_confirmacion_expira' => (string) ($fila['token_confirmacion_expira'] ?? ''),
+            'token_recuperacion' => (string) ($fila['token_recuperacion'] ?? ''),
+            'token_recuperacion_expira' => (string) ($fila['token_recuperacion_expira'] ?? ''),
             'rol' => (string) $fila['rol'],
         ];
     }

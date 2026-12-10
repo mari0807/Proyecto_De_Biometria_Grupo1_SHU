@@ -1,6 +1,7 @@
 import { logicaProxy } from "./logicaProxy.js";
 import { montarMenuPerfil, actualizarLogoInicio } from "./perfilUi.js";
 import { montarGestionUsuarios } from "./adminUsuarios.js";
+import "./adminComunicaciones.js";
 import { montarPanelAdmin } from "./adminPanel.js";
 
 const menuPerfil = montarMenuPerfil({

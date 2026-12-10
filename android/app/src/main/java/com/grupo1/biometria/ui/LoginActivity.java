@@ -91,25 +91,14 @@ public class LoginActivity extends AppCompatActivity {
 
     /**
      * --------------------
-     * olvido_contraseña() --> mostrar_diálogo() --> escribir_soporte() -->
+     * olvido_contrasena() --> RecuperarActivity -->
      * --------------------
      *
-     * Igual que la sección `#recuperar` de `user.html`: la web no llama a la
-     * API, muestra el correo de soporte y abre el cliente de correo con el
-     * asunto ya preparado.
+     * Igual que la web: `POST /api/recuperar` y el servidor envía el correo
+     * con el enlace para elegir la contraseña nueva.
      */
     private void mostrarRecuperacion() {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.titulo_recuperar)
-                .setMessage(getString(R.string.recuperar_subtitulo)
-                        + "\n\n" + getString(R.string.msg_recuperar))
-                .setPositiveButton(R.string.btn_soporte, (dialog, which) -> {
-                    Intent correo = new Intent(Intent.ACTION_SENDTO,
-                            Uri.parse("mailto:shu@gmail.com?subject=Recuperar%20contrase%C3%B1a%20Qu%C3%A9Aire"));
-                    startActivity(Intent.createChooser(correo, getString(R.string.btn_soporte)));
-                })
-                .setNegativeButton(R.string.link_volver_login, null)
-                .show();
+        startActivity(new Intent(this, RecuperarActivity.class));
     }
 
     private void vincularVistas() {

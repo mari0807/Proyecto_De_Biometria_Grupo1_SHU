@@ -1,7 +1,7 @@
 -- ============================================================================
 -- QueAire_Biometria - Esquema completo de la base de datos
 -- ----------------------------------------------------------------------------
--- Motor:   MariaDB 10.4+ (XAMPP) / InnoDB
+-- Motor:   MariaDB / MySQL (Plesk UPV u otro) / InnoDB
 -- Charset: utf8mb4 / utf8mb4_unicode_ci
 -- Fechas:  UTC (tipo DATETIME)
 -- Orden de ejecucion: 1) bd/schema.sql  2) bd/seed.sql
@@ -33,18 +33,25 @@ CREATE TABLE IF NOT EXISTS ROLES (
 --   - activo: borrado logico (soft delete)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS USUARIO (
-  id_usuario     INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  nombre         VARCHAR(100) NOT NULL,
-  apellidos      VARCHAR(150) NOT NULL,
-  email          VARCHAR(254) NOT NULL,
-  password_hash  VARCHAR(255) NOT NULL,
-  id_rol         INT UNSIGNED NOT NULL,
-  foto_perfil    VARCHAR(255) NULL,
-  activo         BOOLEAN      NOT NULL DEFAULT TRUE,
-  fecha_registro DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  ultimo_acceso  DATETIME     NULL,
+  id_usuario                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre                     VARCHAR(100) NOT NULL,
+  apellidos                  VARCHAR(150) NOT NULL,
+  email                      VARCHAR(254) NOT NULL,
+  password_hash              VARCHAR(255) NOT NULL,
+  id_rol                     INT UNSIGNED NOT NULL,
+  foto_perfil                VARCHAR(255) NULL,
+  activo                     BOOLEAN      NOT NULL DEFAULT TRUE,
+  email_confirmado           BOOLEAN      NOT NULL DEFAULT FALSE,
+  token_confirmacion         CHAR(64)     NULL,
+  token_confirmacion_expira  DATETIME     NULL,
+  token_recuperacion         CHAR(64)     NULL,
+  token_recuperacion_expira  DATETIME     NULL,
+  fecha_registro             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ultimo_acceso              DATETIME     NULL,
   PRIMARY KEY (id_usuario),
   UNIQUE KEY uq_usuario_email (email),
+  UNIQUE KEY uq_usuario_token_confirmacion (token_confirmacion),
+  UNIQUE KEY uq_usuario_token_recuperacion (token_recuperacion),
   KEY idx_usuario_rol (id_rol),
   CONSTRAINT fk_usuario_rol FOREIGN KEY (id_rol)
     REFERENCES ROLES (id_rol) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -137,6 +144,62 @@ CREATE TABLE IF NOT EXISTS MEDICION (
   CONSTRAINT ck_medicion_valor CHECK (valor >= 0),
   CONSTRAINT ck_medicion_latitud CHECK (latitud BETWEEN -90 AND 90),
   CONSTRAINT ck_medicion_longitud CHECK (longitud BETWEEN -180 AND 180)
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------------
+-- COMUNICACION_HILO / COMUNICACION_MENSAJE: mensajería usuario↔admin
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS COMUNICACION_HILO (
+  id_hilo        INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  asunto         VARCHAR(200)  NOT NULL,
+  alcance        VARCHAR(20)   NOT NULL DEFAULT 'usuario',
+  id_usuario     INT UNSIGNED  NULL,
+  id_creador     INT UNSIGNED  NOT NULL,
+  estado         VARCHAR(20)   NOT NULL DEFAULT 'abierto',
+  creado_en      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_hilo),
+  KEY idx_hilo_usuario_fecha (id_usuario, actualizado_en),
+  KEY idx_hilo_alcance_fecha (alcance, actualizado_en),
+  CONSTRAINT fk_hilo_usuario FOREIGN KEY (id_usuario)
+    REFERENCES USUARIO (id_usuario) ON DELETE SET NULL ON UPDATE RESTRICT,
+  CONSTRAINT fk_hilo_creador FOREIGN KEY (id_creador)
+    REFERENCES USUARIO (id_usuario) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT ck_hilo_alcance CHECK (alcance IN ('usuario', 'todos')),
+  CONSTRAINT ck_hilo_estado CHECK (estado IN ('abierto', 'cerrado'))
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS COMUNICACION_MENSAJE (
+  id_mensaje INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_hilo    INT UNSIGNED NOT NULL,
+  id_autor   INT UNSIGNED NOT NULL,
+  cuerpo     TEXT         NOT NULL,
+  creado_en  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_mensaje),
+  KEY idx_mensaje_hilo_fecha (id_hilo, creado_en),
+  CONSTRAINT fk_mensaje_hilo FOREIGN KEY (id_hilo)
+    REFERENCES COMUNICACION_HILO (id_hilo) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT fk_mensaje_autor FOREIGN KEY (id_autor)
+    REFERENCES USUARIO (id_usuario) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB;
+
+-- ----------------------------------------------------------------------------
+-- NOTIFICACION (H30): avisos por usuario. Borrado lógico con `activa`.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS NOTIFICACION (
+  id_notificacion  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_usuario       INT UNSIGNED NOT NULL,
+  tipo             ENUM('sistema','sensor','suscripcion','mensaje','incidencia')
+                   NOT NULL DEFAULT 'sistema',
+  titulo           VARCHAR(120) NOT NULL,
+  mensaje          VARCHAR(500) NOT NULL,
+  leida            BOOLEAN      NOT NULL DEFAULT FALSE,
+  activa           BOOLEAN      NOT NULL DEFAULT TRUE,
+  fecha_creacion   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_notificacion),
+  KEY idx_notificacion_usuario (id_usuario, activa, leida),
+  CONSTRAINT fk_notificacion_usuario FOREIGN KEY (id_usuario)
+    REFERENCES USUARIO (id_usuario) ON DELETE CASCADE ON UPDATE RESTRICT
 ) ENGINE=InnoDB;
 
 -- ----------------------------------------------------------------------------

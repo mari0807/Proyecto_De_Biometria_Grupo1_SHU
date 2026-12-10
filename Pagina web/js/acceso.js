@@ -10,15 +10,30 @@ import {
 
 const formLogin = document.querySelector("#form-login");
 const formRegistro = document.querySelector("#form-registro");
+const formRecuperar = document.querySelector("#form-recuperar");
 const infoRegistro = document.querySelector("#register-password-info");
 const listaReqs = document.querySelector("#register-password-reqs");
 const inputRegistroPassword = document.querySelector("#register-password");
 const errorPasswordRegistro = document.querySelector("#register-password-error");
+const errorPassword2Registro = document.querySelector("#register-password2-error");
+const inputRegistroPassword2 = document.querySelector("#register-password2");
+const checkTerminos = document.querySelector("#register-terminos");
+const errorTerminos = document.querySelector("#register-terminos-error");
+const modalTerminos = document.querySelector("#modal-terminos");
 const mensajeLogin = document.querySelector("#login-message");
 const mensajeRegistro = document.querySelector("#register-message");
+const mensajeRecuperar = document.querySelector("#recuperar-message");
 const authGuest = document.querySelector("#auth-guest");
 const volverPanel = document.querySelector("#volver-panel");
 const linkMisRecorridos = document.querySelector("#link-mis-recorridos");
+
+function abrirTerminos() {
+  if (modalTerminos) modalTerminos.hidden = false;
+}
+
+function cerrarTerminos() {
+  if (modalTerminos) modalTerminos.hidden = true;
+}
 
 function mostrar(elemento, texto, ok) {
   if (!elemento) return;
@@ -38,7 +53,7 @@ function destinoTrasLogin(rol) {
   return rol === "admin" ? "admin.html" : "user.html";
 }
 
-function mostrarRegistroExito(destino) {
+function mostrarRegistroPendienteConfirmacion() {
   document.querySelector("#registro-exito")?.remove();
   const capa = document.createElement("div");
   capa.id = "registro-exito";
@@ -47,14 +62,20 @@ function mostrarRegistroExito(destino) {
   capa.setAttribute("aria-live", "polite");
   capa.innerHTML = `
     <div class="registro-exito-card">
-      <div class="registro-exito-check" aria-hidden="true">✓</div>
-      <h2>¡Te has registrado con éxito!</h2>
-      <p>Tu cuenta ya está lista. En un momento entramos…</p>
+      <div class="registro-exito-check" aria-hidden="true">✉</div>
+      <h2>Revisa tu correo</h2>
+      <p>Te hemos enviado un enlace para confirmar tu cuenta. Hasta entonces no podrás iniciar sesión.</p>
+      <button type="button" class="registro-exito-cta" id="registro-exito-login">Ir a iniciar sesión</button>
     </div>
   `;
   document.body.appendChild(capa);
-  location.hash = "";
-  setTimeout(() => location.assign(destino), 2200);
+  if (location.hash) {
+    history.replaceState(null, "", `${location.pathname}${location.search}`);
+  }
+  document.querySelector("#registro-exito-login")?.addEventListener("click", () => {
+    capa.remove();
+    location.assign("user.html#login");
+  });
 }
 
 const menuPerfil = montarMenuPerfil({
@@ -112,7 +133,8 @@ formRegistro?.addEventListener("submit", async (evento) => {
   const apellidos = String(datos.get("apellidos") || "").trim();
   const email = String(datos.get("email") || "").trim();
   const password = String(datos.get("password") || "");
-  if (!nombre || !apellidos || !email || !password) {
+  const password2 = String(datos.get("password2") || "");
+  if (!nombre || !apellidos || !email || !password || !password2) {
     mostrar(mensajeRegistro, "Completa los campos obligatorios.", false);
     return;
   }
@@ -123,11 +145,25 @@ formRegistro?.addEventListener("submit", async (evento) => {
   const errorPassword = validarPassword(password);
   if (errorPassword) {
     mostrar(errorPasswordRegistro, errorPassword, false);
+    ocultar(errorPassword2Registro);
     ocultar(mensajeRegistro);
     inputRegistroPassword?.focus();
     return;
   }
   ocultar(errorPasswordRegistro);
+  if (password !== password2) {
+    mostrar(errorPassword2Registro, "Las contraseñas no coinciden.", false);
+    ocultar(mensajeRegistro);
+    inputRegistroPassword2?.focus();
+    return;
+  }
+  ocultar(errorPassword2Registro);
+  if (!checkTerminos?.checked) {
+    mostrar(errorTerminos, "Debes aceptar los términos de uso para continuar", false);
+    ocultar(mensajeRegistro);
+    return;
+  }
+  ocultar(errorTerminos);
   const boton = formRegistro.querySelector("button[type=submit]");
   boton.disabled = true;
   const resultado = await logicaProxy.registrar(nombre, apellidos, email, password);
@@ -140,17 +176,38 @@ formRegistro?.addEventListener("submit", async (evento) => {
     mostrar(mensajeRegistro, resultado.mensaje, false);
     return;
   }
-  const sesion = await logicaProxy.iniciarSesion(email, password);
-  if (sesion.obsoleta) {
-    boton.disabled = false;
+  boton.disabled = false;
+  formRegistro.reset();
+  mostrarRegistroPendienteConfirmacion();
+});
+
+document.querySelector("#abrir-terminos")?.addEventListener("click", abrirTerminos);
+document.querySelector("#aceptar-terminos")?.addEventListener("click", () => {
+  if (checkTerminos) checkTerminos.checked = true;
+  ocultar(errorTerminos);
+  cerrarTerminos();
+});
+modalTerminos?.querySelectorAll("[data-cerrar-terminos]").forEach((el) => {
+  el.addEventListener("click", cerrarTerminos);
+});
+checkTerminos?.addEventListener("change", () => {
+  if (checkTerminos.checked) ocultar(errorTerminos);
+});
+
+formRecuperar?.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const datos = new FormData(formRecuperar);
+  const email = String(datos.get("email") || "").trim();
+  if (!email) {
+    mostrar(mensajeRecuperar, "Indica el correo de tu cuenta.", false);
     return;
   }
-  if (!sesion.ok) {
-    boton.disabled = false;
-    mostrarRegistroExito("user.html#login");
-    return;
-  }
-  mostrarRegistroExito(destinoTrasLogin(sesion.usuario.rol));
+  const boton = formRecuperar.querySelector("button[type=submit]");
+  boton.disabled = true;
+  const resultado = await logicaProxy.solicitarRecuperacion(email);
+  boton.disabled = false;
+  if (resultado.obsoleta) return;
+  mostrar(mensajeRecuperar, resultado.mensaje, resultado.ok);
 });
 
 pintarSesion(null);

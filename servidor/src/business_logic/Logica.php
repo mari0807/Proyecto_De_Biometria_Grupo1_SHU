@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace QueAire\BusinessLogic;
 
 use QueAire\Database\CorreoYaRegistrado;
+use QueAire\Database\NotificacionRepositorio;
+use QueAire\Database\RepositorioComunicaciones;
 use QueAire\Database\RepositorioMediciones;
 use QueAire\Database\RepositorioUsuarios;
 
@@ -19,9 +21,12 @@ final class Logica
     private const MIN_PASSWORD = 8;
     private const MAX_PASSWORD = 72;
     private const HISTORIAL_MAXIMO = 48;
+    private const CONFIRMACION_TTL_DEFECTO = 86400;
 
     /** @var callable(): int */
     private $reloj;
+
+    private CorreoEnviador $correo;
 
     public function __construct(
         private RepositorioUsuarios $repositorio,
@@ -29,17 +34,22 @@ final class Logica
         private int $ttlSegundos = 600,
         ?callable $reloj = null,
         private ?RepositorioMediciones $mediciones = null,
-        private int $historialMaximo = self::HISTORIAL_MAXIMO
+        private int $historialMaximo = self::HISTORIAL_MAXIMO,
+        ?CorreoEnviador $correo = null,
+        private int $confirmacionTtl = self::CONFIRMACION_TTL_DEFECTO,
+        private string $urlBase = 'http://localhost',
+        private ?RepositorioComunicaciones $comunicaciones = null,
+        private ?NotificacionRepositorio $notificaciones = null
     ) {
         $this->reloj = $reloj ?? static fn (): int => time();
+        $this->correo = $correo ?? new CorreoArchivo(dirname(__DIR__, 2) . '/tmp/correos');
     }
 
     /**
      * --------------------
      * nombre: Text, apellidos: Text, email: Text, password: Text --> registrar() --> ResultadoAuth
      * --------------------
-     * Campos obligatorios completos, email con formato del CHECK de USUARIO,
-     * hash bcrypt y rol usuario. Si el correo ya existe, no crea otra cuenta.
+     * Crea cuenta pendiente de confirmar correo (SMTP). Sin JWT hasta confirmar.
      */
     public function registrar(string $nombre, string $apellidos, string $email, string $password): ResultadoAuth
     {
@@ -74,13 +84,44 @@ final class Logica
             return ResultadoAuth::fallo('datos_invalidos', 'No se ha podido proteger la contraseña.');
         }
 
-        try {
-            $id = $this->repositorio->crear($nombre, $apellidos, $email, $hash, $idRol);
-        } catch (CorreoYaRegistrado) {
-            return ResultadoAuth::fallo('correo_registrado', 'Ese correo ya está registrado.');
+        $ahora = ($this->reloj)();
+        $tokenConfirmacion = bin2hex(random_bytes(32));
+        $expira = gmdate('Y-m-d H:i:s', $ahora + max(60, $this->confirmacionTtl));
+
+        $existente = $this->repositorio->buscarPorEmail($email);
+        if ($existente !== null) {
+            if ($existente['activo'] && $existente['email_confirmado']) {
+                return ResultadoAuth::fallo('correo_registrado', 'Ese correo ya está registrado.');
+            }
+            $this->repositorio->reiniciarRegistroPendiente(
+                $existente['id_usuario'],
+                $nombre,
+                $apellidos,
+                $hash,
+                $tokenConfirmacion,
+                $expira
+            );
+            $id = $existente['id_usuario'];
+        } else {
+            try {
+                $id = $this->repositorio->crear(
+                    $nombre,
+                    $apellidos,
+                    $email,
+                    $hash,
+                    $idRol,
+                    false,
+                    $tokenConfirmacion,
+                    $expira
+                );
+            } catch (CorreoYaRegistrado) {
+                return ResultadoAuth::fallo('correo_registrado', 'Ese correo ya está registrado.');
+            }
         }
 
-        return ResultadoAuth::acierto('Cuenta creada correctamente.', [
+        $this->enviarCorreoConfirmacion($email, $nombre, $tokenConfirmacion);
+
+        return ResultadoAuth::acierto('Te hemos enviado un correo para confirmar tu cuenta.', [
             'id_usuario' => $id,
             'nombre' => $nombre,
             'apellidos' => $apellidos,
@@ -92,9 +133,105 @@ final class Logica
 
     /**
      * --------------------
+     * token_confirmacion: Text --> confirmarCorreo() --> ResultadoAuth
+     * --------------------
+     */
+    public function confirmarCorreo(string $tokenConfirmacion): ResultadoAuth
+    {
+        $tokenConfirmacion = trim($tokenConfirmacion);
+        if ($tokenConfirmacion === '' || strlen($tokenConfirmacion) !== 64) {
+            return ResultadoAuth::fallo('token_confirmacion_invalido', 'El enlace de confirmación no es válido.');
+        }
+
+        $fila = $this->repositorio->buscarPorTokenConfirmacion($tokenConfirmacion);
+        if ($fila === null) {
+            return ResultadoAuth::fallo('token_confirmacion_invalido', 'El enlace de confirmación no es válido o ya se usó.');
+        }
+
+        $expira = $fila['token_confirmacion_expira'];
+        $expiraTs = $expira === '' ? false : strtotime($expira . ' UTC');
+        if ($expiraTs === false || $expiraTs < ($this->reloj)()) {
+            return ResultadoAuth::fallo('token_confirmacion_invalido', 'El enlace de confirmación ha caducado. Regístrate de nuevo.');
+        }
+
+        $this->repositorio->marcarEmailConfirmado($fila['id_usuario']);
+        $actualizado = $this->repositorio->buscarPorId($fila['id_usuario']);
+        if ($actualizado === null) {
+            return ResultadoAuth::fallo('token_confirmacion_invalido', 'No se ha podido confirmar la cuenta.');
+        }
+
+        return ResultadoAuth::acierto('Correo confirmado. Ya puedes iniciar sesión.', $this->publico($actualizado), '');
+    }
+
+    /**
+     * --------------------
+     * email: Text --> solicitarRecuperacion() --> ResultadoAuth
+     * --------------------
+     * Siempre el mismo mensaje (no revela si el correo existe).
+     */
+    public function solicitarRecuperacion(string $email): ResultadoAuth
+    {
+        $mensajeOk = 'Si el correo está registrado, te hemos enviado un enlace para restablecer la contraseña.';
+        $email = strtolower(trim($email));
+        if ($email === '' || !$this->emailValido($email)) {
+            return ResultadoAuth::fallo('datos_invalidos', 'El correo electrónico no tiene un formato correcto.');
+        }
+
+        $fila = $this->repositorio->buscarPorEmail($email);
+        if ($fila !== null && $fila['activo'] && $fila['email_confirmado']) {
+            $ahora = ($this->reloj)();
+            $token = bin2hex(random_bytes(32));
+            $expira = gmdate('Y-m-d H:i:s', $ahora + max(60, $this->confirmacionTtl));
+            $this->repositorio->guardarTokenRecuperacion($fila['id_usuario'], $token, $expira);
+            $this->enviarCorreoRecuperacion($email, $fila['nombre'], $token);
+        }
+
+        return ResultadoAuth::acierto($mensajeOk, ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token_recuperacion: Text, password: Text --> restablecerPassword() --> ResultadoAuth
+     * --------------------
+     */
+    public function restablecerPassword(string $tokenRecuperacion, string $password): ResultadoAuth
+    {
+        $tokenRecuperacion = trim($tokenRecuperacion);
+        if ($tokenRecuperacion === '' || strlen($tokenRecuperacion) !== 64) {
+            return ResultadoAuth::fallo('token_recuperacion_invalido', 'El enlace de recuperación no es válido.');
+        }
+
+        $errorPassword = $this->errorPassword($password);
+        if ($errorPassword !== null) {
+            return ResultadoAuth::fallo('datos_invalidos', $errorPassword);
+        }
+
+        $fila = $this->repositorio->buscarPorTokenRecuperacion($tokenRecuperacion);
+        if ($fila === null || !$fila['activo']) {
+            return ResultadoAuth::fallo('token_recuperacion_invalido', 'El enlace de recuperación no es válido o ya se usó.');
+        }
+
+        $expira = $fila['token_recuperacion_expira'];
+        $expiraTs = $expira === '' ? false : strtotime($expira . ' UTC');
+        if ($expiraTs === false || $expiraTs < ($this->reloj)()) {
+            return ResultadoAuth::fallo('token_recuperacion_invalido', 'El enlace de recuperación ha caducado. Solicita uno nuevo.');
+        }
+
+        $hash = password_hash($password, PASSWORD_BCRYPT);
+        if ($hash === false || strlen($hash) > 255) {
+            return ResultadoAuth::fallo('datos_invalidos', 'No se ha podido proteger la contraseña.');
+        }
+
+        $this->repositorio->restablecerPasswordConToken($fila['id_usuario'], $hash);
+
+        return ResultadoAuth::acierto('Contraseña actualizada. Ya puedes iniciar sesión.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
      * email: Text, password: Text --> iniciarSesion() --> ResultadoAuth
      * --------------------
-     * Solo cuentas activas. Actualiza ultimo_acceso. No devuelve password_hash ni foto_perfil.
+     * Solo cuentas activas y con email confirmado. Actualiza ultimo_acceso.
      */
     public function iniciarSesion(string $email, string $password): ResultadoAuth
     {
@@ -105,6 +242,12 @@ final class Logica
         }
         if (!$fila['activo']) {
             return ResultadoAuth::fallo('cuenta_inactiva', 'La cuenta no está activa.');
+        }
+        if (!$fila['email_confirmado']) {
+            return ResultadoAuth::fallo(
+                'correo_no_confirmado',
+                'Debes confirmar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.'
+            );
         }
 
         $ahora = ($this->reloj)();
@@ -441,7 +584,7 @@ final class Logica
         }
 
         try {
-            $id = $this->repositorio->crear($nombre, $apellidos, $email, $hash, $idRol);
+            $id = $this->repositorio->crear($nombre, $apellidos, $email, $hash, $idRol, true);
         } catch (CorreoYaRegistrado) {
             $vacio['codigo'] = 'correo_registrado';
             $vacio['mensaje'] = 'Ese correo ya está registrado.';
@@ -553,9 +696,544 @@ final class Logica
         ];
     }
 
+    /**
+     * --------------------
+     * token: Text --> listarHilos() --> ResultadoHilos
+     * --------------------
+     * @return array{ok: bool, codigo: string, mensaje: string, hilos: list<array<string, mixed>>}
+     */
+    public function listarHilos(string $token): array
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return ['ok' => false, 'codigo' => $sesion->codigo, 'mensaje' => $sesion->mensaje, 'hilos' => []];
+        }
+        if ($this->comunicaciones === null) {
+            return ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => 'Comunicaciones no disponibles.', 'hilos' => []];
+        }
+        $esAdmin = ($sesion->usuario['rol'] ?? '') === 'admin';
+        $idYo = (int) $sesion->usuario['id_usuario'];
+        try {
+            $hilos = $esAdmin
+                ? $this->comunicaciones->listarTodos($idYo)
+                : $this->comunicaciones->listarParaUsuario($idYo);
+        } catch (\Throwable) {
+            return [
+                'ok' => false,
+                'codigo' => 'datos_invalidos',
+                'mensaje' => 'Tablas de comunicaciones no disponibles. Ejecuta alter_comunicaciones.sql.',
+                'hilos' => [],
+            ];
+        }
+
+        return ['ok' => true, 'codigo' => 'ok', 'mensaje' => '', 'hilos' => $hilos];
+    }
+
+    /**
+     * --------------------
+     * token: Text, id_hilo: N --> obtenerHilo() --> ResultadoHilo
+     * --------------------
+     * @return array{ok: bool, codigo: string, mensaje: string, hilo: array<string, mixed>|null, mensajes: list<array<string, mixed>>}
+     */
+    public function obtenerHilo(string $token, int $idHilo): array
+    {
+        $vacio = ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => '', 'hilo' => null, 'mensajes' => []];
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return ['ok' => false, 'codigo' => $sesion->codigo, 'mensaje' => $sesion->mensaje, 'hilo' => null, 'mensajes' => []];
+        }
+        if ($this->comunicaciones === null || $idHilo < 1) {
+            $vacio['mensaje'] = 'Hilo no encontrado.';
+
+            return $vacio;
+        }
+        $hilo = $this->comunicaciones->buscarHilo($idHilo);
+        if ($hilo === null || !$this->puedeVerHilo($sesion->usuario, $hilo)) {
+            return ['ok' => false, 'codigo' => 'sin_permiso', 'mensaje' => 'No puedes ver esta comunicación.', 'hilo' => null, 'mensajes' => []];
+        }
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => '',
+            'hilo' => $hilo,
+            'mensajes' => $this->comunicaciones->listarMensajes($idHilo),
+        ];
+    }
+
+    /**
+     * --------------------
+     * token, asunto, cuerpo, alcance, id_usuario --> crearHilo() --> ResultadoHilo
+     * --------------------
+     * @return array{ok: bool, codigo: string, mensaje: string, hilo: array<string, mixed>|null, mensajes: list<array<string, mixed>>}
+     */
+    public function crearHilo(
+        string $token,
+        string $asunto,
+        string $cuerpo,
+        string $alcance = 'usuario',
+        int $idUsuarioDestino = 0
+    ): array {
+        $fallo = ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => '', 'hilo' => null, 'mensajes' => []];
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return ['ok' => false, 'codigo' => $sesion->codigo, 'mensaje' => $sesion->mensaje, 'hilo' => null, 'mensajes' => []];
+        }
+        if ($this->comunicaciones === null) {
+            $fallo['mensaje'] = 'Comunicaciones no disponibles.';
+
+            return $fallo;
+        }
+
+        $asunto = trim($asunto);
+        $cuerpo = trim($cuerpo);
+        $alcance = strtolower(trim($alcance));
+        $esAdmin = ($sesion->usuario['rol'] ?? '') === 'admin';
+        $idYo = (int) $sesion->usuario['id_usuario'];
+
+        // El admin solo responde; no abre hilos nuevos ni escribe a todos.
+        if ($esAdmin) {
+            return [
+                'ok' => false,
+                'codigo' => 'sin_permiso',
+                'mensaje' => 'El administrador solo puede responder comunicaciones existentes.',
+                'hilo' => null,
+                'mensajes' => [],
+            ];
+        }
+
+        if (mb_strlen($asunto) < 3 || mb_strlen($asunto) > 200) {
+            $fallo['mensaje'] = 'El asunto debe tener entre 3 y 200 caracteres.';
+
+            return $fallo;
+        }
+        if ($cuerpo === '' || mb_strlen($cuerpo) > 4000) {
+            $fallo['mensaje'] = 'El mensaje debe tener entre 1 y 4000 caracteres.';
+
+            return $fallo;
+        }
+        if ($alcance !== 'usuario') {
+            return [
+                'ok' => false,
+                'codigo' => 'sin_permiso',
+                'mensaje' => 'Solo puedes abrir una comunicación personal.',
+                'hilo' => null,
+                'mensajes' => [],
+            ];
+        }
+        unset($idUsuarioDestino);
+        $idUsuarioHilo = $idYo;
+
+        try {
+            $idHilo = $this->comunicaciones->crearHilo($asunto, $alcance, $idUsuarioHilo, $idYo, $cuerpo);
+            $hilo = $this->comunicaciones->buscarHilo($idHilo);
+            $mensajes = $this->comunicaciones->listarMensajes($idHilo);
+        } catch (\Throwable) {
+            $fallo['mensaje'] = 'No se pudo guardar. Ejecuta alter_comunicaciones.sql en la base de datos.';
+
+            return $fallo;
+        }
+        $this->avisarNuevaComunicacion($sesion->usuario, $hilo ?? [], $cuerpo, true);
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => 'Comunicación creada.',
+            'hilo' => $hilo,
+            'mensajes' => $mensajes,
+        ];
+    }
+
+    /**
+     * --------------------
+     * token, id_hilo, cuerpo --> responderHilo() --> ResultadoHilo
+     * --------------------
+     * @return array{ok: bool, codigo: string, mensaje: string, hilo: array<string, mixed>|null, mensajes: list<array<string, mixed>>}
+     */
+    public function responderHilo(string $token, int $idHilo, string $cuerpo): array
+    {
+        $fallo = ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => '', 'hilo' => null, 'mensajes' => []];
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return ['ok' => false, 'codigo' => $sesion->codigo, 'mensaje' => $sesion->mensaje, 'hilo' => null, 'mensajes' => []];
+        }
+        if ($this->comunicaciones === null || $idHilo < 1) {
+            $fallo['mensaje'] = 'Hilo no encontrado.';
+
+            return $fallo;
+        }
+        $hilo = $this->comunicaciones->buscarHilo($idHilo);
+        if ($hilo === null || !$this->puedeVerHilo($sesion->usuario, $hilo)) {
+            return ['ok' => false, 'codigo' => 'sin_permiso', 'mensaje' => 'No puedes responder esta comunicación.', 'hilo' => null, 'mensajes' => []];
+        }
+        if (
+            ($sesion->usuario['rol'] ?? '') !== 'admin'
+            && $this->comunicaciones->estaOcultoParaUsuario($idHilo, (int) $sesion->usuario['id_usuario'])
+        ) {
+            return ['ok' => false, 'codigo' => 'sin_permiso', 'mensaje' => 'Esta comunicación ya no está disponible.', 'hilo' => null, 'mensajes' => []];
+        }
+        if (($hilo['estado'] ?? '') !== 'abierto') {
+            $fallo['mensaje'] = 'Esta comunicación está cerrada.';
+
+            return $fallo;
+        }
+        $cuerpo = trim($cuerpo);
+        if ($cuerpo === '' || mb_strlen($cuerpo) > 4000) {
+            $fallo['mensaje'] = 'El mensaje debe tener entre 1 y 4000 caracteres.';
+
+            return $fallo;
+        }
+
+        $this->comunicaciones->anadirMensaje($idHilo, (int) $sesion->usuario['id_usuario'], $cuerpo);
+        $hilo = $this->comunicaciones->buscarHilo($idHilo);
+        $mensajes = $this->comunicaciones->listarMensajes($idHilo);
+        $this->avisarNuevaComunicacion($sesion->usuario, $hilo ?? [], $cuerpo, false);
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => 'Mensaje enviado.',
+            'hilo' => $hilo,
+            'mensajes' => $mensajes,
+        ];
+    }
+
+    /**
+     * --------------------
+     * token, id_hilo --> borrarHilo() --> ResultadoAuth-like
+     * Usuario y admin: solo la quitan de SU bandeja (COMUNICACION_OCULTA). No se borra de BD.
+     * --------------------
+     * @return array{ok: bool, codigo: string, mensaje: string}
+     */
+    public function borrarHilo(string $token, int $idHilo): array
+    {
+        $fallo = ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => ''];
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return ['ok' => false, 'codigo' => $sesion->codigo, 'mensaje' => $sesion->mensaje];
+        }
+        if ($this->comunicaciones === null || $idHilo < 1) {
+            $fallo['mensaje'] = 'Comunicación no encontrada.';
+
+            return $fallo;
+        }
+        $hilo = $this->comunicaciones->buscarHilo($idHilo);
+        if ($hilo === null || !$this->puedeVerHilo($sesion->usuario, $hilo)) {
+            return ['ok' => false, 'codigo' => 'sin_permiso', 'mensaje' => 'No puedes borrar esta comunicación.'];
+        }
+
+        $idYo = (int) $sesion->usuario['id_usuario'];
+
+        try {
+            if ($this->comunicaciones->estaOcultoParaUsuario($idHilo, $idYo)) {
+                return ['ok' => true, 'codigo' => 'ok', 'mensaje' => 'Comunicación quitada de tu bandeja.'];
+            }
+            $this->comunicaciones->ocultarParaUsuario($idHilo, $idYo);
+
+            return ['ok' => true, 'codigo' => 'ok', 'mensaje' => 'Comunicación quitada de tu bandeja.'];
+        } catch (\Throwable) {
+            $fallo['mensaje'] = 'No se pudo quitar de la bandeja. Ejecuta alter_comunicaciones_borrado.sql.';
+
+            return $fallo;
+        }
+    }
+
+    /**
+     * @param array{id_usuario: int, nombre: string, apellidos: string, email: string, rol: string, foto: string} $autor
+     * @param array<string, mixed> $hilo
+     */
+    /**
+     * --------------------
+     * token: Text --> listarNotificaciones() --> (ok, codigo, mensaje, notificaciones, sin_leer)
+     * --------------------
+     * H30: avisos activos del usuario de la sesión, los más recientes primero.
+     */
+    public function listarNotificaciones(string $token): array
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok || $this->notificaciones === null) {
+            return [
+                'ok' => false,
+                'codigo' => $sesion->ok ? 'datos_invalidos' : $sesion->codigo,
+                'mensaje' => $sesion->ok ? 'Notificaciones no disponibles.' : $sesion->mensaje,
+                'notificaciones' => [],
+                'sin_leer' => 0,
+            ];
+        }
+
+        $idUsuario = (int) $sesion->usuario['id_usuario'];
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => 'Notificaciones.',
+            'notificaciones' => $this->notificaciones->listarActivas($idUsuario),
+            'sin_leer' => $this->notificaciones->contarSinLeer($idUsuario),
+        ];
+    }
+
+    /**
+     * --------------------
+     * token: Text, id_notificacion: N --> marcarNotificacionLeida() --> ResultadoAuth
+     * --------------------
+     */
+    public function marcarNotificacionLeida(string $token, int $idNotificacion): ResultadoAuth
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return ResultadoAuth::fallo($sesion->codigo, $sesion->mensaje);
+        }
+        if ($idNotificacion <= 0 || $this->notificaciones === null) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Notificación no válida.');
+        }
+
+        $this->notificaciones->marcarLeida($idNotificacion, (int) $sesion->usuario['id_usuario']);
+
+        return ResultadoAuth::acierto('Notificación marcada como leída.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token: Text --> borrarNotificaciones() --> ResultadoAuth
+     * --------------------
+     */
+    public function borrarNotificaciones(string $token): ResultadoAuth
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return ResultadoAuth::fallo($sesion->codigo, $sesion->mensaje);
+        }
+        if ($this->notificaciones === null) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Notificaciones no disponibles.');
+        }
+
+        $borradas = $this->notificaciones->borrarTodas((int) $sesion->usuario['id_usuario']);
+
+        return ResultadoAuth::acierto(
+            $borradas > 0 ? 'Notificaciones eliminadas.' : 'No había notificaciones que borrar.',
+            ResultadoAuth::usuarioVacio(),
+            ''
+        );
+    }
+
+    /**
+     * --------------------
+     * token, asunto: Text, mensaje: Text --> crearIncidencia() --> ResultadoAuth
+     * --------------------
+     * H30: formulario de dudas/incidencias. Acuse al usuario y aviso a admins.
+     */
+    public function crearIncidencia(string $token, string $asunto, string $mensaje): ResultadoAuth
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return ResultadoAuth::fallo($sesion->codigo, $sesion->mensaje);
+        }
+        if ($this->notificaciones === null) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Notificaciones no disponibles.');
+        }
+
+        $asunto = trim($asunto);
+        $mensaje = trim($mensaje);
+        if ($asunto === '' || mb_strlen($asunto) > 120) {
+            return ResultadoAuth::fallo('datos_invalidos', 'El asunto es obligatorio (máx. 120).');
+        }
+        if ($mensaje === '' || mb_strlen($mensaje) > 500) {
+            return ResultadoAuth::fallo('datos_invalidos', 'El mensaje es obligatorio (máx. 500).');
+        }
+
+        $this->notificaciones->crear(
+            (int) $sesion->usuario['id_usuario'],
+            'sistema',
+            'Hemos recibido tu incidencia',
+            'Gracias por avisar. Nuestro equipo revisará "' . $asunto . '" y te responderá lo antes posible.'
+        );
+
+        foreach ($this->repositorio->listarTodos() as $fila) {
+            if (($fila['rol'] ?? '') !== 'admin' || empty($fila['activo'])) {
+                continue;
+            }
+            $this->notificaciones->crear(
+                (int) $fila['id_usuario'],
+                'incidencia',
+                'Incidencia: ' . $asunto,
+                $mensaje . ' (de ' . $sesion->usuario['email'] . ')'
+            );
+        }
+
+        return ResultadoAuth::acierto('Incidencia enviada al equipo de soporte.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * autor, hilo, cuerpo --> crearAvisoApp() -->
+     * --------------------
+     *
+     * Aviso en la tabla NOTIFICACION para que la app lo muestre: al usuario
+     * cuando responde un admin, y a los admins cuando escribe el usuario.
+     */
+    private function crearAvisoApp(array $autor, array $hilo, string $cuerpo): void
+    {
+        if ($this->notificaciones === null) {
+            return;
+        }
+        $idHilo = (int) ($hilo['id_hilo'] ?? 0);
+        $asunto = (string) ($hilo['asunto'] ?? '');
+        if ($idHilo < 1) {
+            return;
+        }
+        $esAdmin = ($autor['rol'] ?? '') === 'admin';
+
+        if ($esAdmin) {
+            if (($hilo['alcance'] ?? '') === 'todos') {
+                foreach ($this->repositorio->listarTodos() as $u) {
+                    if (!empty($u['activo']) && ($u['rol'] ?? '') === 'usuario') {
+                        $this->notificaciones->crear(
+                            (int) $u['id_usuario'],
+                            'mensaje',
+                            'Comunicación: ' . $asunto,
+                            mb_substr($cuerpo, 0, 200)
+                        );
+                    }
+                }
+
+                return;
+            }
+            $destino = (int) ($hilo['id_usuario'] ?? 0);
+            if ($destino > 0) {
+                $this->notificaciones->crear(
+                    $destino,
+                    'mensaje',
+                    'Respuesta de soporte',
+                    'Tienes una nueva respuesta en "' . $asunto . '".'
+                );
+            }
+
+            return;
+        }
+
+        foreach ($this->repositorio->listarTodos() as $u) {
+            if (!empty($u['activo']) && ($u['rol'] ?? '') === 'admin') {
+                $this->notificaciones->crear(
+                    (int) $u['id_usuario'],
+                    'mensaje',
+                    'Nuevo mensaje en "' . $asunto . '"',
+                    (string) ($autor['email'] ?? '') . ': ' . mb_substr($cuerpo, 0, 200)
+                );
+            }
+        }
+    }
+
+    private function avisarNuevaComunicacion(array $autor, array $hilo, string $cuerpo, bool $esNuevoHilo): void
+    {
+        if ($hilo === []) {
+            return;
+        }
+        // H31: aviso dentro de la app (el correo se mantiene aparte).
+        $this->crearAvisoApp($autor, $hilo, $cuerpo);
+        $asuntoMail = $esNuevoHilo
+            ? 'QuéAire: nueva comunicación — ' . (string) ($hilo['asunto'] ?? '')
+            : 'QuéAire: nuevo mensaje — ' . (string) ($hilo['asunto'] ?? '');
+        $extracto = mb_substr($cuerpo, 0, 200);
+        $esAdmin = ($autor['rol'] ?? '') === 'admin';
+        $base = rtrim($this->urlBase, '/');
+
+        if (!$esAdmin) {
+            // Usuario escribe → correo a TODOS los admins activos.
+            $enlaceAdmin = $base . '/admin.html#comunicaciones';
+            $textoAdmins = "{$autor['nombre']} ha " . ($esNuevoHilo ? 'abierto' : 'respondido') .
+                " una comunicación.\n\nAsunto: {$hilo['asunto']}\n\n{$extracto}\n\nAbrir panel: {$enlaceAdmin}\n";
+            foreach ($this->repositorio->listarTodos() as $u) {
+                if ($u['activo'] && $u['rol'] === 'admin' && $u['email'] !== '') {
+                    $this->correo->enviar((string) $u['email'], $asuntoMail, $textoAdmins);
+                }
+            }
+
+            // Acuse al propio usuario: confirmación de envío.
+            $emailUsuario = trim((string) ($autor['email'] ?? ''));
+            if ($emailUsuario !== '') {
+                $enlaceUser = $base . '/comunicaciones.html';
+                if ($esNuevoHilo) {
+                    $asuntoUser = 'QuéAire: hemos recibido tu comunicación';
+                    $textoUser =
+                        "Hola {$autor['nombre']},\n\n" .
+                        "Tu comunicación se ha enviado correctamente.\n\n" .
+                        "Asunto: {$hilo['asunto']}\n\n" .
+                        "La administración la atenderá lo antes posible. " .
+                        "Te avisaremos por correo cuando haya una respuesta.\n\n" .
+                        "Puedes consultar el estado aquí: {$enlaceUser}\n\n" .
+                        "— Equipo QuéAire\n";
+                } else {
+                    $asuntoUser = 'QuéAire: mensaje enviado';
+                    $textoUser =
+                        "Hola {$autor['nombre']},\n\n" .
+                        "Tu mensaje se ha enviado correctamente.\n\n" .
+                        "Asunto: {$hilo['asunto']}\n\n" .
+                        "Ver conversación: {$enlaceUser}\n\n" .
+                        "— Equipo QuéAire\n";
+                }
+                $this->correo->enviar($emailUsuario, $asuntoUser, $textoUser);
+            }
+
+            return;
+        }
+
+        if (($hilo['alcance'] ?? '') === 'todos') {
+            $enlace = $base . '/comunicaciones.html';
+            $texto = "Hay una comunicación de la administración.\n\nAsunto: {$hilo['asunto']}\n\n{$extracto}\n\nVer: {$enlace}\n";
+            foreach ($this->repositorio->listarTodos() as $u) {
+                if ($u['activo'] && $u['rol'] === 'usuario' && $u['email'] !== '') {
+                    $this->correo->enviar((string) $u['email'], $asuntoMail, $texto);
+                }
+            }
+
+            return;
+        }
+
+        $idDestino = (int) ($hilo['id_usuario'] ?? 0);
+        if ($idDestino < 1) {
+            return;
+        }
+        $dest = $this->repositorio->buscarPorId($idDestino);
+        if ($dest === null || !$dest['activo'] || $dest['email'] === '') {
+            return;
+        }
+        $enlace = $base . '/comunicaciones.html';
+        $texto = "La administración ha " . ($esNuevoHilo ? 'enviado' : 'respondido') .
+            " una comunicación.\n\nAsunto: {$hilo['asunto']}\n\n{$extracto}\n\nVer: {$enlace}\n";
+        $this->correo->enviar((string) $dest['email'], $asuntoMail, $texto);
+    }
+
+    /**
+     * @param array{id_usuario: int, nombre: string, apellidos: string, email: string, rol: string, foto: string} $usuario
+     * @param array{id_hilo: int, asunto: string, alcance: string, id_usuario: ?int, id_creador: int, estado: string, creado_en: string, actualizado_en: string, autor_nombre: string, ultimo_extracto: string} $hilo
+     */
+    private function puedeVerHilo(array $usuario, array $hilo): bool
+    {
+        $idYo = (int) $usuario['id_usuario'];
+        try {
+            if (
+                $this->comunicaciones !== null
+                && $this->comunicaciones->estaOcultoParaUsuario((int) $hilo['id_hilo'], $idYo)
+            ) {
+                return false;
+            }
+        } catch (\Throwable) {
+            // Sin tabla COMUNICACION_OCULTA aún: no bloquea la lectura.
+        }
+        if (($usuario['rol'] ?? '') === 'admin') {
+            return true;
+        }
+        if (($hilo['alcance'] ?? '') === 'todos') {
+            return true;
+        }
+
+        return (int) ($hilo['id_usuario'] ?? 0) === $idYo;
+    }
+
     /** Cumple política: 8+, mayúscula, minúscula, número y signo. */
     private function generarPasswordTemporal(): string
     {
+
         $may = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
         $min = 'abcdefghijkmnpqrstuvwxyz';
         $num = '23456789';
@@ -903,5 +1581,29 @@ final class Logica
         }
 
         return $this->mediciones;
+    }
+
+    private function enviarCorreoConfirmacion(string $email, string $nombre, string $token): void
+    {
+        $base = rtrim($this->urlBase, '/');
+        $enlace = $base . '/confirmar.html?token=' . urlencode($token);
+        $asunto = 'Confirma tu cuenta en QuéAire';
+        $cuerpo = "Hola {$nombre},\n\n"
+            . "Para activar tu cuenta en QuéAire, abre este enlace:\n\n"
+            . "{$enlace}\n\n"
+            . "Si no has creado esta cuenta, ignora este mensaje.\n";
+        $this->correo->enviar($email, $asunto, $cuerpo);
+    }
+
+    private function enviarCorreoRecuperacion(string $email, string $nombre, string $token): void
+    {
+        $base = rtrim($this->urlBase, '/');
+        $enlace = $base . '/restablecer.html?token=' . urlencode($token);
+        $asunto = 'Restablece tu contraseña en QuéAire';
+        $cuerpo = "Hola {$nombre},\n\n"
+            . "Para elegir una nueva contraseña, abre este enlace:\n\n"
+            . "{$enlace}\n\n"
+            . "Si no has pedido recuperar la contraseña, ignora este mensaje.\n";
+        $this->correo->enviar($email, $asunto, $cuerpo);
     }
 }

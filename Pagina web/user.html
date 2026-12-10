@@ -11,8 +11,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="user.css">
-    <link rel="stylesheet" href="acceso.css">
+    <link rel="stylesheet" href="acceso.css?v=4">
     <link rel="stylesheet" href="interaccion.css">
+    <link rel="stylesheet" href="notificaciones.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
@@ -39,7 +40,8 @@
           <div class="profile-dropdown" id="profile-dropdown" role="menu" hidden>
             <button type="button" class="profile-item" data-accion="perfil" role="menuitem">Perfil</button>
             <button type="button" class="profile-item" data-accion="recorridos" role="menuitem">Mis recorridos</button>
-            <button type="button" class="profile-item" data-accion="notificaciones" role="menuitem" disabled>Mis notificaciones</button>
+            <button type="button" class="profile-item" data-accion="notificaciones" role="menuitem">Mis notificaciones</button>
+            <a class="profile-item" href="comunicaciones.html" role="menuitem">Comunicaciones</a>
             <hr class="profile-separator" aria-hidden="true">
             <button type="button" class="profile-item danger" data-accion="cerrar-sesion" role="menuitem">Cerrar sesión</button>
           </div>
@@ -237,6 +239,15 @@
             <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="Ej. QueAire1!" required>
             <ul class="password-reqs live" id="register-password-reqs" aria-live="polite"></ul>
             <p class="form-message" id="register-password-error" hidden></p>
+            <label for="register-password2">Confirmar contraseña</label>
+            <input id="register-password2" name="password2" type="password" autocomplete="new-password" placeholder="Repite la contraseña" required>
+            <p class="form-message" id="register-password2-error" hidden></p>
+            <label class="consent-row" for="register-terminos">
+              <input id="register-terminos" name="terminos" type="checkbox" value="1">
+              <span>He leído y acepto los términos de uso</span>
+            </label>
+            <button type="button" class="consent-link" id="abrir-terminos">Ver términos de uso</button>
+            <p class="form-message" id="register-terminos-error" hidden></p>
             <button class="carrier-submit" type="submit">Registrarme</button>
             <p class="form-message" id="register-message" hidden></p>
             <p class="auth-switch">¿Ya tienes cuenta? <a href="#login">Inicia sesión</a></p>
@@ -245,6 +256,28 @@
       </div>
     </section>
 
+    <div class="legal-modal" id="modal-terminos" hidden>
+      <div class="legal-modal-backdrop" data-cerrar-terminos></div>
+      <div class="legal-modal-card" role="dialog" aria-modal="true" aria-labelledby="terminos-titulo">
+        <button type="button" class="modal-close" data-cerrar-terminos aria-label="Cerrar">×</button>
+        <h2 id="terminos-titulo">Términos de uso de QuéAire</h2>
+        <div class="legal-modal-body">
+          <p>Al crear una cuenta en QuéAire te comprometes a:</p>
+          <ol>
+            <li>Usar la información de calidad del aire solo con fines informativos.</li>
+            <li>No compartir tus credenciales con terceros.</li>
+            <li>Aportar datos veraces desde tu nodo sensor.</li>
+            <li>Respetar a los demás usuarios de la plataforma.</li>
+          </ol>
+          <p>Puedes cerrar tu sesión en cualquier momento desde la pantalla principal.</p>
+        </div>
+        <div class="legal-modal-actions">
+          <button type="button" class="carrier-submit legal-cancel" data-cerrar-terminos>Cancelar</button>
+          <button type="button" class="carrier-submit" id="aceptar-terminos">Aceptar</button>
+        </div>
+      </div>
+    </div>
+
     <section class="carrier-access" id="recuperar" role="dialog" aria-modal="true" aria-labelledby="recuperar-title">
       <a class="carrier-backdrop" href="#login" aria-label="Cerrar"></a>
       <div class="wrap narrow">
@@ -252,21 +285,22 @@
         <div class="carrier-heading">
           <p class="eyebrow">ACCESO</p>
           <h2 id="recuperar-title">¿Olvidaste tu contraseña?</h2>
-          <p>Escríbenos y un administrador se pondrá en contacto contigo pronto.</p>
+          <p>Te enviaremos un enlace a tu correo para elegir una nueva contraseña.</p>
         </div>
         <article class="carrier-form-card solo">
-          <p class="recuperar-aviso">
-            Envía un correo a
-            <a href="mailto:shu@gmail.com">shu@gmail.com</a>
-            indicando el email de tu cuenta. Un admin te ayudará a recuperar el acceso.
-          </p>
-          <a class="carrier-submit" href="mailto:shu@gmail.com?subject=Recuperar%20contrase%C3%B1a%20Qu%C3%A9Aire">Escribir a soporte</a>
+          <form id="form-recuperar">
+            <label for="recuperar-email">Correo electrónico</label>
+            <input id="recuperar-email" name="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required>
+            <button class="carrier-submit" type="submit">Enviar enlace</button>
+            <p class="form-message" id="recuperar-message" hidden></p>
+          </form>
           <p class="auth-switch"><a href="#login">Volver a iniciar sesión</a></p>
         </article>
       </div>
     </section>
 
-    <script type="module" src="js/acceso.js"></script>
+    <script type="module" src="js/acceso.js?v=4"></script>
     <script type="module" src="js/mapa.js"></script>
+    <script type="module" src="js/notificaciones.js"></script>
   </body>
 </html>

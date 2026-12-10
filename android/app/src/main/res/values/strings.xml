@@ -91,7 +91,13 @@
     <string name="ubicacion_sin_servicio">El dispositivo no tiene activado ningún proveedor de ubicación.</string>
     <string name="detalle_cerrar">Cerrar</string>
     <string name="detalle_sin_mediciones">No hay mediciones disponibles para esta zona.</string>
-    <string name="detalle_evolucion">Evolución</string>
+    <string name="detalle_evolucion">Evolución reciente</string>
+    <string name="detalle_actualizar">Actualizar</string>
+    <string name="detalle_principal">Contaminante principal</string>
+    <string name="detalle_titulo_zona">%1$s · %2$s</string>
+    <string name="detalle_ubicacion">Ubicación: %1$s</string>
+    <string name="detalle_estado">Estado: %1$s</string>
+    <string name="detalle_medicion">Medición: %1$s</string>
 
     <!-- Gestión de usuarios del administrador (equivalente a adminUsuarios.js) -->
     <string name="admin_gestion">Gestión de usuarios</string>
@@ -158,4 +164,96 @@
     <string name="sensor_valor_sin_unidad">%1$s</string>
     <string name="sensor_error">No se ha podido consultar el sensor.</string>
     <string name="sensor_reintentar">Reintentar</string>
+
+    <!-- Navegación inferior y perfil (T1) -->
+    <string name="nav_mapa">Mapa</string>
+    <string name="nav_perfil">Perfil</string>
+    <string name="nav_usuarios">Usuarios</string>
+    <string name="nav_avisos">Avisos</string>
+    <string name="nav_soporte">Soporte</string>
+    <string name="perfil_titulo">Perfil</string>
+    <string name="perfil_subtitulo">Cuenta y preferencias</string>
+
+    <!-- H30: notificaciones -->
+    <string name="avisos_titulo">Avisos</string>
+    <string name="avisos_subtitulo">Tus notificaciones y avisos del equipo</string>
+    <string name="avisos_vacio">No tienes avisos. Aquí aparecerán los mensajes del equipo y los avisos de tus sensores.</string>
+    <string name="avisos_borrar_todas">Borrar todas</string>
+    <string name="avisos_nueva_incidencia">Enviar duda o incidencia</string>
+    <string name="avisos_incidencia_ayuda">Cuéntanos qué ocurre y el equipo de soporte lo revisará. Te responderemos con un aviso.</string>
+    <string name="avisos_asunto">Asunto</string>
+    <string name="avisos_mensaje">Mensaje</string>
+    <string name="avisos_enviar">Enviar</string>
+    <string name="avisos_sin_leer">%1$d sin leer</string>
+    <string name="avisos_al_dia">Todo leído</string>
+    <string name="avisos_confirmar_borrar_titulo">¿Borrar todas las notificaciones?</string>
+    <string name="avisos_confirmar_borrar_texto">Dejarán de aparecer en la lista. Esta acción no se puede deshacer.</string>
+
+    <!-- H31: comunicaciones -->
+    <string name="soporte_titulo">Soporte</string>
+    <string name="soporte_subtitulo">Consultas con el equipo de QuéAire</string>
+    <string name="soporte_vacio">No tienes consultas. Pulsa «Nueva consulta» para escribir al equipo de soporte.</string>
+    <string name="soporte_nueva">Nueva consulta</string>
+    <string name="soporte_abierta">Abierta</string>
+    <string name="soporte_cerrada">Cerrada</string>
+    <string name="chat_escribir">Escribe un mensaje</string>
+    <string name="chat_enviar">Enviar</string>
+    <string name="chat_cerrar">Quitar de mi bandeja</string>
+    <string name="chat_cerrada_aviso">Esta consulta está cerrada. Crea una nueva si necesitas ayuda.</string>
+    <string name="chat_confirmar_cierre_titulo">¿Quitar esta consulta de tu bandeja?</string>
+    <string name="chat_confirmar_cierre_texto">Dejará de aparecer en tu lista. La conversación se conserva y sigue visible para la administración.</string>
+    <string name="perfil_grupo_cuenta">Cuenta</string>
+    <string name="perfil_rol_admin">Administrador</string>
+    <string name="perfil_rol_tecnico">Técnico</string>
+    <string name="perfil_rol_usuario">Participante ciudadano</string>
+    <string name="perfil_version">QuéAire · Versión 1.0 · Proyecto universitario</string>
+    <string name="perfil_datos_personales">Datos personales</string>
+    <string name="perfil_editar">Editar</string>
+    <string name="perfil_foto">Foto de perfil</string>
+    <string name="perfil_sin_foto">Sin foto</string>
+    <string name="perfil_con_foto">Foto añadida</string>
+    <string name="perfil_elegir_foto">Elegir foto</string>
+    <string name="perfil_quitar_foto">Quitar foto</string>
+    <string name="perfil_foto_formato">PNG, JPG o WebP · la imagen se reduce antes de enviarse</string>
+    <string name="perfil_confirmar_password">Contraseña actual (para confirmar)</string>
+    <string name="perfil_sub_nombre">Escribe el nuevo nombre y confirma con tu contraseña.</string>
+    <string name="perfil_sub_apellidos">Escribe los nuevos apellidos y confirma con tu contraseña.</string>
+    <string name="perfil_sub_email">Escribe el nuevo correo y confirma con tu contraseña.</string>
+    <string name="perfil_sub_password">Elige una contraseña nueva y confirma con la actual.</string>
+    <string name="perfil_sub_foto">Elige una imagen o quita la actual, y confirma con tu contraseña.</string>
+    <string name="perfil_nombre_nuevo">Nuevo nombre</string>
+    <string name="perfil_apellidos_nuevos">Nuevos apellidos</string>
+    <string name="perfil_email_nuevo">Nuevo correo electrónico</string>
+    <string name="perfil_password_nueva">Nueva contraseña</string>
+    <string name="perfil_password_repetir">Repite la nueva contraseña</string>
+    <string name="perfil_password_distintas">Las contraseñas no coinciden.</string>
+    <string name="perfil_error_confirmar">Debes confirmar con tu contraseña.</string>
+    <string name="perfil_error_foto">Elige una foto o quita la actual.</string>
+    <string name="perfil_error_foto_leer">No se ha podido leer esa imagen.</string>
+    <string name="perfil_edit_titulo_nombre">Editar nombre</string>
+    <string name="perfil_edit_titulo_apellidos">Editar apellidos</string>
+    <string name="perfil_edit_titulo_email">Editar correo</string>
+    <string name="perfil_edit_titulo_password">Editar contraseña</string>
+    <string name="perfil_edit_titulo_foto">Editar foto</string>
+
+    <!-- Confirmación de correo al registrarse (backend con SMTP, como la web) -->
+    <string name="registro_confirmar_titulo">Revisa tu correo</string>
+    <string name="registro_confirmar_texto">Te hemos enviado un correo para confirmar tu cuenta.</string>
+    <string name="registro_confirmar_ayuda">Abre el enlace del mensaje para activar la cuenta y después inicia sesión en la app.</string>
+    <string name="registro_confirmar_btn">Ir a iniciar sesión</string>
+
+    <!-- Recuperación de contraseña -->
+    <string name="recuperar_titulo">Recuperar contraseña</string>
+    <string name="recuperar_subtitulo_app">Te enviaremos un enlace por correo</string>
+    <string name="recuperar_explicacion">Escribe el correo de tu cuenta. Si está registrado, recibirás un mensaje con un enlace para elegir una contraseña nueva.</string>
+    <string name="recuperar_btn">Enviar enlace</string>
+
+    <!-- H26-T1: mi ubicación en el mapa -->
+    <string name="mapa_mi_ubicacion">Centrar en mi ubicación</string>
+    <string name="ubicacion_buscando">Buscando tu ubicación…</string>
+    <string name="ubicacion_sin_permiso_titulo">Ubicación desactivada</string>
+    <string name="ubicacion_sin_permiso_texto">Sin permiso de ubicación no podemos mostrar dónde estás en el mapa ni centrarlo en tu posición. Puedes activarlo en los ajustes de la aplicación.</string>
+    <string name="ubicacion_abrir_ajustes">Abrir ajustes</string>
+    <string name="ubicacion_desactivada_texto">La ubicación está desactivada en el móvil. Actívala para ver tu posición en el mapa.</string>
+    <string name="ubicacion_error">No se ha podido obtener tu ubicación. Comprueba que el GPS está activado e inténtalo de nuevo.</string>
 </resources>

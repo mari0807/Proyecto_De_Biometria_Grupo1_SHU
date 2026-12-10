@@ -10,6 +10,8 @@ require dirname(__DIR__) . '/src/database/RepositorioUsuarios.php';
 require dirname(__DIR__) . '/src/database/RepositorioMediciones.php';
 require dirname(__DIR__) . '/src/business_logic/ResultadoAuth.php';
 require dirname(__DIR__) . '/src/business_logic/Token.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoEnviador.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoArchivo.php';
 require dirname(__DIR__) . '/src/business_logic/Logica.php';
 require dirname(__DIR__) . '/src/communication/ApiMapa.php';
 require __DIR__ . '/RepositorioMemoria.php';
@@ -82,6 +84,7 @@ $inexistente = $logica->detalleZona(99);
 afirmar(!$inexistente['ok'] && $inexistente['codigo'] === 'no_encontrado', 'H18 avisa de zona inexistente');
 
 $logica->registrar('Ana', 'Pérez', 'ana@correo.com', 'Test1234!');
+$logica->confirmarCorreo((string) ($repoUsuarios->usuarios[1]['token_confirmacion'] ?? ''));
 $token = $logica->iniciarSesion('ana@correo.com', 'Test1234!')->token;
 
 $api = new ApiMapa($logica);

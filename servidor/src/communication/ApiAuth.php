@@ -26,6 +26,20 @@ final class ApiAuth
         if ($metodo === 'POST' && $ruta === '/api/registro') {
             return $this->registro($cuerpo ?? []);
         }
+        if ($metodo === 'GET' && $ruta === '/api/confirmar-correo') {
+            $token = isset($_GET['token']) && is_string($_GET['token']) ? $_GET['token'] : '';
+
+            return $this->confirmarCorreo($token);
+        }
+        if ($metodo === 'POST' && $ruta === '/api/confirmar-correo') {
+            return $this->confirmarCorreo($this->texto($cuerpo ?? [], 'token'));
+        }
+        if ($metodo === 'POST' && $ruta === '/api/recuperar') {
+            return $this->recuperar($cuerpo ?? []);
+        }
+        if ($metodo === 'POST' && $ruta === '/api/restablecer') {
+            return $this->restablecer($cuerpo ?? []);
+        }
         if ($metodo === 'POST' && $ruta === '/api/login') {
             return $this->login($cuerpo ?? []);
         }
@@ -58,6 +72,18 @@ final class ApiAuth
         if ($metodo === 'POST' && preg_match('#^/api/usuarios/(\d+)/password$#', $ruta, $m) === 1) {
             return $this->generarPasswordAdmin((int) $m[1], $autorizacion);
         }
+        if ($metodo === 'GET' && $ruta === '/api/notificaciones') {
+            return $this->listarNotificaciones($autorizacion);
+        }
+        if ($metodo === 'POST' && preg_match('#^/api/notificaciones/(\d+)/leida$#', $ruta, $m) === 1) {
+            return $this->marcarNotificacionLeida((int) $m[1], $autorizacion);
+        }
+        if ($metodo === 'DELETE' && $ruta === '/api/notificaciones') {
+            return $this->borrarNotificaciones($autorizacion);
+        }
+        if ($metodo === 'POST' && $ruta === '/api/incidencias') {
+            return $this->crearIncidencia($cuerpo ?? [], $autorizacion);
+        }
 
         return [404, ['ok' => false, 'mensaje' => 'Ruta no encontrada.']];
     }
@@ -72,6 +98,47 @@ final class ApiAuth
             $this->texto($cuerpo, 'nombre'),
             $this->texto($cuerpo, 'apellidos'),
             $this->texto($cuerpo, 'email'),
+            $this->texto($cuerpo, 'password')
+        );
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function confirmarCorreo(string $token): array
+    {
+        $resultado = $this->logica->confirmarCorreo($token);
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
+    /**
+     * @param array<string, mixed> $cuerpo
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function recuperar(array $cuerpo): array
+    {
+        $resultado = $this->logica->solicitarRecuperacion($this->texto($cuerpo, 'email'));
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
+    /**
+     * @param array<string, mixed> $cuerpo
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function restablecer(array $cuerpo): array
+    {
+        $resultado = $this->logica->restablecerPassword(
+            $this->texto($cuerpo, 'token'),
             $this->texto($cuerpo, 'password')
         );
         $json = $resultado->aJson();
@@ -278,13 +345,69 @@ final class ApiAuth
         return 'perfiles/' . $nombre;
     }
 
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function listarNotificaciones(?string $autorizacion): array
+    {
+        $resultado = $this->logica->listarNotificaciones($this->token($autorizacion));
+
+        return [$this->estado($resultado['codigo']), [
+            'ok' => $resultado['ok'],
+            'mensaje' => $resultado['mensaje'],
+            'notificaciones' => $resultado['notificaciones'],
+            'sin_leer' => $resultado['sin_leer'],
+        ]];
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function marcarNotificacionLeida(int $idNotificacion, ?string $autorizacion): array
+    {
+        $resultado = $this->logica->marcarNotificacionLeida($this->token($autorizacion), $idNotificacion);
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function borrarNotificaciones(?string $autorizacion): array
+    {
+        $resultado = $this->logica->borrarNotificaciones($this->token($autorizacion));
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
+    /**
+     * @param array<string, mixed> $cuerpo
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function crearIncidencia(array $cuerpo, ?string $autorizacion): array
+    {
+        $resultado = $this->logica->crearIncidencia(
+            $this->token($autorizacion),
+            $this->texto($cuerpo, 'asunto'),
+            $this->texto($cuerpo, 'mensaje')
+        );
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
     private function estado(string $codigo): int
     {
         return match ($codigo) {
             'ok' => 200,
-            'datos_invalidos' => 400,
+            'datos_invalidos', 'token_confirmacion_invalido', 'token_recuperacion_invalido' => 400,
             'correo_registrado' => 409,
-            'credenciales_invalidas', 'cuenta_inactiva', 'sesion_invalida' => 401,
+            'credenciales_invalidas', 'cuenta_inactiva', 'sesion_invalida', 'correo_no_confirmado' => 401,
             'sin_permiso' => 403,
             default => 500,
         };

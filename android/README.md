@@ -10,7 +10,10 @@ cierre de sesión.
 | **H11** — Iniciar sesión | `LoginActivity` | `app/src/main/java/com/grupo1/biometria/ui/LoginActivity.java` |
 | **H29** — Registro | `RegisterActivity` | `app/src/main/java/com/grupo1/biometria/ui/RegisterActivity.java` |
 | **H16** — Mapa de calidad del aire | `MainActivity` + paquete `mapa/` | `app/src/main/java/com/grupo1/biometria/ui/MainActivity.java` |
-| **Admin** — Gestión de usuarios | `AdminActivity` + `data/ClienteAdmin` | `app/src/main/java/com/grupo1/biometria/ui/AdminActivity.java` |
+| **Admin** - Gestión de usuarios | `AdminActivity` + `data/ClienteAdmin` | `app/src/main/java/com/grupo1/biometria/ui/AdminActivity.java` |
+| **H30** - Avisos y notificaciones | `NotificacionesActivity` + `data/ClienteNotificaciones` | `app/src/main/java/com/grupo1/biometria/ui/NotificacionesActivity.java` |
+| **H31** - Soporte (chat) | `SoporteActivity` + `ChatActivity` + `data/ClienteComunicaciones` | `app/src/main/java/com/grupo1/biometria/ui/ChatActivity.java` |
+| **H26-T1** - Mi ubicación en el mapa | `mapa/UbicacionUsuario` + `mapa/PosicionOverlay` | `app/src/main/java/com/grupo1/biometria/mapa/UbicacionUsuario.java` |
 
 ## Requisitos
 
@@ -35,31 +38,18 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 ## Poner en marcha el backend
 
-1. Ejecutar como **administrador** `activar-xampp.bat` (raíz del repo): crea los
-   alias de Apache a través de un enlace ASCII (`C:\xampp\queaire_repo`, necesario
-   si la ruta del repo lleva acentos), los enlaces de `htdocs` y la regla de
-   firewall del puerto 80.
-2. En el panel de XAMPP: **Start Apache** y **Start MySQL**.
-3. Importar `bd/schema.sql` y `bd/seed.sql` si aún no lo está (ver `bd/README.md`).
+El backend del grupo está en Plesk UPV.
 
-Con eso la API queda en `http://localhost/api` y, desde el móvil en la misma
-WiFi, en `http://TU_IP/api` (la IP del PC se ve con `ipconfig`).
-
-Alternativa sin Apache, con el servidor PHP integrado (puerto 8080):
-
-```powershell
-C:\xampp\php\php.exe -S 0.0.0.0:8080 -t servidor\public
-```
+URL pública: `https://rsanrod1.upv.edu.es`  
+API: `https://rsanrod1.upv.edu.es/api/`
 
 ### Configurar el servidor en la app
 
-La pantalla de inicio de sesión tiene un campo **Servidor**: cada miembro del
-equipo escribe la URL del backend de **su** PC y la app la recuerda (no hay que
-recompilar; el registro usa la misma URL):
+En la pantalla de inicio de sesión, campo **Servidor**:
 
-- **Móvil físico (misma WiFi):** la IP del PC, p. ej. `http://192.168.0.200`.
-- **Emulador con Apache (puerto 80):** `http://10.0.2.2` (valor por defecto).
-- **Servidor PHP integrado (8080):** las mismas URLs terminadas en `:8080`.
+`https://rsanrod1.upv.edu.es`
+
+(sin `/api` al final). La app lo recuerda; no hace falta recompilar.
 
 ## Usuarios de prueba
 
@@ -127,6 +117,15 @@ Implementado según `servidor/src/communication/ApiAuth.php`:
 | `/api/usuarios/{id}` | PUT | `nombre, apellidos, email, activo, rol` | 200 `{ok, mensaje, usuario}` | 400 datos (incl. autorreglas), 403, 409 |
 | `/api/usuarios/{id}` | DELETE | cabecera `Bearer` | 200 | 400 (p. ej. propia cuenta), 403 |
 | `/api/usuarios/{id}/password` | POST | cabecera `Bearer` | 200 `{ok, mensaje, password_temporal}` | 400, 403 |
+| `/api/notificaciones` | GET | cabecera `Bearer` | 200 `{ok, notificaciones, sin_leer}` | 401 |
+| `/api/notificaciones/{id}/leida` | POST | cabecera `Bearer` | 200 | 400, 401 |
+| `/api/notificaciones` | DELETE | cabecera `Bearer` | 200 (borrado lógico) | 401 |
+| `/api/incidencias` | POST | `asunto, mensaje` | 200 (acuse + aviso a admins) | 400, 401 |
+| `/api/comunicaciones` | GET | cabecera `Bearer` | 200 `{ok, conversaciones}` | 401 |
+| `/api/comunicaciones` | POST | `asunto, mensaje` | 200 `{ok, id_conversacion}` | 400, 401 |
+| `/api/comunicaciones/{id}` | GET | cabecera `Bearer` | 200 `{ok, conversacion, mensajes}` | 401, 403, 400 |
+| `/api/comunicaciones/{id}/mensajes` | POST | `texto` | 200 (avisa a la otra parte) | 400, 401, 403 |
+| `/api/comunicaciones/{id}/cerrar` | POST | cabecera `Bearer` | 200 | 400, 401, 403 |
 
 - **Política de contraseña** (idéntica a `password.js`): 8–72 caracteres,
   mayúscula, minúscula, número y signo especial.

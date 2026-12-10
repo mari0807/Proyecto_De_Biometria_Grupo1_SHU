@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Confirmar cuenta | QuéAire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="user.css">
+    <link rel="stylesheet" href="acceso.css">
+  </head>
+  <body>
+    <section class="carrier-access standalone" role="status" aria-live="polite" aria-labelledby="confirm-title">
+      <div class="wrap narrow">
+        <div class="auth-page-brand">
+          <a class="brand" href="user.html" aria-label="QuéAire">
+            <img class="brand-logo" src="logo.png" alt="QuéAire">
+          </a>
+        </div>
+        <div class="carrier-heading">
+          <p class="eyebrow">ACCESO</p>
+          <h2 id="confirm-title">Confirmación de correo</h2>
+          <p>Estamos comprobando tu enlace de verificación.</p>
+        </div>
+        <article class="carrier-form-card solo">
+          <p class="form-message" id="confirm-message">Confirmando tu cuenta…</p>
+          <a class="carrier-submit" href="user.html#login" id="confirm-login" hidden>Ir a iniciar sesión</a>
+          <p class="auth-switch" id="confirm-switch" hidden>
+            <a href="user.html#login">Volver a iniciar sesión</a>
+          </p>
+        </article>
+      </div>
+    </section>
+    <script type="module">
+      import { logicaProxy } from "./js/logicaProxy.js";
+
+      const mensaje = document.querySelector("#confirm-message");
+      const headingP = document.querySelector(".carrier-heading > p:last-of-type");
+      const btnLogin = document.querySelector("#confirm-login");
+      const switchLogin = document.querySelector("#confirm-switch");
+      const token = new URLSearchParams(location.search).get("token") || "";
+      const resultado = await logicaProxy.confirmarCorreo(token);
+
+      if (resultado.ok) {
+        mensaje.hidden = false;
+        mensaje.textContent = resultado.mensaje || "Correo confirmado. Ya puedes iniciar sesión.";
+        mensaje.classList.add("ok");
+        if (headingP) headingP.textContent = "Tu cuenta ya está lista.";
+        btnLogin.hidden = false;
+      } else if (!resultado.obsoleta) {
+        mensaje.hidden = false;
+        mensaje.textContent = resultado.mensaje || "No se ha podido confirmar la cuenta.";
+        mensaje.classList.add("error");
+        if (headingP) headingP.textContent = "El enlace no es válido o ha caducado.";
+        switchLogin.hidden = false;
+      }
+    </script>
+  </body>
+</html>

@@ -10,6 +10,8 @@ require dirname(__DIR__) . '/src/database/RepositorioUsuarios.php';
 require dirname(__DIR__) . '/src/database/RepositorioMediciones.php';
 require dirname(__DIR__) . '/src/business_logic/ResultadoAuth.php';
 require dirname(__DIR__) . '/src/business_logic/Token.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoEnviador.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoArchivo.php';
 require dirname(__DIR__) . '/src/business_logic/Logica.php';
 require dirname(__DIR__) . '/src/communication/ApiRecorridos.php';
 require __DIR__ . '/RepositorioMemoria.php';
@@ -65,6 +67,8 @@ $repoUsuarios = new RepositorioMemoria();
 $logica = new Logica($repoUsuarios, 'secreto-test', 3600, null, $mediciones);
 $logica->registrar('Ana', 'Pérez', 'ana@correo.com', 'Test1234!');
 $logica->registrar('Begoña', 'Ruiz', 'begona@correo.com', 'Test1234!');
+$logica->confirmarCorreo((string) ($repoUsuarios->usuarios[1]['token_confirmacion'] ?? ''));
+$logica->confirmarCorreo((string) ($repoUsuarios->usuarios[2]['token_confirmacion'] ?? ''));
 $tokenAna = (string) $logica->iniciarSesion('ana@correo.com', 'Test1234!')->token;
 $tokenBegona = (string) $logica->iniciarSesion('begona@correo.com', 'Test1234!')->token;
 

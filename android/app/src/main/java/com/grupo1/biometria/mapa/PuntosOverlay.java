@@ -65,7 +65,7 @@ public final class PuntosOverlay extends Overlay {
         for (PuntoMapa punto : puntos) {
             GeoPoint geo = new GeoPoint(punto.getLatitud(), punto.getLongitud());
             android.graphics.Point pixel = mapa.getProjection().toPixels(geo, null);
-            float radio = (float) EscalaMapa.pixelesReferencia(geo.getLatitude(), zoom);
+            float radio = Escala.metrosAPixeles(geo.getLatitude(), zoom, 30d);
             relleno.setColor(colorSeguro(punto.getColor()));
             canvas.drawCircle(pixel.x, pixel.y, radio, relleno);
             canvas.drawCircle(pixel.x, pixel.y, radio, borde);

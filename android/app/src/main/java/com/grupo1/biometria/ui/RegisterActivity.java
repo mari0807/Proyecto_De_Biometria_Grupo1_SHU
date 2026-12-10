@@ -222,7 +222,9 @@ public class RegisterActivity extends AppCompatActivity {
     private void mostrarRespuestaRegistro(RespuestaAuth respuesta, String email, String password) {
         switch (respuesta.estado) {
             case OK:
-                iniciarSesionTrasRegistro(email, password);
+                // El backend ya no inicia sesión al registrarse: crea la cuenta
+                // pendiente de confirmar y envía el correo (igual que la web).
+                mostrarConfirmacionCorreo(respuesta, email);
                 break;
             case CORREO_REGISTRADO:
                 // Mensaje del backend: "Ese correo ya está registrado."
@@ -241,31 +243,29 @@ public class RegisterActivity extends AppCompatActivity {
 
     /**
      * --------------------
-     * registro_correcto() --> iniciar_sesion() --> elegir_destino() -->
+     * registro_correcto() --> confirmar_correo() -->
      * --------------------
      *
-     * Igual que `acceso.js`: después de registrar, la web llama a
-     * `iniciarSesion()` y navega al panel que corresponda al rol. Así la app
-     * y la web dejan al usuario en el mismo sitio tras darse de alta.
+     * Ahora la cuenta queda pendiente de confirmar: el servidor envía un
+     * correo con el enlace (confirmar.html) y hasta entonces el login no
+     * funciona. Se avisa y se vuelve al login con el correo ya escrito.
      */
-    private void iniciarSesionTrasRegistro(String email, String password) {
-        botonRegistro.setEnabled(false);
-        repositorio.iniciarSesion(email, password, false, respuesta -> {
-            botonRegistro.setEnabled(true);
-            if (respuesta.estado == EstadoAuth.OK) {
-                Class<?> destino = Rol.esAdmin(repositorio.usuario())
-                        ? AdminActivity.class
-                        : MainActivity.class;
-                startActivity(new Intent(this, destino));
-                finish();
-                return;
-            }
-            // Cuenta creada pero sin sesión: se vuelve al login con el correo ya puesto.
-            Intent datos = new Intent();
-            datos.putExtra(LoginActivity.EXTRA_EMAIL_REGISTRADO, email);
-            setResult(RESULT_OK, datos);
-            finish();
-        });
+    private void mostrarConfirmacionCorreo(RespuestaAuth respuesta, String email) {
+        String texto = respuesta.mensaje.isEmpty()
+                ? getString(R.string.registro_confirmar_texto)
+                : respuesta.mensaje;
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.registro_confirmar_titulo)
+                .setMessage(texto + "\n\n" + getString(R.string.registro_confirmar_ayuda))
+                .setCancelable(false)
+                .setPositiveButton(R.string.registro_confirmar_btn, (dialogo, cual) -> {
+                    Intent datos = new Intent();
+                    datos.putExtra(LoginActivity.EXTRA_EMAIL_REGISTRADO, email);
+                    setResult(RESULT_OK, datos);
+                    finish();
+                })
+                .show();
     }
 
     private void limpiarErrores() {
