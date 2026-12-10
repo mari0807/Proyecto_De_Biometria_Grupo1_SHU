@@ -79,6 +79,19 @@ password: Text --> registrar() -->
 resultado: ResultadoAuth <--
                  |
                  |
+token: Text   --> confirmarCorreo() -->
+resultado: ResultadoAuth <--
+                 |
+                 |
+email: Text    --> solicitarRecuperacion() -->
+resultado: ResultadoAuth <--
+                 |
+                 |
+token: Text,
+password: Text --> restablecerPassword() -->
+resultado: ResultadoAuth <--
+                 |
+                 |
 email: Text,
 password: Text --> iniciarSesion() -->
 resultado: ResultadoAuth <--

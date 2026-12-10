@@ -25,7 +25,8 @@ CodigoAuth → HTTP
   OK → 200
   DATOS_INVALIDOS → 400
   CORREO_REGISTRADO → 409
-  CREDENCIALES_INVALIDAS | CUENTA_INACTIVA | SESION_INVALIDA → 401
+  CREDENCIALES_INVALIDAS | CUENTA_INACTIVA | SESION_INVALIDA | CORREO_NO_CONFIRMADO → 401
+  TOKEN_CONFIRMACION_INVALIDO | TOKEN_RECUPERACION_INVALIDO → 400
   SIN_PERMISO → 403
   zona no encontrada → 404
 ```
@@ -47,6 +48,21 @@ email: Text,
 password: Text --> registro() -->
 resultado: ResultadoAuth <--
                  |  POST /api/registro
+                 |  (sin JWT; mensaje pide confirmar el correo)
+                 |
+token: Text   --> confirmar_correo() -->
+resultado: ResultadoAuth <--
+                 |  GET /api/confirmar-correo?token=
+                 |  POST /api/confirmar-correo  { token }
+                 |
+email: Text    --> recuperar() -->
+resultado: ResultadoAuth <--
+                 |  POST /api/recuperar
+                 |
+token: Text,
+password: Text --> restablecer() -->
+resultado: ResultadoAuth <--
+                 |  POST /api/restablecer
                  |
 email: Text,
 password: Text --> login() -->

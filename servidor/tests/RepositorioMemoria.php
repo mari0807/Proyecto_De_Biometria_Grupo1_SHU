@@ -7,7 +7,7 @@ use QueAire\Database\RepositorioUsuarios;
 
 final class RepositorioMemoria implements RepositorioUsuarios
 {
-    /** @var array<int, array{id_usuario: int, nombre: string, apellidos: string, email: string, password_hash: string, foto_perfil: string, activo: bool, rol: string, id_rol: int, ultimo_acceso: ?string}> */
+    /** @var array<int, array{id_usuario: int, nombre: string, apellidos: string, email: string, password_hash: string, foto_perfil: string, activo: bool, email_confirmado: bool, token_confirmacion: string, token_confirmacion_expira: string, token_recuperacion: string, token_recuperacion_expira: string, rol: string, id_rol: int, ultimo_acceso: ?string}> */
     public array $usuarios = [];
 
     /** @var array<string, int> */
@@ -35,6 +35,34 @@ final class RepositorioMemoria implements RepositorioUsuarios
         return $this->fila($this->usuarios[$idUsuario]);
     }
 
+    public function buscarPorTokenConfirmacion(string $token): ?array
+    {
+        if ($token === '') {
+            return null;
+        }
+        foreach ($this->usuarios as $usuario) {
+            if ($usuario['token_confirmacion'] === $token) {
+                return $this->fila($usuario);
+            }
+        }
+
+        return null;
+    }
+
+    public function buscarPorTokenRecuperacion(string $token): ?array
+    {
+        if ($token === '') {
+            return null;
+        }
+        foreach ($this->usuarios as $usuario) {
+            if ($usuario['token_recuperacion'] === $token) {
+                return $this->fila($usuario);
+            }
+        }
+
+        return null;
+    }
+
     public function idRolPorNombre(string $nombreRol): ?int
     {
         return $this->roles[$nombreRol] ?? null;
@@ -45,7 +73,10 @@ final class RepositorioMemoria implements RepositorioUsuarios
         string $apellidos,
         string $email,
         string $passwordHash,
-        int $idRol
+        int $idRol,
+        bool $emailConfirmado = false,
+        ?string $tokenConfirmacion = null,
+        ?string $tokenExpiraUtc = null
     ): int {
         if ($this->buscarPorEmail($email) !== null) {
             throw new CorreoYaRegistrado();
@@ -61,6 +92,11 @@ final class RepositorioMemoria implements RepositorioUsuarios
             'password_hash' => $passwordHash,
             'foto_perfil' => '',
             'activo' => true,
+            'email_confirmado' => $emailConfirmado,
+            'token_confirmacion' => (string) ($tokenConfirmacion ?? ''),
+            'token_confirmacion_expira' => (string) ($tokenExpiraUtc ?? ''),
+            'token_recuperacion' => '',
+            'token_recuperacion_expira' => '',
             'rol' => $rol === false ? '' : (string) $rol,
             'id_rol' => $idRol,
             'ultimo_acceso' => null,
@@ -107,6 +143,8 @@ final class RepositorioMemoria implements RepositorioUsuarios
     {
         if (isset($this->usuarios[$idUsuario])) {
             $this->usuarios[$idUsuario]['activo'] = false;
+            $this->usuarios[$idUsuario]['token_confirmacion'] = '';
+            $this->usuarios[$idUsuario]['token_confirmacion_expira'] = '';
         }
     }
 
@@ -120,7 +158,14 @@ final class RepositorioMemoria implements RepositorioUsuarios
         $salida = [];
         foreach ($this->usuarios as $usuario) {
             $n = $this->fila($usuario);
-            unset($n['password_hash']);
+            unset(
+                $n['password_hash'],
+                $n['token_confirmacion'],
+                $n['token_confirmacion_expira'],
+                $n['token_recuperacion'],
+                $n['token_recuperacion_expira'],
+                $n['email_confirmado']
+            );
             $salida[] = $n;
         }
         usort($salida, static fn (array $a, array $b): int => $a['id_usuario'] <=> $b['id_usuario']);
@@ -166,9 +211,61 @@ final class RepositorioMemoria implements RepositorioUsuarios
         }
     }
 
+    public function reiniciarRegistroPendiente(
+        int $idUsuario,
+        string $nombre,
+        string $apellidos,
+        string $passwordHash,
+        string $tokenConfirmacion,
+        string $tokenExpiraUtc
+    ): void {
+        if (!isset($this->usuarios[$idUsuario])) {
+            return;
+        }
+        $this->usuarios[$idUsuario]['nombre'] = $nombre;
+        $this->usuarios[$idUsuario]['apellidos'] = $apellidos;
+        $this->usuarios[$idUsuario]['password_hash'] = $passwordHash;
+        $this->usuarios[$idUsuario]['activo'] = true;
+        $this->usuarios[$idUsuario]['email_confirmado'] = false;
+        $this->usuarios[$idUsuario]['token_confirmacion'] = $tokenConfirmacion;
+        $this->usuarios[$idUsuario]['token_confirmacion_expira'] = $tokenExpiraUtc;
+    }
+
+    public function marcarEmailConfirmado(int $idUsuario): void
+    {
+        if (!isset($this->usuarios[$idUsuario])) {
+            return;
+        }
+        $this->usuarios[$idUsuario]['email_confirmado'] = true;
+        $this->usuarios[$idUsuario]['token_confirmacion'] = '';
+        $this->usuarios[$idUsuario]['token_confirmacion_expira'] = '';
+    }
+
+    public function guardarTokenRecuperacion(
+        int $idUsuario,
+        string $tokenRecuperacion,
+        string $tokenExpiraUtc
+    ): void {
+        if (!isset($this->usuarios[$idUsuario])) {
+            return;
+        }
+        $this->usuarios[$idUsuario]['token_recuperacion'] = $tokenRecuperacion;
+        $this->usuarios[$idUsuario]['token_recuperacion_expira'] = $tokenExpiraUtc;
+    }
+
+    public function restablecerPasswordConToken(int $idUsuario, string $passwordHash): void
+    {
+        if (!isset($this->usuarios[$idUsuario])) {
+            return;
+        }
+        $this->usuarios[$idUsuario]['password_hash'] = $passwordHash;
+        $this->usuarios[$idUsuario]['token_recuperacion'] = '';
+        $this->usuarios[$idUsuario]['token_recuperacion_expira'] = '';
+    }
+
     /**
-     * @param array{id_usuario: int, nombre: string, apellidos: string, email: string, password_hash: string, foto_perfil?: string, activo: bool, rol: string} $usuario
-     * @return array{id_usuario: int, nombre: string, apellidos: string, email: string, password_hash: string, foto_perfil: string, activo: bool, rol: string}
+     * @param array{id_usuario: int, nombre: string, apellidos: string, email: string, password_hash: string, foto_perfil?: string, activo: bool, email_confirmado?: bool, token_confirmacion?: string, token_confirmacion_expira?: string, token_recuperacion?: string, token_recuperacion_expira?: string, rol: string} $usuario
+     * @return array{id_usuario: int, nombre: string, apellidos: string, email: string, password_hash: string, foto_perfil: string, activo: bool, email_confirmado: bool, token_confirmacion: string, token_confirmacion_expira: string, token_recuperacion: string, token_recuperacion_expira: string, rol: string}
      */
     private function fila(array $usuario): array
     {
@@ -180,6 +277,11 @@ final class RepositorioMemoria implements RepositorioUsuarios
             'password_hash' => $usuario['password_hash'],
             'foto_perfil' => (string) ($usuario['foto_perfil'] ?? ''),
             'activo' => $usuario['activo'],
+            'email_confirmado' => (bool) ($usuario['email_confirmado'] ?? false),
+            'token_confirmacion' => (string) ($usuario['token_confirmacion'] ?? ''),
+            'token_confirmacion_expira' => (string) ($usuario['token_confirmacion_expira'] ?? ''),
+            'token_recuperacion' => (string) ($usuario['token_recuperacion'] ?? ''),
+            'token_recuperacion_expira' => (string) ($usuario['token_recuperacion_expira'] ?? ''),
             'rol' => $usuario['rol'],
         ];
     }

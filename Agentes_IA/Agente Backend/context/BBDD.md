@@ -15,7 +15,7 @@ El agente **no** diseña el esquema: implementa el SQL según ## Diseño.
 
 ## Diseño
 
-MariaDB 10.4+ (XAMPP), InnoDB, `utf8mb4_unicode_ci`. Fechas **UTC** con `DATETIME`. Valores/coords en `DECIMAL` (no `FLOAT`). Auth JWT sin tabla `SESION` (TTL 10 min en config).
+MariaDB/MySQL (Plesk UPV u otro hosting), InnoDB, `utf8mb4_unicode_ci`. Fechas **UTC** con `DATETIME`. Valores/coords en `DECIMAL` (no `FLOAT`). Auth JWT sin tabla `SESION` (TTL 10 min en config).
 
 En schema ahora: `ROLES`, `USUARIO`, `CONTAMINANTE`, `UMBRAL`, `NODO_SENSOR`, `MEDICION`.
 Previsto (aún no en schema): `ESTACION_OFICIAL`, `MEDICION_OFICIAL`.
@@ -47,6 +47,8 @@ CONSTRAINTS:
 ====================================================================================
 TABLE: USUARIO
 DESCRIPTION: Cuentas. `foto_perfil` = ruta relativa; `activo` = soft delete.
+  Registro web exige `email_confirmado = TRUE` para login. Tokens por correo (SMTP):
+  confirmación de cuenta y recuperación de contraseña (caducidad UTC).
 COLUMNS:
 + id_usuario | INT UNSIGNED | NOT NULL | AUTO_INCREMENT
 + nombre | VARCHAR(100) | NOT NULL | -
@@ -56,6 +58,11 @@ COLUMNS:
 + id_rol | INT UNSIGNED | NOT NULL | -
 + foto_perfil | VARCHAR(255) | NULL | -
 + activo | BOOLEAN | NOT NULL | TRUE
++ email_confirmado | BOOLEAN | NOT NULL | FALSE
++ token_confirmacion | CHAR(64) | NULL | -
++ token_confirmacion_expira | DATETIME | NULL | -
++ token_recuperacion | CHAR(64) | NULL | -
++ token_recuperacion_expira | DATETIME | NULL | -
 + fecha_registro | DATETIME | NOT NULL | CURRENT_TIMESTAMP
 + ultimo_acceso | DATETIME | NULL | -
 PRIMARY KEY: id_usuario
@@ -63,6 +70,8 @@ FOREIGN KEYS:
 + id_rol -> ROLES(id_rol) | ON DELETE RESTRICT ON UPDATE RESTRICT
 CONSTRAINTS:
 + UNIQUE (email)
++ UNIQUE (token_confirmacion)
++ UNIQUE (token_recuperacion)
 + CHECK (email LIKE '%_@_%._%')
 ====================================================================================
 

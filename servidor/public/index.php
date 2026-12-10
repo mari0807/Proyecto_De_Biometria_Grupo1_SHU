@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use QueAire\BusinessLogic\CorreoArchivo;
+use QueAire\BusinessLogic\CorreoPhpMail;
+use QueAire\BusinessLogic\CorreoSmtp;
 use QueAire\BusinessLogic\Logica;
 use QueAire\Communication\ApiAuth;
 use QueAire\Communication\ApiMapa;
@@ -17,6 +20,10 @@ require dirname(__DIR__) . '/src/database/UsuarioRepositorio.php';
 require dirname(__DIR__) . '/src/database/MedicionRepositorio.php';
 require dirname(__DIR__) . '/src/business_logic/ResultadoAuth.php';
 require dirname(__DIR__) . '/src/business_logic/Token.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoEnviador.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoArchivo.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoPhpMail.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoSmtp.php';
 require dirname(__DIR__) . '/src/business_logic/Logica.php';
 require dirname(__DIR__) . '/src/communication/ApiAuth.php';
 require dirname(__DIR__) . '/src/communication/ApiMapa.php';
@@ -40,7 +47,7 @@ if ($metodo === 'OPTIONS') {
     exit;
 }
 
-/** @var array{db: array{host: string, puerto: string, nombre: string, usuario: string, password: string}, auth_secreto: string, token_ttl: int} $config */
+/** @var array{db: array{host: string, puerto: string, nombre: string, usuario: string, password: string}, auth_secreto: string, token_ttl: int, confirmacion_ttl?: int, url_base?: string, correo_modo?: string, smtp?: array{host?: string, puerto?: string|int, usuario?: string, password?: string, from?: string, from_nombre?: string}} $config */
 $config = require dirname(__DIR__) . '/config.php';
 
 try {
@@ -55,16 +62,53 @@ try {
     exit;
 }
 
+$smtp = is_array($config['smtp'] ?? null) ? $config['smtp'] : [];
+$hostSmtp = trim((string) ($smtp['host'] ?? ''));
+$modoCorreo = strtolower(trim((string) ($config['correo_modo'] ?? '')));
+if ($modoCorreo === '') {
+    $modoCorreo = $hostSmtp !== '' ? 'smtp' : 'archivo';
+}
+
+if ($modoCorreo === 'smtp' && $hostSmtp !== '') {
+    $correo = new CorreoSmtp(
+        $hostSmtp,
+        (int) ($smtp['puerto'] ?? 587),
+        (string) ($smtp['usuario'] ?? ''),
+        (string) ($smtp['password'] ?? ''),
+        (string) ($smtp['from'] ?? ($smtp['usuario'] ?? 'noreply@localhost')),
+        (string) ($smtp['from_nombre'] ?? 'QuéAire')
+    );
+} elseif ($modoCorreo === 'php') {
+    $correo = new CorreoPhpMail(
+        (string) ($smtp['from'] ?? ''),
+        (string) ($smtp['from_nombre'] ?? 'QuéAire')
+    );
+} else {
+    $correo = new CorreoArchivo(dirname(__DIR__) . '/tmp/correos');
+}
+
+$urlBase = trim((string) ($config['url_base'] ?? ''));
+if ($urlBase === '') {
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (isset($_SERVER['SERVER_PORT']) && (string) $_SERVER['SERVER_PORT'] === '443');
+    $scheme = $https ? 'https' : 'http';
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    $urlBase = $scheme . '://' . $host;
+}
+
 $logica = new Logica(
     new UsuarioRepositorio($pdo),
     $config['auth_secreto'],
     $config['token_ttl'],
     null,
-    new MedicionRepositorio($pdo)
+    new MedicionRepositorio($pdo),
+    48,
+    $correo,
+    (int) ($config['confirmacion_ttl'] ?? 86400),
+    $urlBase
 );
 $api = new ApiAuth($logica);
 $apiMapa = new ApiMapa($logica);
-
 
 $ruta = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $ruta = is_string($ruta) ? $ruta : '/';

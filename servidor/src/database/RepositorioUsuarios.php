@@ -15,6 +15,11 @@ interface RepositorioUsuarios
      *   password_hash: string,
      *   foto_perfil: string,
      *   activo: bool,
+     *   email_confirmado: bool,
+     *   token_confirmacion: string,
+     *   token_confirmacion_expira: string,
+     *   token_recuperacion: string,
+     *   token_recuperacion_expira: string,
      *   rol: string
      * }|null
      */
@@ -29,10 +34,53 @@ interface RepositorioUsuarios
      *   password_hash: string,
      *   foto_perfil: string,
      *   activo: bool,
+     *   email_confirmado: bool,
+     *   token_confirmacion: string,
+     *   token_confirmacion_expira: string,
+     *   token_recuperacion: string,
+     *   token_recuperacion_expira: string,
      *   rol: string
      * }|null
      */
     public function buscarPorId(int $idUsuario): ?array;
+
+    /**
+     * @return array{
+     *   id_usuario: int,
+     *   nombre: string,
+     *   apellidos: string,
+     *   email: string,
+     *   password_hash: string,
+     *   foto_perfil: string,
+     *   activo: bool,
+     *   email_confirmado: bool,
+     *   token_confirmacion: string,
+     *   token_confirmacion_expira: string,
+     *   token_recuperacion: string,
+     *   token_recuperacion_expira: string,
+     *   rol: string
+     * }|null
+     */
+    public function buscarPorTokenConfirmacion(string $token): ?array;
+
+    /**
+     * @return array{
+     *   id_usuario: int,
+     *   nombre: string,
+     *   apellidos: string,
+     *   email: string,
+     *   password_hash: string,
+     *   foto_perfil: string,
+     *   activo: bool,
+     *   email_confirmado: bool,
+     *   token_confirmacion: string,
+     *   token_confirmacion_expira: string,
+     *   token_recuperacion: string,
+     *   token_recuperacion_expira: string,
+     *   rol: string
+     * }|null
+     */
+    public function buscarPorTokenRecuperacion(string $token): ?array;
 
     public function idRolPorNombre(string $nombreRol): ?int;
 
@@ -44,7 +92,10 @@ interface RepositorioUsuarios
         string $apellidos,
         string $email,
         string $passwordHash,
-        int $idRol
+        int $idRol,
+        bool $emailConfirmado = false,
+        ?string $tokenConfirmacion = null,
+        ?string $tokenExpiraUtc = null
     ): int;
 
     public function registrarAcceso(int $idUsuario, string $fechaUtc): void;
@@ -93,4 +144,24 @@ interface RepositorioUsuarios
     ): void;
 
     public function actualizarPassword(int $idUsuario, string $passwordHash): void;
+
+    /** Reinicia registro pendiente / reactivación tras baja. */
+    public function reiniciarRegistroPendiente(
+        int $idUsuario,
+        string $nombre,
+        string $apellidos,
+        string $passwordHash,
+        string $tokenConfirmacion,
+        string $tokenExpiraUtc
+    ): void;
+
+    public function marcarEmailConfirmado(int $idUsuario): void;
+
+    public function guardarTokenRecuperacion(
+        int $idUsuario,
+        string $tokenRecuperacion,
+        string $tokenExpiraUtc
+    ): void;
+
+    public function restablecerPasswordConToken(int $idUsuario, string $passwordHash): void;
 }

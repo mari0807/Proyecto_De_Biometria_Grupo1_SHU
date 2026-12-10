@@ -35,31 +35,18 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 ## Poner en marcha el backend
 
-1. Ejecutar como **administrador** `activar-xampp.bat` (raíz del repo): crea los
-   alias de Apache a través de un enlace ASCII (`C:\xampp\queaire_repo`, necesario
-   si la ruta del repo lleva acentos), los enlaces de `htdocs` y la regla de
-   firewall del puerto 80.
-2. En el panel de XAMPP: **Start Apache** y **Start MySQL**.
-3. Importar `bd/schema.sql` y `bd/seed.sql` si aún no lo está (ver `bd/README.md`).
+El backend del grupo está en Plesk UPV.
 
-Con eso la API queda en `http://localhost/api` y, desde el móvil en la misma
-WiFi, en `http://TU_IP/api` (la IP del PC se ve con `ipconfig`).
-
-Alternativa sin Apache, con el servidor PHP integrado (puerto 8080):
-
-```powershell
-C:\xampp\php\php.exe -S 0.0.0.0:8080 -t servidor\public
-```
+URL pública: `https://rsanrod1.upv.edu.es`  
+API: `https://rsanrod1.upv.edu.es/api/`
 
 ### Configurar el servidor en la app
 
-La pantalla de inicio de sesión tiene un campo **Servidor**: cada miembro del
-equipo escribe la URL del backend de **su** PC y la app la recuerda (no hay que
-recompilar; el registro usa la misma URL):
+En la pantalla de inicio de sesión, campo **Servidor**:
 
-- **Móvil físico (misma WiFi):** la IP del PC, p. ej. `http://192.168.0.200`.
-- **Emulador con Apache (puerto 80):** `http://10.0.2.2` (valor por defecto).
-- **Servidor PHP integrado (8080):** las mismas URLs terminadas en `:8080`.
+`https://rsanrod1.upv.edu.es`
+
+(sin `/api` al final). La app lo recuerda; no hace falta recompilar.
 
 ## Usuarios de prueba
 

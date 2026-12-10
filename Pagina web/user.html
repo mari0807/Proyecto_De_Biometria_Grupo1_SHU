@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="user.css">
-    <link rel="stylesheet" href="acceso.css">
+    <link rel="stylesheet" href="acceso.css?v=2">
     <link rel="stylesheet" href="interaccion.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -236,21 +236,21 @@
         <div class="carrier-heading">
           <p class="eyebrow">ACCESO</p>
           <h2 id="recuperar-title">¿Olvidaste tu contraseña?</h2>
-          <p>Escríbenos y un administrador se pondrá en contacto contigo pronto.</p>
+          <p>Te enviaremos un enlace a tu correo para elegir una nueva contraseña.</p>
         </div>
         <article class="carrier-form-card solo">
-          <p class="recuperar-aviso">
-            Envía un correo a
-            <a href="mailto:shu@gmail.com">shu@gmail.com</a>
-            indicando el email de tu cuenta. Un admin te ayudará a recuperar el acceso.
-          </p>
-          <a class="carrier-submit" href="mailto:shu@gmail.com?subject=Recuperar%20contrase%C3%B1a%20Qu%C3%A9Aire">Escribir a soporte</a>
+          <form id="form-recuperar">
+            <label for="recuperar-email">Correo electrónico</label>
+            <input id="recuperar-email" name="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required>
+            <button class="carrier-submit" type="submit">Enviar enlace</button>
+            <p class="form-message" id="recuperar-message" hidden></p>
+          </form>
           <p class="auth-switch"><a href="#login">Volver a iniciar sesión</a></p>
         </article>
       </div>
     </section>
 
-    <script type="module" src="js/acceso.js"></script>
+    <script type="module" src="js/acceso.js?v=2"></script>
     <script type="module" src="js/mapa.js"></script>
   </body>
 </html>

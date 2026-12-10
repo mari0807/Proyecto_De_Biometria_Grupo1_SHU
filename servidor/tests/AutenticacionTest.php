@@ -9,6 +9,8 @@ require dirname(__DIR__) . '/src/database/CorreoYaRegistrado.php';
 require dirname(__DIR__) . '/src/database/RepositorioUsuarios.php';
 require dirname(__DIR__) . '/src/business_logic/ResultadoAuth.php';
 require dirname(__DIR__) . '/src/business_logic/Token.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoEnviador.php';
+require dirname(__DIR__) . '/src/business_logic/CorreoArchivo.php';
 require dirname(__DIR__) . '/src/business_logic/Logica.php';
 require dirname(__DIR__) . '/src/communication/ApiAuth.php';
 require __DIR__ . '/RepositorioMemoria.php';
@@ -29,7 +31,17 @@ function afirmar(bool $condicion, string $mensaje): void
 
 function auth(RepositorioMemoria $repo, ?callable $reloj = null): Logica
 {
-    return new Logica($repo, 'secreto-test', 3600, $reloj);
+    $correo = new \QueAire\BusinessLogic\CorreoArchivo(sys_get_temp_dir() . '/queaire-correos-test');
+
+    return new Logica($repo, 'secreto-test', 3600, $reloj, null, 48, $correo, 86400, 'http://localhost');
+}
+
+function confirmarUsuario(RepositorioMemoria $repo, Logica $servicio, int $id): void
+{
+    $token = $repo->usuarios[$id]['token_confirmacion'] ?? '';
+    afirmar($token !== '', 'hay token de confirmación para el usuario ' . $id);
+    $ok = $servicio->confirmarCorreo($token);
+    afirmar($ok->ok, 'confirma correo del usuario ' . $id);
 }
 
 $repo = new RepositorioMemoria();
@@ -52,9 +64,17 @@ $emailMalo = $servicio->registrar('Ana', 'Pérez', 'ana-correo', CLAVE_OK);
 afirmar($emailMalo->mensaje === 'El correo electrónico no tiene un formato correcto.', 'H10 valida el formato del correo');
 
 $creada = $servicio->registrar('Ana', 'Pérez', 'Ana@Correo.com', CLAVE_OK);
-afirmar($creada->ok && $creada->mensaje === 'Cuenta creada correctamente.', 'H10 confirma el registro');
+afirmar($creada->ok && str_contains($creada->mensaje, 'correo'), 'H10 pide confirmar el correo');
 afirmar($creada->usuario['rol'] === 'usuario' && $creada->usuario['email'] === 'ana@correo.com', 'H10 asigna rol usuario y normaliza el email');
 afirmar(!array_key_exists('password_hash', $creada->usuario), 'H10 no devuelve password_hash');
+
+$sinConfirmar = $servicio->iniciarSesion('ana@correo.com', CLAVE_OK);
+afirmar($sinConfirmar->codigo === 'correo_no_confirmado', 'H10/H12 bloquea login sin confirmar correo');
+
+$reenvio = $servicio->registrar('Ana', 'Pérez', 'ana@correo.com', CLAVE_OK);
+afirmar($reenvio->ok, 'H10 reenvía confirmación si aún no está confirmada');
+
+confirmarUsuario($repo, $servicio, 1);
 
 $duplicado = $servicio->registrar('Ana', 'Pérez', 'ana@correo.com', CLAVE_OK);
 afirmar($duplicado->codigo === 'correo_registrado', 'H10 informa si el correo ya está registrado');
@@ -86,8 +106,21 @@ afirmar($servicio->cerrarSesion('token-roto') === false, 'H25 no da por válido 
     'email' => 'luis@correo.com',
     'password' => CLAVE_OK,
 ], null);
-afirmar($estadoRegistro === 200 && ($cuerpoRegistro['mensaje'] ?? '') === 'Cuenta creada correctamente.', 'API registro 200');
+afirmar($estadoRegistro === 200 && str_contains((string) ($cuerpoRegistro['mensaje'] ?? ''), 'correo'), 'API registro 200 pide confirmar correo');
 afirmar(!isset($cuerpoRegistro['usuario']['password_hash']), 'API registro no filtra el hash');
+
+[$estadoPendiente, ] = $api->manejar('POST', '/api/login', [
+    'email' => 'luis@correo.com',
+    'password' => CLAVE_OK,
+], null);
+afirmar($estadoPendiente === 401, 'API login sin confirmar 401');
+
+$idLuisPendiente = (int) ($cuerpoRegistro['usuario']['id_usuario'] ?? 0);
+$tokenLuis = $repo->usuarios[$idLuisPendiente]['token_confirmacion'] ?? '';
+$_GET['token'] = $tokenLuis;
+[$estadoConfirm, $cuerpoConfirm] = $api->manejar('GET', '/api/confirmar-correo', null, null);
+unset($_GET['token']);
+afirmar($estadoConfirm === 200 && ($cuerpoConfirm['ok'] ?? false), 'API confirmar correo 200');
 
 [$estadoDup, ] = $api->manejar('POST', '/api/registro', [
     'nombre' => 'Luis',
@@ -134,9 +167,11 @@ $authAdmin = auth($repoAdmin);
 $authAdmin->registrar('Admin', 'Root', 'root@correo.com', CLAVE_OK);
 $repoAdmin->usuarios[1]['rol'] = 'admin';
 $repoAdmin->usuarios[1]['id_rol'] = 1;
+confirmarUsuario($repoAdmin, $authAdmin, 1);
 $loginAdmin = $authAdmin->iniciarSesion('root@correo.com', CLAVE_OK);
 $tokenAdmin = $loginAdmin->token;
 $authAdmin->registrar('User', 'One', 'u1@correo.com', CLAVE_OK);
+confirmarUsuario($repoAdmin, $authAdmin, 2);
 $idCliente = 2;
 $listaCliente = $servicio->listarUsuarios($tokenPerfil);
 afirmar($listaCliente['codigo'] === 'sin_permiso', 'listar usuarios exige admin');
@@ -157,6 +192,18 @@ $borrarYo = $authAdmin->borrarUsuarioAdmin($tokenAdmin, 1);
 afirmar($borrarYo->codigo === 'datos_invalidos', 'admin no puede borrarse a sí mismo');
 
 $idLuis = $perfilOk->usuario['id_usuario'];
+$pedirRecup = $servicio->solicitarRecuperacion('ana@correo.com');
+afirmar($pedirRecup->ok && str_contains($pedirRecup->mensaje, 'enlace'), 'recuperación responde mensaje genérico');
+$tokenRecup = $repo->usuarios[1]['token_recuperacion'] ?? '';
+afirmar($tokenRecup !== '', 'se genera token de recuperación');
+$nuevaClave = 'Nueva1234!';
+$restablece = $servicio->restablecerPassword($tokenRecup, $nuevaClave);
+afirmar($restablece->ok, 'restablece la contraseña con el token');
+$loginNueva = $servicio->iniciarSesion('ana@correo.com', $nuevaClave);
+afirmar($loginNueva->ok, 'login con la contraseña nueva');
+[$httpRecup, $jsonRecup] = $api->manejar('POST', '/api/recuperar', ['email' => 'fantasma@correo.com'], null);
+afirmar($httpRecup === 200 && ($jsonRecup['ok'] ?? false), 'API recuperar no revela si el email existe');
+
 $borrarMal = $servicio->borrarCuenta($tokenPerfil, 'otra');
 afirmar($borrarMal->codigo === 'credenciales_invalidas', 'borrar cuenta exige la contraseña');
 [$httpBorrar, $jsonBorrar] = $api->manejar('DELETE', '/api/cuenta', ['password' => CLAVE_OK], 'Bearer ' . $tokenPerfil);

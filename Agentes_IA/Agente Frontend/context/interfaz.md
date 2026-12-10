@@ -40,9 +40,21 @@ password: Text --> registrar() -->
                  |
                  |
                  | mostrar_exito_registro() -->
+                 |  (pide revisar el correo; no inicia sesión)
+                 |
+                 |
+token: Text   --> confirmar_correo() -->
+                 |  confirmar.html?token=
                  |
                  |
                  | mostrar_recuperacion() -->
+                 |
+email: Text    --> solicitar_recuperacion() -->
+                 |
+                 |
+token: Text,
+password: Text --> restablecer_password() -->
+                 |  restablecer.html?token=
                  |
                  |
                  | abrir_menu_perfil() -->
@@ -66,8 +78,10 @@ id_nodo: N   --> obtener_detalle_zona() -->
 ```
 
 Login OK → `admin.html` si rol `admin`, si no sigue en `user.html`.
-Registro OK → pantalla «¡Te has registrado con éxito!» y entra.
-Recuperar: solo aviso a soporte (sin API). Biometría visible, no autentica.
+Registro OK → aviso «revisa tu correo para confirmar»; no entra hasta confirmar.
+Confirmación OK (`confirmar.html`) → mensaje y enlace a login.
+Recuperar: formulario con email → correo SMTP con enlace; `restablecer.html` pide nueva contraseña.
+Biometría visible, no autentica.
 
 ### PaginaPerfil (`perfil.html`)
 

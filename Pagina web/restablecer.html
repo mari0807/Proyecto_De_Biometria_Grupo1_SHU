@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Restablecer contraseña | QuéAire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="user.css">
+    <link rel="stylesheet" href="acceso.css">
+  </head>
+  <body>
+    <section class="carrier-access standalone" aria-labelledby="restablecer-title">
+      <div class="wrap narrow">
+        <div class="auth-page-brand">
+          <a class="brand" href="user.html" aria-label="QuéAire">
+            <img class="brand-logo" src="logo.png" alt="QuéAire">
+          </a>
+        </div>
+        <div class="carrier-heading">
+          <p class="eyebrow">ACCESO</p>
+          <h2 id="restablecer-title">Nueva contraseña</h2>
+          <p>Elige una contraseña nueva para tu cuenta de portador.</p>
+        </div>
+        <article class="carrier-form-card solo">
+          <form id="form-restablecer">
+            <div class="label-con-info">
+              <label for="restablecer-password">Contraseña nueva</label>
+              <span class="info-wrap" id="restablecer-password-info"></span>
+            </div>
+            <input id="restablecer-password" name="password" type="password" autocomplete="new-password" placeholder="Ej. QueAire1!" required>
+            <ul class="password-reqs live" id="restablecer-password-reqs" aria-live="polite"></ul>
+            <p class="form-message" id="restablecer-password-error" hidden></p>
+
+            <label for="restablecer-password2">Repetir contraseña</label>
+            <input id="restablecer-password2" name="password2" type="password" autocomplete="new-password" placeholder="Repite la contraseña" required>
+            <p class="form-message" id="restablecer-match-error" hidden></p>
+
+            <button class="carrier-submit" type="submit">Guardar contraseña</button>
+            <p class="form-message" id="restablecer-message" hidden></p>
+          </form>
+          <p class="auth-switch"><a href="user.html#login">Volver a iniciar sesión</a></p>
+        </article>
+      </div>
+    </section>
+    <script type="module">
+      import { logicaProxy } from "./js/logicaProxy.js";
+      import {
+        validarPassword,
+        htmlInfoPassword,
+        montarInfoPassword,
+        montarChecklistPassword,
+        REQUISITOS,
+      } from "./js/password.js";
+
+      const form = document.querySelector("#form-restablecer");
+      const mensaje = document.querySelector("#restablecer-message");
+      const errorPassword = document.querySelector("#restablecer-password-error");
+      const errorMatch = document.querySelector("#restablecer-match-error");
+      const inputPassword = document.querySelector("#restablecer-password");
+      const inputPassword2 = document.querySelector("#restablecer-password2");
+      const info = document.querySelector("#restablecer-password-info");
+      const listaReqs = document.querySelector("#restablecer-password-reqs");
+      const token = new URLSearchParams(location.search).get("token") || "";
+
+      if (info) {
+        info.innerHTML = htmlInfoPassword("restablecer-password-tip");
+        montarInfoPassword(info);
+      }
+      if (listaReqs) {
+        listaReqs.innerHTML = REQUISITOS.map((r) => `<li data-req="${r.id}">${r.texto}</li>`).join("");
+        montarChecklistPassword(inputPassword, listaReqs);
+      }
+
+      function mostrar(elemento, texto, ok) {
+        if (!elemento) return;
+        elemento.hidden = false;
+        elemento.textContent = texto;
+        elemento.classList.toggle("ok", ok);
+        elemento.classList.toggle("error", !ok);
+      }
+
+      form?.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        const datos = new FormData(form);
+        const password = String(datos.get("password") || "");
+        const password2 = String(datos.get("password2") || "");
+
+        const fallo = validarPassword(password);
+        if (fallo) {
+          mostrar(errorPassword, fallo, false);
+          errorMatch.hidden = true;
+          mensaje.hidden = true;
+          return;
+        }
+        errorPassword.hidden = true;
+
+        if (password !== password2) {
+          mostrar(errorMatch, "Las contraseñas no coinciden.", false);
+          mensaje.hidden = true;
+          inputPassword2.focus();
+          return;
+        }
+        errorMatch.hidden = true;
+
+        const boton = form.querySelector("button[type=submit]");
+        boton.disabled = true;
+        const resultado = await logicaProxy.restablecerPassword(token, password);
+        boton.disabled = false;
+        if (resultado.obsoleta) return;
+        mostrar(mensaje, resultado.mensaje, resultado.ok);
+        if (resultado.ok) {
+          setTimeout(() => location.assign("user.html#login"), 1800);
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -10,12 +10,14 @@ import {
 
 const formLogin = document.querySelector("#form-login");
 const formRegistro = document.querySelector("#form-registro");
+const formRecuperar = document.querySelector("#form-recuperar");
 const infoRegistro = document.querySelector("#register-password-info");
 const listaReqs = document.querySelector("#register-password-reqs");
 const inputRegistroPassword = document.querySelector("#register-password");
 const errorPasswordRegistro = document.querySelector("#register-password-error");
 const mensajeLogin = document.querySelector("#login-message");
 const mensajeRegistro = document.querySelector("#register-message");
+const mensajeRecuperar = document.querySelector("#recuperar-message");
 const authGuest = document.querySelector("#auth-guest");
 const volverPanel = document.querySelector("#volver-panel");
 
@@ -37,7 +39,7 @@ function destinoTrasLogin(rol) {
   return rol === "admin" ? "admin.html" : "user.html";
 }
 
-function mostrarRegistroExito(destino) {
+function mostrarRegistroPendienteConfirmacion() {
   document.querySelector("#registro-exito")?.remove();
   const capa = document.createElement("div");
   capa.id = "registro-exito";
@@ -46,14 +48,20 @@ function mostrarRegistroExito(destino) {
   capa.setAttribute("aria-live", "polite");
   capa.innerHTML = `
     <div class="registro-exito-card">
-      <div class="registro-exito-check" aria-hidden="true">✓</div>
-      <h2>¡Te has registrado con éxito!</h2>
-      <p>Tu cuenta ya está lista. En un momento entramos…</p>
+      <div class="registro-exito-check" aria-hidden="true">✉</div>
+      <h2>Revisa tu correo</h2>
+      <p>Te hemos enviado un enlace para confirmar tu cuenta. Hasta entonces no podrás iniciar sesión.</p>
+      <button type="button" class="registro-exito-cta" id="registro-exito-login">Ir a iniciar sesión</button>
     </div>
   `;
   document.body.appendChild(capa);
-  location.hash = "";
-  setTimeout(() => location.assign(destino), 2200);
+  if (location.hash) {
+    history.replaceState(null, "", `${location.pathname}${location.search}`);
+  }
+  document.querySelector("#registro-exito-login")?.addEventListener("click", () => {
+    capa.remove();
+    location.assign("user.html#login");
+  });
 }
 
 const menuPerfil = montarMenuPerfil({
@@ -138,17 +146,25 @@ formRegistro?.addEventListener("submit", async (evento) => {
     mostrar(mensajeRegistro, resultado.mensaje, false);
     return;
   }
-  const sesion = await logicaProxy.iniciarSesion(email, password);
-  if (sesion.obsoleta) {
-    boton.disabled = false;
+  boton.disabled = false;
+  formRegistro.reset();
+  mostrarRegistroPendienteConfirmacion();
+});
+
+formRecuperar?.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const datos = new FormData(formRecuperar);
+  const email = String(datos.get("email") || "").trim();
+  if (!email) {
+    mostrar(mensajeRecuperar, "Indica el correo de tu cuenta.", false);
     return;
   }
-  if (!sesion.ok) {
-    boton.disabled = false;
-    mostrarRegistroExito("user.html#login");
-    return;
-  }
-  mostrarRegistroExito(destinoTrasLogin(sesion.usuario.rol));
+  const boton = formRecuperar.querySelector("button[type=submit]");
+  boton.disabled = true;
+  const resultado = await logicaProxy.solicitarRecuperacion(email);
+  boton.disabled = false;
+  if (resultado.obsoleta) return;
+  mostrar(mensajeRecuperar, resultado.mensaje, resultado.ok);
 });
 
 pintarSesion(null);

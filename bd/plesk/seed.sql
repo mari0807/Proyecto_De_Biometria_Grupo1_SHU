@@ -28,18 +28,19 @@ ON DUPLICATE KEY UPDATE
 -- ----------------------------------------------------------------------------
 -- 2) USUARIOS DE PRUEBA  (contrasena: 1234 para los tres)
 -- ----------------------------------------------------------------------------
-INSERT INTO USUARIO (nombre, apellidos, email, password_hash, id_rol) VALUES
+INSERT INTO USUARIO (nombre, apellidos, email, password_hash, id_rol, email_confirmado) VALUES
   ('Admin',   'QueAire', 'admin@email.com',
-   '$2y$10$ZMY/mBqCKxeF4hbnnKxCkebVXdIp/xd7.FnoRE8GVj0TsQrcmh6eO', 1),
+   '$2y$10$ZMY/mBqCKxeF4hbnnKxCkebVXdIp/xd7.FnoRE8GVj0TsQrcmh6eO', 1, TRUE),
   ('Tecnico', 'QueAire', 'tecnico@email.com',
-   '$2y$10$q4q57LI1w1ZPd25y091kSuPtFDli7JjzYUlYEWdD0mYh4Rdm7Ivey', 2),
+   '$2y$10$q4q57LI1w1ZPd25y091kSuPtFDli7JjzYUlYEWdD0mYh4Rdm7Ivey', 2, TRUE),
   ('Cliente', 'QueAire', 'cliente@email.com',
-   '$2y$10$KstHsuP1QFlSL8.bDWugwORqQvNgnQrv4ZPI9hsQG5BOWdVpuOlXO', 3)
+   '$2y$10$KstHsuP1QFlSL8.bDWugwORqQvNgnQrv4ZPI9hsQG5BOWdVpuOlXO', 3, TRUE)
 ON DUPLICATE KEY UPDATE
-  nombre    = VALUES(nombre),
-  apellidos = VALUES(apellidos),
-  id_rol    = VALUES(id_rol),
-  activo    = TRUE;
+  nombre           = VALUES(nombre),
+  apellidos        = VALUES(apellidos),
+  id_rol           = VALUES(id_rol),
+  activo           = TRUE,
+  email_confirmado = TRUE;
 
 -- ----------------------------------------------------------------------------
 -- 3) CONTAMINANTES (IDs fijos)

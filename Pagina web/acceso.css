@@ -15,8 +15,33 @@
   backdrop-filter: blur(4px);
 }
 
-.carrier-access:target {
+.carrier-access:target,
+.carrier-access.standalone {
   display: grid;
+}
+
+/* Páginas sueltas (confirmar / restablecer): mismo modal, fondo de marca */
+.carrier-access.standalone {
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, #198db133, transparent 55%),
+    linear-gradient(165deg, #0f3a5c 0%, #155b91 42%, #198db1 100%);
+}
+
+.carrier-access.standalone > .wrap {
+  margin: auto;
+}
+
+.auth-page-brand {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 18px;
+}
+
+.auth-page-brand .brand-logo {
+  width: 148px;
+  height: auto;
 }
 
 .carrier-backdrop {
@@ -387,6 +412,27 @@ a.carrier-submit {
   margin: 0;
   color: #e7f5fb;
   font: 500 clamp(15px, 3.2vw, 20px)/1.45 "DM Sans", Arial, sans-serif;
+}
+
+.registro-exito-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 32px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--deep, #155b91);
+  font: 700 14px/1 "DM Sans", Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 8px 24px #0b2a4033;
+}
+
+.registro-exito-cta:hover {
+  background: #eaf6fa;
 }
 
 @keyframes registro-exito-in {

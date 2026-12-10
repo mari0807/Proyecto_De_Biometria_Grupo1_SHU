@@ -37,6 +37,9 @@ CodigoAuth = {
   OK,
   DATOS_INVALIDOS,
   CORREO_REGISTRADO,
+  CORREO_NO_CONFIRMADO,
+  TOKEN_CONFIRMACION_INVALIDO,
+  TOKEN_RECUPERACION_INVALIDO,
   CREDENCIALES_INVALIDAS,
   CUENTA_INACTIVA,
   SESION_INVALIDA,
@@ -90,15 +93,21 @@ Si `ok` es falso: `usuario` vacío y `token` vacío. Sin `password_hash` ni colu
                  |
                  | repositorio: RepositorioUsuarios
                  | mediciones: RepositorioMediciones
+                 | correo: CorreoEnviador
                  | secreto: Text
                  | token_ttl: N
+                 | confirmacion_ttl: N
+                 | url_base: Text
                  | historial_maximo: N
                  |
                  |
 repositorio: RepositorioUsuarios,
 secreto: Text,
 token_ttl: N,
-mediciones: RepositorioMediciones
+mediciones: RepositorioMediciones,
+correo: CorreoEnviador,
+confirmacion_ttl: N,
+url_base: Text
              --> Logica() -->
                  |
                  |
@@ -106,6 +115,19 @@ nombre: Text,
 apellidos: Text,
 email: Text,
 password: Text --> registrar() -->
+resultado: ResultadoAuth <--
+                 |
+                 |
+token_confirmacion: Text --> confirmarCorreo() -->
+resultado: ResultadoAuth <--
+                 |
+                 |
+email: Text    --> solicitarRecuperacion() -->
+resultado: ResultadoAuth <--
+                 |
+                 |
+token_recuperacion: Text,
+password: Text --> restablecerPassword() -->
 resultado: ResultadoAuth <--
                  |
                  |
@@ -182,11 +204,15 @@ resultado: ResultadoZona <--
 
 ### Reglas
 
-1. **Registro.** Obligatorios nombre/apellidos/email/password; email único; hash bcrypt; rol `usuario`.
-2. **Login.** Solo `activo = TRUE`; JWT; actualiza `ultimo_acceso` (UTC).
-3. **cerrarSesion.** Valida token; no borra filas (sin `SESION`).
-4. **actualizarPerfil.** Exige password actual; foto vacía = no cambia; `quitar_foto` borra; binario lo guarda communication.
-5. **borrarCuenta.** Soft delete (`activo = FALSE`).
-6. **Admin.** Solo rol `admin`; `rol` ∈ {admin, usuario}; no puede bajarse/quitarse rol/borrarse a sí mismo; `password_temporal` al crear/regenerar.
-7. **puntos.** Última medición de cada nodo activo + umbral/color.
-8. **detalleZona.** Nodo + actual + historial (máx. `historial_maximo`); si no existe → no encontrado.
+1. **Registro (web).** Obligatorios nombre/apellidos/email/password; hash bcrypt; rol `usuario`; `email_confirmado = FALSE`; genera `token_confirmacion` (64 hex) y caducidad UTC (`confirmacion_ttl`, p. ej. 86400 s); envía correo SMTP con enlace `{url_base}/confirmar.html?token=…`. No emite JWT. Si el email ya existe **activo y confirmado** → `CORREO_REGISTRADO`. Si existe **activo sin confirmar** → renueva token y reenvía correo. Si existe **inactivo** (baja) → reactiva (`activo = TRUE`), actualiza datos/password, `email_confirmado = FALSE`, nuevo token y reenvía correo.
+2. **confirmarCorreo.** Token válido y no caducado → `email_confirmado = TRUE` y limpia token; si no → `TOKEN_CONFIRMACION_INVALIDO`.
+3. **Login.** Solo `activo = TRUE` y `email_confirmado = TRUE`; si no confirmado → `CORREO_NO_CONFIRMADO`; JWT; actualiza `ultimo_acceso` (UTC).
+4. **cerrarSesion.** Valida token; no borra filas (sin `SESION`).
+5. **actualizarPerfil.** Exige password actual; foto vacía = no cambia; `quitar_foto` borra; binario lo guarda communication.
+6. **borrarCuenta.** Soft delete (`activo = FALSE`); limpia token de confirmación.
+7. **Admin.** Solo rol `admin`; `rol` ∈ {admin, usuario}; no puede bajarse/quitarse rol/borrarse a sí mismo; `password_temporal` al crear/regenerar; usuarios creados por admin nacen con `email_confirmado = TRUE`.
+8. **Correo.** `CorreoEnviador` según `correo_modo` en config: `php` (`mail()` del hosting/Plesk), `smtp` (587 TLS), o `archivo` (`servidor/tmp/correos/` en dev/tests).
+9. **solicitarRecuperacion.** Si la cuenta existe, está activa y confirmada: genera `token_recuperacion` (64 hex), caducidad `confirmacion_ttl`, envía enlace `{url_base}/restablecer.html?token=…`. La respuesta es siempre la misma (no revela si el email existe).
+10. **restablecerPassword.** Token válido y no caducado + password válida → nuevo hash bcrypt, limpia token; si no → `TOKEN_RECUPERACION_INVALIDO`.
+11. **puntos.** Última medición de cada nodo activo + umbral/color.
+12. **detalleZona.** Nodo + actual + historial (máx. `historial_maximo`); si no existe → no encontrado.

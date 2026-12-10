@@ -1,7 +1,7 @@
 -- ============================================================================
 -- QueAire_Biometria - Esquema completo de la base de datos
 -- ----------------------------------------------------------------------------
--- Motor:   MariaDB 10.4+ (XAMPP) / InnoDB
+-- Motor:   MariaDB / MySQL (Plesk UPV u otro) / InnoDB
 -- Charset: utf8mb4 / utf8mb4_unicode_ci
 -- Fechas:  UTC (tipo DATETIME)
 -- Orden de ejecucion: 1) bd/schema.sql  2) bd/seed.sql
@@ -33,18 +33,25 @@ CREATE TABLE IF NOT EXISTS ROLES (
 --   - activo: borrado logico (soft delete)
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS USUARIO (
-  id_usuario     INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  nombre         VARCHAR(100) NOT NULL,
-  apellidos      VARCHAR(150) NOT NULL,
-  email          VARCHAR(254) NOT NULL,
-  password_hash  VARCHAR(255) NOT NULL,
-  id_rol         INT UNSIGNED NOT NULL,
-  foto_perfil    VARCHAR(255) NULL,
-  activo         BOOLEAN      NOT NULL DEFAULT TRUE,
-  fecha_registro DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  ultimo_acceso  DATETIME     NULL,
+  id_usuario                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre                     VARCHAR(100) NOT NULL,
+  apellidos                  VARCHAR(150) NOT NULL,
+  email                      VARCHAR(254) NOT NULL,
+  password_hash              VARCHAR(255) NOT NULL,
+  id_rol                     INT UNSIGNED NOT NULL,
+  foto_perfil                VARCHAR(255) NULL,
+  activo                     BOOLEAN      NOT NULL DEFAULT TRUE,
+  email_confirmado           BOOLEAN      NOT NULL DEFAULT FALSE,
+  token_confirmacion         CHAR(64)     NULL,
+  token_confirmacion_expira  DATETIME     NULL,
+  token_recuperacion         CHAR(64)     NULL,
+  token_recuperacion_expira  DATETIME     NULL,
+  fecha_registro             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ultimo_acceso              DATETIME     NULL,
   PRIMARY KEY (id_usuario),
   UNIQUE KEY uq_usuario_email (email),
+  UNIQUE KEY uq_usuario_token_confirmacion (token_confirmacion),
+  UNIQUE KEY uq_usuario_token_recuperacion (token_recuperacion),
   KEY idx_usuario_rol (id_rol),
   CONSTRAINT fk_usuario_rol FOREIGN KEY (id_rol)
     REFERENCES ROLES (id_rol) ON DELETE RESTRICT ON UPDATE RESTRICT,

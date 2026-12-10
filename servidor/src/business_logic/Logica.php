@@ -19,9 +19,12 @@ final class Logica
     private const MIN_PASSWORD = 8;
     private const MAX_PASSWORD = 72;
     private const HISTORIAL_MAXIMO = 48;
+    private const CONFIRMACION_TTL_DEFECTO = 86400;
 
     /** @var callable(): int */
     private $reloj;
+
+    private CorreoEnviador $correo;
 
     public function __construct(
         private RepositorioUsuarios $repositorio,
@@ -29,17 +32,20 @@ final class Logica
         private int $ttlSegundos = 600,
         ?callable $reloj = null,
         private ?RepositorioMediciones $mediciones = null,
-        private int $historialMaximo = self::HISTORIAL_MAXIMO
+        private int $historialMaximo = self::HISTORIAL_MAXIMO,
+        ?CorreoEnviador $correo = null,
+        private int $confirmacionTtl = self::CONFIRMACION_TTL_DEFECTO,
+        private string $urlBase = 'http://localhost'
     ) {
         $this->reloj = $reloj ?? static fn (): int => time();
+        $this->correo = $correo ?? new CorreoArchivo(dirname(__DIR__, 2) . '/tmp/correos');
     }
 
     /**
      * --------------------
      * nombre: Text, apellidos: Text, email: Text, password: Text --> registrar() --> ResultadoAuth
      * --------------------
-     * Campos obligatorios completos, email con formato del CHECK de USUARIO,
-     * hash bcrypt y rol usuario. Si el correo ya existe, no crea otra cuenta.
+     * Crea cuenta pendiente de confirmar correo (SMTP). Sin JWT hasta confirmar.
      */
     public function registrar(string $nombre, string $apellidos, string $email, string $password): ResultadoAuth
     {
@@ -74,13 +80,44 @@ final class Logica
             return ResultadoAuth::fallo('datos_invalidos', 'No se ha podido proteger la contraseña.');
         }
 
-        try {
-            $id = $this->repositorio->crear($nombre, $apellidos, $email, $hash, $idRol);
-        } catch (CorreoYaRegistrado) {
-            return ResultadoAuth::fallo('correo_registrado', 'Ese correo ya está registrado.');
+        $ahora = ($this->reloj)();
+        $tokenConfirmacion = bin2hex(random_bytes(32));
+        $expira = gmdate('Y-m-d H:i:s', $ahora + max(60, $this->confirmacionTtl));
+
+        $existente = $this->repositorio->buscarPorEmail($email);
+        if ($existente !== null) {
+            if ($existente['activo'] && $existente['email_confirmado']) {
+                return ResultadoAuth::fallo('correo_registrado', 'Ese correo ya está registrado.');
+            }
+            $this->repositorio->reiniciarRegistroPendiente(
+                $existente['id_usuario'],
+                $nombre,
+                $apellidos,
+                $hash,
+                $tokenConfirmacion,
+                $expira
+            );
+            $id = $existente['id_usuario'];
+        } else {
+            try {
+                $id = $this->repositorio->crear(
+                    $nombre,
+                    $apellidos,
+                    $email,
+                    $hash,
+                    $idRol,
+                    false,
+                    $tokenConfirmacion,
+                    $expira
+                );
+            } catch (CorreoYaRegistrado) {
+                return ResultadoAuth::fallo('correo_registrado', 'Ese correo ya está registrado.');
+            }
         }
 
-        return ResultadoAuth::acierto('Cuenta creada correctamente.', [
+        $this->enviarCorreoConfirmacion($email, $nombre, $tokenConfirmacion);
+
+        return ResultadoAuth::acierto('Te hemos enviado un correo para confirmar tu cuenta.', [
             'id_usuario' => $id,
             'nombre' => $nombre,
             'apellidos' => $apellidos,
@@ -92,9 +129,105 @@ final class Logica
 
     /**
      * --------------------
+     * token_confirmacion: Text --> confirmarCorreo() --> ResultadoAuth
+     * --------------------
+     */
+    public function confirmarCorreo(string $tokenConfirmacion): ResultadoAuth
+    {
+        $tokenConfirmacion = trim($tokenConfirmacion);
+        if ($tokenConfirmacion === '' || strlen($tokenConfirmacion) !== 64) {
+            return ResultadoAuth::fallo('token_confirmacion_invalido', 'El enlace de confirmación no es válido.');
+        }
+
+        $fila = $this->repositorio->buscarPorTokenConfirmacion($tokenConfirmacion);
+        if ($fila === null) {
+            return ResultadoAuth::fallo('token_confirmacion_invalido', 'El enlace de confirmación no es válido o ya se usó.');
+        }
+
+        $expira = $fila['token_confirmacion_expira'];
+        $expiraTs = $expira === '' ? false : strtotime($expira . ' UTC');
+        if ($expiraTs === false || $expiraTs < ($this->reloj)()) {
+            return ResultadoAuth::fallo('token_confirmacion_invalido', 'El enlace de confirmación ha caducado. Regístrate de nuevo.');
+        }
+
+        $this->repositorio->marcarEmailConfirmado($fila['id_usuario']);
+        $actualizado = $this->repositorio->buscarPorId($fila['id_usuario']);
+        if ($actualizado === null) {
+            return ResultadoAuth::fallo('token_confirmacion_invalido', 'No se ha podido confirmar la cuenta.');
+        }
+
+        return ResultadoAuth::acierto('Correo confirmado. Ya puedes iniciar sesión.', $this->publico($actualizado), '');
+    }
+
+    /**
+     * --------------------
+     * email: Text --> solicitarRecuperacion() --> ResultadoAuth
+     * --------------------
+     * Siempre el mismo mensaje (no revela si el correo existe).
+     */
+    public function solicitarRecuperacion(string $email): ResultadoAuth
+    {
+        $mensajeOk = 'Si el correo está registrado, te hemos enviado un enlace para restablecer la contraseña.';
+        $email = strtolower(trim($email));
+        if ($email === '' || !$this->emailValido($email)) {
+            return ResultadoAuth::fallo('datos_invalidos', 'El correo electrónico no tiene un formato correcto.');
+        }
+
+        $fila = $this->repositorio->buscarPorEmail($email);
+        if ($fila !== null && $fila['activo'] && $fila['email_confirmado']) {
+            $ahora = ($this->reloj)();
+            $token = bin2hex(random_bytes(32));
+            $expira = gmdate('Y-m-d H:i:s', $ahora + max(60, $this->confirmacionTtl));
+            $this->repositorio->guardarTokenRecuperacion($fila['id_usuario'], $token, $expira);
+            $this->enviarCorreoRecuperacion($email, $fila['nombre'], $token);
+        }
+
+        return ResultadoAuth::acierto($mensajeOk, ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token_recuperacion: Text, password: Text --> restablecerPassword() --> ResultadoAuth
+     * --------------------
+     */
+    public function restablecerPassword(string $tokenRecuperacion, string $password): ResultadoAuth
+    {
+        $tokenRecuperacion = trim($tokenRecuperacion);
+        if ($tokenRecuperacion === '' || strlen($tokenRecuperacion) !== 64) {
+            return ResultadoAuth::fallo('token_recuperacion_invalido', 'El enlace de recuperación no es válido.');
+        }
+
+        $errorPassword = $this->errorPassword($password);
+        if ($errorPassword !== null) {
+            return ResultadoAuth::fallo('datos_invalidos', $errorPassword);
+        }
+
+        $fila = $this->repositorio->buscarPorTokenRecuperacion($tokenRecuperacion);
+        if ($fila === null || !$fila['activo']) {
+            return ResultadoAuth::fallo('token_recuperacion_invalido', 'El enlace de recuperación no es válido o ya se usó.');
+        }
+
+        $expira = $fila['token_recuperacion_expira'];
+        $expiraTs = $expira === '' ? false : strtotime($expira . ' UTC');
+        if ($expiraTs === false || $expiraTs < ($this->reloj)()) {
+            return ResultadoAuth::fallo('token_recuperacion_invalido', 'El enlace de recuperación ha caducado. Solicita uno nuevo.');
+        }
+
+        $hash = password_hash($password, PASSWORD_BCRYPT);
+        if ($hash === false || strlen($hash) > 255) {
+            return ResultadoAuth::fallo('datos_invalidos', 'No se ha podido proteger la contraseña.');
+        }
+
+        $this->repositorio->restablecerPasswordConToken($fila['id_usuario'], $hash);
+
+        return ResultadoAuth::acierto('Contraseña actualizada. Ya puedes iniciar sesión.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
      * email: Text, password: Text --> iniciarSesion() --> ResultadoAuth
      * --------------------
-     * Solo cuentas activas. Actualiza ultimo_acceso. No devuelve password_hash ni foto_perfil.
+     * Solo cuentas activas y con email confirmado. Actualiza ultimo_acceso.
      */
     public function iniciarSesion(string $email, string $password): ResultadoAuth
     {
@@ -105,6 +238,12 @@ final class Logica
         }
         if (!$fila['activo']) {
             return ResultadoAuth::fallo('cuenta_inactiva', 'La cuenta no está activa.');
+        }
+        if (!$fila['email_confirmado']) {
+            return ResultadoAuth::fallo(
+                'correo_no_confirmado',
+                'Debes confirmar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.'
+            );
         }
 
         $ahora = ($this->reloj)();
@@ -441,7 +580,7 @@ final class Logica
         }
 
         try {
-            $id = $this->repositorio->crear($nombre, $apellidos, $email, $hash, $idRol);
+            $id = $this->repositorio->crear($nombre, $apellidos, $email, $hash, $idRol, true);
         } catch (CorreoYaRegistrado) {
             $vacio['codigo'] = 'correo_registrado';
             $vacio['mensaje'] = 'Ese correo ya está registrado.';
@@ -716,5 +855,29 @@ final class Logica
         }
 
         return $this->mediciones;
+    }
+
+    private function enviarCorreoConfirmacion(string $email, string $nombre, string $token): void
+    {
+        $base = rtrim($this->urlBase, '/');
+        $enlace = $base . '/confirmar.html?token=' . urlencode($token);
+        $asunto = 'Confirma tu cuenta en QuéAire';
+        $cuerpo = "Hola {$nombre},\n\n"
+            . "Para activar tu cuenta en QuéAire, abre este enlace:\n\n"
+            . "{$enlace}\n\n"
+            . "Si no has creado esta cuenta, ignora este mensaje.\n";
+        $this->correo->enviar($email, $asunto, $cuerpo);
+    }
+
+    private function enviarCorreoRecuperacion(string $email, string $nombre, string $token): void
+    {
+        $base = rtrim($this->urlBase, '/');
+        $enlace = $base . '/restablecer.html?token=' . urlencode($token);
+        $asunto = 'Restablece tu contraseña en QuéAire';
+        $cuerpo = "Hola {$nombre},\n\n"
+            . "Para elegir una nueva contraseña, abre este enlace:\n\n"
+            . "{$enlace}\n\n"
+            . "Si no has pedido recuperar la contraseña, ignora este mensaje.\n";
+        $this->correo->enviar($email, $asunto, $cuerpo);
     }
 }

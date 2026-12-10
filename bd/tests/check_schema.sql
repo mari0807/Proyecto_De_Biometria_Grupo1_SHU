@@ -46,6 +46,9 @@ SELECT 'COLUMNA_FALTANTE', CONCAT('USUARIO.', c.col)
   FROM (SELECT 'id_usuario' AS col UNION ALL SELECT 'nombre' UNION ALL SELECT 'apellidos'
         UNION ALL SELECT 'email' UNION ALL SELECT 'password_hash' UNION ALL SELECT 'id_rol'
         UNION ALL SELECT 'foto_perfil' UNION ALL SELECT 'activo'
+        UNION ALL SELECT 'email_confirmado' UNION ALL SELECT 'token_confirmacion'
+        UNION ALL SELECT 'token_confirmacion_expira'
+        UNION ALL SELECT 'token_recuperacion' UNION ALL SELECT 'token_recuperacion_expira'
         UNION ALL SELECT 'fecha_registro' UNION ALL SELECT 'ultimo_acceso') c
  WHERE NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
                     WHERE TABLE_SCHEMA = DATABASE() AND LOWER(TABLE_NAME) = 'usuario'

@@ -94,6 +94,66 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
 
     /**
      * --------------------
+     * token: Text --> confirmarCorreo() --> ResultadoAuth
+     * --------------------
+     */
+    async confirmarCorreo(token) {
+      const id = ++generacion;
+      let datos;
+      try {
+        const q = encodeURIComponent(String(token || ""));
+        datos = await pedir(`/api/confirmar-correo?token=${q}`, { method: "GET" });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido confirmar el correo.", usuario: null, token: "", obsoleta: id !== generacion, red: true };
+      }
+      if (id !== generacion) return { ok: false, mensaje: "", usuario: null, token: "", obsoleta: true, red: false };
+      return resultado(datos);
+    },
+
+    /**
+     * --------------------
+     * email: Text --> solicitarRecuperacion() --> ResultadoAuth
+     * --------------------
+     */
+    async solicitarRecuperacion(email) {
+      const id = ++generacion;
+      let datos;
+      try {
+        datos = await pedir("/api/recuperar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido solicitar la recuperación.", usuario: null, token: "", obsoleta: id !== generacion, red: true };
+      }
+      if (id !== generacion) return { ok: false, mensaje: "", usuario: null, token: "", obsoleta: true, red: false };
+      return resultado(datos);
+    },
+
+    /**
+     * --------------------
+     * token: Text, password: Text --> restablecerPassword() --> ResultadoAuth
+     * --------------------
+     */
+    async restablecerPassword(token, password) {
+      const id = ++generacion;
+      let datos;
+      try {
+        datos = await pedir("/api/restablecer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, password }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido restablecer la contraseña.", usuario: null, token: "", obsoleta: id !== generacion, red: true };
+      }
+      if (id !== generacion) return { ok: false, mensaje: "", usuario: null, token: "", obsoleta: true, red: false };
+      return resultado(datos);
+    },
+
+    /**
+     * --------------------
      * email: Text, password: Text --> iniciarSesion() --> ResultadoAuth
      * --------------------
      */
@@ -441,8 +501,7 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
 }
 
 function apiBasePorDefecto() {
-  // En hosting (InfinityFree, etc.) la API va en el mismo origen (/api/...).
-  // En XAMPP local seguimos usando http://localhost (Alias /api).
+  // En hosting (Plesk UPV, etc.) la API va en el mismo origen (/api/...).
   try {
     const host = globalThis.location?.hostname ?? "";
     if (host && host !== "localhost" && host !== "127.0.0.1") {
@@ -451,7 +510,7 @@ function apiBasePorDefecto() {
   } catch (_) {
     /* Node / tests sin location */
   }
-  return "http://localhost";
+  return "https://rsanrod1.upv.edu.es";
 }
 
 export const logicaProxy = crearLogicaProxy({
