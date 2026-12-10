@@ -1023,6 +1023,8 @@ final class Logica
         }
 
         $idUsuario = (int) $sesion->usuario['id_usuario'];
+        // H30: al consultar avisos se comprueba si el sensor sigue conectado.
+        $this->actualizarAvisoSensor($idUsuario);
 
         return [
             'ok' => true,
@@ -1578,6 +1580,18 @@ final class Logica
             $nodo['ultima_comunicacion'] ?? null
         );
 
+        // H30: aviso de desconexión solo para el propio portador (no cuando
+        // un administrador consulta el sensor de otra persona).
+        $sesion = $this->comprobarSesion($token);
+        if ($sesion->ok && (int) ($sesion->usuario['id_usuario'] ?? 0) === (int) $objetivo['id_usuario']) {
+            $this->avisarEstadoSensor(
+                (int) $objetivo['id_usuario'],
+                $nodo,
+                $enchufado,
+                $nodo['ultima_comunicacion'] ?? null
+            );
+        }
+
         $ultimaMedicion = null;
         if ($ultima !== null) {
             $ultimaMedicion = [
@@ -1962,6 +1976,82 @@ final class Logica
         }
 
         return (time() - $marca) <= 180;
+    }
+
+    /**
+     * --------------------
+     * id_usuario --> actualizarAvisoSensor() --> ()
+     * --------------------
+     * H30: crea un aviso si el sensor del usuario está desconectado y lo
+     * resuelve cuando vuelve a enviar datos.
+     */
+    private function actualizarAvisoSensor(int $idUsuario): void
+    {
+        if ($this->notificaciones === null || $this->mediciones === null || $idUsuario < 1) {
+            return;
+        }
+
+        try {
+            $nodo = $this->mediciones->sensorDelUsuario($idUsuario);
+            if ($nodo === null) {
+                return;
+            }
+            $enchufado = $this->sensorEnchufado(
+                (string) ($nodo['estado'] ?? ''),
+                $nodo['ultima_comunicacion'] ?? null
+            );
+            $this->avisarEstadoSensor(
+                $idUsuario,
+                $nodo,
+                $enchufado,
+                $nodo['ultima_comunicacion'] ?? null
+            );
+        } catch (\Throwable) {
+            // Sin tablas/columnas nuevas: no bloquea la bandeja de avisos.
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $nodo
+     */
+    private function avisarEstadoSensor(
+        int $idUsuario,
+        array $nodo,
+        bool $enchufado,
+        ?string $ultimaComunicacion
+    ): void {
+        if ($this->notificaciones === null) {
+            return;
+        }
+        $idNodo = (int) ($nodo['id_nodo'] ?? 0);
+        if ($idNodo < 1) {
+            return;
+        }
+
+        try {
+            if ($enchufado) {
+                $this->notificaciones->resolverAvisosSensor($idUsuario, $idNodo);
+                return;
+            }
+            if ($this->notificaciones->existeAvisoSensorDesde($idUsuario, $idNodo, $ultimaComunicacion)) {
+                return;
+            }
+
+            $nombre = trim((string) ($nodo['nombre'] ?? ''));
+            if ($nombre === '') {
+                $nombre = 'sensor ' . $idNodo;
+            }
+            $this->notificaciones->crear(
+                $idUsuario,
+                'sensor',
+                'Sensor desconectado',
+                'Tu sensor «' . $nombre . '» ha dejado de enviar datos. '
+                    . 'Revisa que esté encendido y con cobertura.',
+                $idNodo
+            );
+        } catch (\Throwable) {
+            // Un fallo al avisar no debe romper la consulta del sensor/avisos.
+        }
     }
 
     /**
