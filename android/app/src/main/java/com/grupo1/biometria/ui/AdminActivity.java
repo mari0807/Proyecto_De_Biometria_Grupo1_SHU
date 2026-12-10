@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.grupo1.biometria.R;
 import com.grupo1.biometria.data.AuthRepository;
@@ -73,6 +74,12 @@ public class AdminActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_admin);
+
+        // Barra de navegación y cabecera libre de la barra de estado.
+        View contenido = findViewById(R.id.admin_contenido);
+        Navegacion.aplicarInsetSuperior(contenido, Navegacion.dp(contenido, 16));
+        BottomNavigationView barra = findViewById(R.id.nav_barra);
+        Navegacion.configurar(this, barra, R.id.nav_usuarios);
 
         TextView textoUsuario = findViewById(R.id.text_usuario);
         TextView textoEmail = findViewById(R.id.text_email);
