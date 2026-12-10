@@ -65,6 +65,36 @@ public final class ClienteSensor {
         }, callback::onError);
     }
 
+    /** -------------------- uuid, major, callback --> POST /api/mi-sensor/vincular -------------------- */
+    public void vincular(String uuid, int major, SensorCallback callback) {
+        ejecutar(() -> {
+            String cuerpo = "{\"uuid\":\"" + escapar(uuid) + "\",\"major\":" + major + "}";
+            String texto = peticion("POST", urlBase + RUTA_SENSOR + "/vincular", cuerpo);
+            validarRespuesta(texto, "No se ha podido vincular el sensor.");
+            MiSensor sensor = SensorJson.sensor(texto);
+            String mensaje = SensorJson.mensaje(texto, "");
+            principal.post(() -> callback.onExito(sensor, mensaje));
+        }, callback::onError);
+    }
+
+    /** -------------------- callback --> DELETE /api/mi-sensor -------------------- */
+    public void desvincular(SensorCallback callback) {
+        ejecutar(() -> {
+            String texto = peticion("DELETE", urlBase + RUTA_SENSOR, null);
+            validarRespuesta(texto, "No se ha podido desvincular el sensor.");
+            String mensaje = SensorJson.mensaje(texto, "");
+            principal.post(() -> callback.onExito(null, mensaje));
+        }, callback::onError);
+    }
+
+    /** -------------------- texto: Text --> json_escapado: Text -------------------- */
+    private static String escapar(String texto) {
+        if (texto == null) {
+            return "";
+        }
+        return texto.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
     /** -------------------- () --> () -------------------- */
     public void cerrar() {
         executor.shutdownNow();

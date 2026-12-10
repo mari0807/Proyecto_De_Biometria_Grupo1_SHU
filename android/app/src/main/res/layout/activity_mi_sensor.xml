@@ -125,6 +125,13 @@
                     android:text="@string/sensor_sin_sensor_texto"
                     android:textColor="@color/muted"
                     android:textSize="@dimen/texto_pequeno" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_buscar_sensor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/espacio"
+                    android:text="@string/sensor_buscar" />
             </LinearLayout>
 
             <LinearLayout
@@ -273,6 +280,15 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/espacio"
                     android:text="@string/sensor_actualizar" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_desvincular_sensor"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/espacio_pequeno"
+                    android:text="@string/sensor_desvincular"
+                    android:textColor="@color/error" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

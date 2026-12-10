@@ -1,13 +1,21 @@
 package com.grupo1.biometria.ui;
 
+import android.Manifest;
+import android.bluetooth.BluetoothManager;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -20,10 +28,15 @@ import com.grupo1.biometria.data.SesionManager;
 import com.grupo1.biometria.data.UrlServidor;
 import com.grupo1.biometria.mapa.Formato;
 import com.grupo1.biometria.mapa.Paleta;
+import com.grupo1.biometria.sensor.BleSensorScanner;
 import com.grupo1.biometria.sensor.ClienteSensor;
+import com.grupo1.biometria.sensor.SensorBle;
 import com.grupo1.biometria.sensor.model.MiSensor;
 import com.grupo1.biometria.sensor.model.UltimaMedicion;
 import com.grupo1.biometria.util.Rol;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * --------------------
@@ -60,6 +73,12 @@ public class MiSensorActivity extends AppCompatActivity {
     private TextView sinMedicion;
     private TextView avisoConexion;
     private MaterialButton actualizar;
+    private MaterialButton buscar;
+    private MaterialButton desvincular;
+
+    private BleSensorScanner escaner;
+    private ActivityResultLauncher<String[]> permisosBluetooth;
+    private MiSensor sensorActual;
 
     /**
      * --------------------
@@ -114,15 +133,39 @@ public class MiSensorActivity extends AppCompatActivity {
         sinMedicion = findViewById(R.id.sensor_sin_medicion);
         avisoConexion = findViewById(R.id.sensor_aviso_conexion);
         actualizar = findViewById(R.id.btn_actualizar_sensor);
+        buscar = findViewById(R.id.btn_buscar_sensor);
+        desvincular = findViewById(R.id.btn_desvincular_sensor);
 
         cliente = new ClienteSensor(UrlServidor.url(this), () -> {
             SesionManager sesion = AuthRepositoryProvider.sesion();
             return sesion == null ? null : sesion.token();
         });
+        escaner = new BleSensorScanner(this, new BleSensorScanner.Callback() {
+            @Override
+            public void onResultados(List<SensorBle> sensores) {
+                alTerminarEscaneo(sensores);
+            }
+
+            @Override
+            public void onError(String mensaje) {
+                alFallarEscaneo(mensaje);
+            }
+        });
+        permisosBluetooth = registerForActivityResult(
+                new ActivityResultContracts.RequestMultiplePermissions(),
+                resultado -> {
+                    if (puedeEscanear()) {
+                        escanear();
+                    } else {
+                        aviso(getString(R.string.sensor_permiso_bluetooth));
+                    }
+                });
 
         findViewById(R.id.btn_volver_sensor).setOnClickListener(v -> finish());
         reintentar.setOnClickListener(v -> cargarSensor());
         actualizar.setOnClickListener(v -> cargarSensor());
+        buscar.setOnClickListener(v -> pedirPermisosYBuscar());
+        desvincular.setOnClickListener(v -> confirmarDesvinculo());
 
         cargarSensor();
     }
@@ -136,6 +179,9 @@ public class MiSensorActivity extends AppCompatActivity {
         cargando.setVisibility(View.VISIBLE);
         cargandoTexto.setVisibility(View.VISIBLE);
         actualizar.setEnabled(false);
+        buscar.setEnabled(false);
+        desvincular.setEnabled(false);
+        sensorActual = null;
 
         cliente.consultar(new ClienteSensor.SensorCallback() {
             /** -------------------- sensor: MiSensor|NULL, mensaje:Text --> () -------------------- */
@@ -144,6 +190,7 @@ public class MiSensorActivity extends AppCompatActivity {
                 cargando.setVisibility(View.GONE);
                 cargandoTexto.setVisibility(View.GONE);
                 actualizar.setEnabled(true);
+                buscar.setEnabled(true);
                 if (sensor == null) {
                     mostrarVacio(mensaje);
                     return;
@@ -169,16 +216,23 @@ public class MiSensorActivity extends AppCompatActivity {
 
     /** -------------------- mensaje:Text --> () -------------------- */
     private void mostrarVacio(String mensaje) {
+        sensorActual = null;
         contenido.setVisibility(View.GONE);
         vacio.setVisibility(View.VISIBLE);
+        buscar.setVisibility(View.VISIBLE);
+        desvincular.setVisibility(View.GONE);
         vacioTitulo.setText(R.string.sensor_sin_sensor_titulo);
         vacioTexto.setText(texto(mensaje, getString(R.string.sensor_sin_sensor_texto)));
     }
 
     /** -------------------- sensor: MiSensor --> () -------------------- */
     private void mostrarSensor(MiSensor sensor) {
+        sensorActual = sensor;
         vacio.setVisibility(View.GONE);
         contenido.setVisibility(View.VISIBLE);
+        buscar.setVisibility(View.GONE);
+        desvincular.setVisibility(View.VISIBLE);
+        desvincular.setEnabled(true);
 
         nombre.setText(texto(sensor.getNombre(), getString(R.string.sensor_nombre_desconocido)));
 
@@ -225,11 +279,189 @@ public class MiSensorActivity extends AppCompatActivity {
 
     /** -------------------- mensaje:Text --> () -------------------- */
     private void mostrarError(String mensaje) {
+        sensorActual = null;
         contenido.setVisibility(View.GONE);
         vacio.setVisibility(View.GONE);
+        buscar.setVisibility(View.GONE);
+        desvincular.setVisibility(View.GONE);
         estadoMensaje.setText(texto(mensaje, getString(R.string.sensor_error)));
         estadoMensaje.setVisibility(View.VISIBLE);
         reintentar.setVisibility(View.VISIBLE);
+    }
+
+    /** -------------------- () --> pedir_permisos() --> escanear() -------------------- */
+    private void pedirPermisosYBuscar() {
+        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
+            aviso(getString(R.string.sensor_bluetooth_no_soportado));
+            return;
+        }
+        BluetoothManager gestor = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
+        if (gestor == null || gestor.getAdapter() == null) {
+            aviso(getString(R.string.sensor_bluetooth_sin_acceso));
+            return;
+        }
+        if (!gestor.getAdapter().isEnabled()) {
+            aviso(getString(R.string.sensor_bluetooth_apagado));
+            return;
+        }
+
+        List<String> necesarios = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) {
+                necesarios.add(Manifest.permission.BLUETOOTH_SCAN);
+            }
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                necesarios.add(Manifest.permission.BLUETOOTH_CONNECT);
+            }
+        } else if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            necesarios.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+
+        if (!necesarios.isEmpty()) {
+            permisosBluetooth.launch(necesarios.toArray(new String[0]));
+            return;
+        }
+        escanear();
+    }
+
+    /** -------------------- () --> puede_escanear: B -------------------- */
+    private boolean puedeEscanear() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED;
+        }
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** -------------------- () --> mostrar_buscando() --> escaner.iniciar() -------------------- */
+    private void escanear() {
+        vacio.setVisibility(View.GONE);
+        contenido.setVisibility(View.GONE);
+        estadoMensaje.setVisibility(View.GONE);
+        reintentar.setVisibility(View.GONE);
+        cargando.setVisibility(View.VISIBLE);
+        cargandoTexto.setText(R.string.sensor_buscando);
+        cargandoTexto.setVisibility(View.VISIBLE);
+        buscar.setEnabled(false);
+        escaner.iniciar();
+    }
+
+    /** -------------------- sensores: [SensorBle] --> dialogo_o_aviso() -------------------- */
+    private void alTerminarEscaneo(List<SensorBle> sensores) {
+        ocultarCargando();
+        buscar.setEnabled(true);
+        if (sensores == null || sensores.isEmpty()) {
+            mostrarVacio(getString(R.string.sensor_sin_resultados));
+            aviso(getString(R.string.sensor_sin_resultados));
+            return;
+        }
+        mostrarDialogoSensores(sensores);
+    }
+
+    /** -------------------- mensaje: Text --> aviso() -------------------- */
+    private void alFallarEscaneo(String mensaje) {
+        ocultarCargando();
+        buscar.setEnabled(true);
+        mostrarVacio(mensaje);
+        aviso(texto(mensaje, getString(R.string.sensor_error)));
+    }
+
+    /** -------------------- sensores: [SensorBle] --> dialogo: AlertDialog -------------------- */
+    private void mostrarDialogoSensores(List<SensorBle> sensores) {
+        String[] etiquetas = new String[sensores.size()];
+        for (int i = 0; i < sensores.size(); i++) {
+            etiquetas[i] = sensores.get(i).etiqueta();
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.sensor_seleccionar)
+                .setItems(etiquetas, (dialogo, posicion) -> vincular(sensores.get(posicion)))
+                .setNegativeButton(R.string.sensor_cancelar, (dialogo, opcion) -> cargarSensor())
+                .setOnCancelListener(dialogo -> cargarSensor())
+                .show();
+    }
+
+    /** -------------------- sensor: SensorBle --> POST /vincular -------------------- */
+    private void vincular(SensorBle sensor) {
+        cargando.setVisibility(View.VISIBLE);
+        cargandoTexto.setText(R.string.sensor_vinculando);
+        cargandoTexto.setVisibility(View.VISIBLE);
+        buscar.setEnabled(false);
+
+        cliente.vincular(sensor.getUuid(), sensor.getMajor(), new ClienteSensor.SensorCallback() {
+            @Override
+            public void onExito(MiSensor vinculado, String mensaje) {
+                ocultarCargando();
+                aviso(texto(mensaje, getString(R.string.sensor_vinculado)));
+                cargarSensor();
+            }
+
+            @Override
+            public void onError(String mensaje, boolean noAutorizado) {
+                ocultarCargando();
+                buscar.setEnabled(true);
+                if (noAutorizado) {
+                    cerrarSesionLocal();
+                    volverALogin();
+                    return;
+                }
+                mostrarVacio(mensaje);
+                aviso(texto(mensaje, getString(R.string.sensor_error)));
+            }
+        });
+    }
+
+    /** -------------------- () --> confirmar_desvinculo() -------------------- */
+    private void confirmarDesvinculo() {
+        if (sensorActual == null) {
+            return;
+        }
+        String nombre = texto(sensorActual.getNombre(), getString(R.string.sensor_nombre_desconocido));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.sensor_desvincular_titulo)
+                .setMessage(getString(R.string.sensor_desvincular_texto, nombre))
+                .setPositiveButton(R.string.sensor_desvincular_accion, (dialogo, opcion) -> desvincular())
+                .setNegativeButton(R.string.sensor_cancelar, null)
+                .show();
+    }
+
+    /** -------------------- () --> DELETE /api/mi-sensor -------------------- */
+    private void desvincular() {
+        cargando.setVisibility(View.VISIBLE);
+        cargandoTexto.setText(R.string.sensor_cargando);
+        cargandoTexto.setVisibility(View.VISIBLE);
+        desvincular.setEnabled(false);
+
+        cliente.desvincular(new ClienteSensor.SensorCallback() {
+            @Override
+            public void onExito(MiSensor sensor, String mensaje) {
+                ocultarCargando();
+                aviso(texto(mensaje, getString(R.string.sensor_desvincular)));
+                cargarSensor();
+            }
+
+            @Override
+            public void onError(String mensaje, boolean noAutorizado) {
+                ocultarCargando();
+                desvincular.setEnabled(true);
+                if (noAutorizado) {
+                    cerrarSesionLocal();
+                    volverALogin();
+                    return;
+                }
+                aviso(texto(mensaje, getString(R.string.sensor_error)));
+            }
+        });
+    }
+
+    /** -------------------- () --> ocultar_cargando() -------------------- */
+    private void ocultarCargando() {
+        cargando.setVisibility(View.GONE);
+        cargandoTexto.setVisibility(View.GONE);
+    }
+
+    /** -------------------- mensaje: Text --> toast -------------------- */
+    private void aviso(String mensaje) {
+        Toast.makeText(this, mensaje, Toast.LENGTH_SHORT).show();
     }
 
     /** -------------------- chip:TextView, texto:N, estado:N --> () -------------------- */
@@ -282,6 +514,9 @@ public class MiSensorActivity extends AppCompatActivity {
     /** -------------------- () --> () -------------------- */
     @Override
     protected void onDestroy() {
+        if (escaner != null) {
+            escaner.detener();
+        }
         if (cliente != null) {
             cliente.cerrar();
         }

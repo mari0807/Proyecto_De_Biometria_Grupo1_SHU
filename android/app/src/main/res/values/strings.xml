@@ -168,6 +168,20 @@
     <string name="sensor_valor_sin_unidad">%1$s</string>
     <string name="sensor_error">No se ha podido consultar el sensor.</string>
     <string name="sensor_reintentar">Reintentar</string>
+    <string name="sensor_buscar">Buscar sensores cercanos</string>
+    <string name="sensor_buscando">Buscando sensores cercanos…</string>
+    <string name="sensor_vinculando">Vinculando sensor…</string>
+    <string name="sensor_sin_resultados">No se han encontrado sensores QuéAire cerca. Acércalos al móvil y vuelve a intentarlo.</string>
+    <string name="sensor_seleccionar">Selecciona tu sensor</string>
+    <string name="sensor_permiso_bluetooth">Necesitamos permiso de Bluetooth para buscar tu sensor.</string>
+    <string name="sensor_bluetooth_apagado">Activa Bluetooth para buscar tu sensor.</string>
+    <string name="sensor_bluetooth_no_soportado">Este dispositivo no tiene Bluetooth LE.</string>
+    <string name="sensor_bluetooth_sin_acceso">No se ha podido acceder al Bluetooth del dispositivo.</string>
+    <string name="sensor_desvincular">Desvincular sensor</string>
+    <string name="sensor_desvincular_titulo">Desvincular sensor</string>
+    <string name="sensor_desvincular_texto">¿Seguro que quieres desvincular «%1$s»? Dejará de aparecer en tu cuenta.</string>
+    <string name="sensor_desvincular_accion">Desvincular</string>
+    <string name="sensor_cancelar">Cancelar</string>
 
     <!-- Navegación inferior y perfil (T1) -->
     <string name="nav_mapa">Mapa</string>
