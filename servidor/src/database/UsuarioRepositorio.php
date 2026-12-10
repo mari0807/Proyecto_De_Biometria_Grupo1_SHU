@@ -171,12 +171,43 @@ final class UsuarioRepositorio implements RepositorioUsuarios
     public function eliminar(int $idUsuario): void
     {
         try {
-            $stmt = $this->pdo->prepare('DELETE FROM USUARIO WHERE id_usuario = ?');
-            $stmt->execute([$idUsuario]);
+            $this->pdo->beginTransaction();
+
+            // Borra mediciones del portador, libera el sensor (no lo destruye) y limpia el resto.
+            $this->pdo->prepare(
+                'DELETE m FROM MEDICION m
+                 INNER JOIN NODO_SENSOR n ON n.id_nodo = m.id_nodo
+                 WHERE n.id_usuario = ?'
+            )->execute([$idUsuario]);
+
+            $this->pdo->prepare(
+                'UPDATE NODO_SENSOR
+                 SET id_usuario = NULL
+                 WHERE id_usuario = ?'
+            )->execute([$idUsuario]);
+
+            $this->pdo->prepare(
+                'DELETE FROM COMUNICACION_MENSAJE WHERE id_autor = ?'
+            )->execute([$idUsuario]);
+
+            $this->pdo->prepare(
+                'DELETE FROM COMUNICACION_HILO WHERE id_creador = ? OR id_usuario = ?'
+            )->execute([$idUsuario, $idUsuario]);
+
+            $this->pdo->prepare(
+                'DELETE FROM NOTIFICACION WHERE id_usuario = ?'
+            )->execute([$idUsuario]);
+
+            $this->pdo->prepare('DELETE FROM USUARIO WHERE id_usuario = ?')->execute([$idUsuario]);
+
+            $this->pdo->commit();
         } catch (PDOException $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             if ((int) ($e->errorInfo[1] ?? 0) === 1451) {
                 throw new \RuntimeException(
-                    'No se puede borrar: el usuario tiene datos vinculados (p. ej. nodos).',
+                    'No se puede borrar: quedan datos vinculados al usuario.',
                     0,
                     $e
                 );

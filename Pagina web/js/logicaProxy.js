@@ -73,17 +73,23 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
 
     /**
      * --------------------
-     * nombre: Text, apellidos: Text, email: Text, password: Text --> registrar() --> ResultadoAuth
+     * nombre, apellidos, email, password, id_nodo --> registrar() --> ResultadoAuth
      * --------------------
      */
-    async registrar(nombre, apellidos, email, password) {
+    async registrar(nombre, apellidos, email, password, idNodo) {
       const id = ++generacion;
       let datos;
       try {
         datos = await pedir("/api/registro", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ nombre, apellidos, email, password }),
+          body: JSON.stringify({
+            nombre,
+            apellidos,
+            email,
+            password,
+            id_nodo: Number(idNodo) || 0,
+          }),
         });
       } catch {
         return { ok: false, mensaje: "No se ha podido completar el registro.", usuario: null, token: "", obsoleta: id !== generacion, red: true };

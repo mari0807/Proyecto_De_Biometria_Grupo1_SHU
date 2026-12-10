@@ -17,6 +17,10 @@
     <string name="hint_apellidos">Apellidos</string>
     <string name="hint_confirm_password">Confirmar contraseña</string>
     <string name="placeholder_email">nombre@correo.es</string>
+    <string name="hint_sensor">ID del sensor</string>
+    <string name="placeholder_sensor">Ej. 5</string>
+    <string name="ayuda_sensor">Número del nodo que te dieron con el sensor</string>
+    <string name="error_sensor_obligatorio">Indica el ID del sensor que te han asignado.</string>
     <string name="placeholder_password">Tu contraseña</string>
     <string name="placeholder_nombre">Tu nombre</string>
     <string name="placeholder_apellidos">Tus apellidos</string>

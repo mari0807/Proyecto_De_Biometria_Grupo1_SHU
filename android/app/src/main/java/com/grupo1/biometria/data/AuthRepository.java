@@ -26,7 +26,7 @@ public interface AuthRepository {
      *
      * `POST /api/registro`. No inicia sesión: el backend no devuelve token aquí.
      */
-    void registrar(String nombre, String apellidos, String email, String password, AuthCallback callback);
+    void registrar(String nombre, String apellidos, String email, String password, int idNodo, AuthCallback callback);
 
     /**
      * --------------------

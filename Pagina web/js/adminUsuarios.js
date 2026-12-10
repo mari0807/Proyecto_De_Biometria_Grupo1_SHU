@@ -54,6 +54,19 @@ function escapar(texto) {
     .replaceAll('"', "&quot;");
 }
 
+function textoSensor(u) {
+  const idNodo = Number(u.id_nodo || 0);
+  if (!idNodo) return "—";
+  const nombre = String(u.sensor_nombre || "").trim();
+  const estado = String(u.sensor_estado || "").trim();
+  const contaminante = String(u.sensor_contaminante || "").trim();
+  const partes = [`#${idNodo}`];
+  if (nombre) partes.push(nombre);
+  if (contaminante) partes.push(contaminante);
+  if (estado) partes.push(estado);
+  return partes.join(" · ");
+}
+
 function filaHtml(u) {
   const estado = u.activo
     ? '<span class="pill active"><i></i> Activo</span>'
@@ -64,6 +77,7 @@ function filaHtml(u) {
       <td><b>${escapar(u.nombre)}</b></td>
       <td>${escapar(u.apellidos)}</td>
       <td>${escapar(u.email)}</td>
+      <td>${escapar(textoSensor(u))}</td>
       <td>${escapar(u.rol)}</td>
       <td>${estado}</td>
       <td><button type="button" class="row-action" data-editar="${u.id_usuario}">Editar</button></td>
@@ -72,18 +86,18 @@ function filaHtml(u) {
 }
 
 async function cargarUsuarios() {
-  tbody.innerHTML = '<tr><td colspan="7">Cargando…</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="8">Cargando…</td></tr>';
   const resultado = await logicaProxy.listarUsuarios();
   if (!resultado.ok) {
     cacheUsuarios = [];
-    tbody.innerHTML = `<tr><td colspan="7">${escapar(resultado.mensaje || "No se pudo cargar.")}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8">${escapar(resultado.mensaje || "No se pudo cargar.")}</td></tr>`;
     mostrar(mensajeLista, resultado.mensaje, false);
     return;
   }
   cacheUsuarios = resultado.usuarios;
   mostrar(mensajeLista, "", false);
   if (!cacheUsuarios.length) {
-    tbody.innerHTML = '<tr><td colspan="7">No hay usuarios.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8">No hay usuarios.</td></tr>';
     return;
   }
   tbody.innerHTML = cacheUsuarios.map(filaHtml).join("");

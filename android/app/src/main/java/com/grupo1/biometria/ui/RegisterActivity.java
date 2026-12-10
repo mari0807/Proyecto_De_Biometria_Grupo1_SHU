@@ -38,11 +38,13 @@ public class RegisterActivity extends AppCompatActivity {
     private TextInputLayout inputNombre;
     private TextInputLayout inputApellidos;
     private TextInputLayout inputEmail;
+    private TextInputLayout inputSensor;
     private TextInputLayout inputPassword;
     private TextInputLayout inputConfirmPassword;
     private TextInputEditText campoNombre;
     private TextInputEditText campoApellidos;
     private TextInputEditText campoEmail;
+    private TextInputEditText campoSensor;
     private TextInputEditText campoPassword;
     private TextInputEditText campoConfirmPassword;
     private CheckBox checkTerminos;
@@ -95,11 +97,13 @@ public class RegisterActivity extends AppCompatActivity {
         inputNombre = findViewById(R.id.input_nombre);
         inputApellidos = findViewById(R.id.input_apellidos);
         inputEmail = findViewById(R.id.input_email);
+        inputSensor = findViewById(R.id.input_sensor);
         inputPassword = findViewById(R.id.input_password);
         inputConfirmPassword = findViewById(R.id.input_confirm_password);
         campoNombre = findViewById(R.id.campo_nombre);
         campoApellidos = findViewById(R.id.campo_apellidos);
         campoEmail = findViewById(R.id.campo_email);
+        campoSensor = findViewById(R.id.campo_sensor);
         campoPassword = findViewById(R.id.campo_password);
         campoConfirmPassword = findViewById(R.id.campo_confirm_password);
         checkTerminos = findViewById(R.id.check_terminos);
@@ -168,8 +172,15 @@ public class RegisterActivity extends AppCompatActivity {
         String nombre = texto(campoNombre);
         String apellidos = texto(campoApellidos);
         String email = texto(campoEmail);
+        String sensorTexto = texto(campoSensor);
         String password = texto(campoPassword);
         String confirmacion = texto(campoConfirmPassword);
+        int idNodo = 0;
+        try {
+            idNodo = Integer.parseInt(sensorTexto);
+        } catch (NumberFormatException ignored) {
+            idNodo = 0;
+        }
 
         boolean hayErrorDeCampo = false;
         if (Validador.estaVacio(nombre)) {
@@ -185,6 +196,10 @@ public class RegisterActivity extends AppCompatActivity {
             hayErrorDeCampo = true;
         } else if (!Validador.emailValido(email)) {
             inputEmail.setError(getString(R.string.error_email_invalido));
+            hayErrorDeCampo = true;
+        }
+        if (idNodo < 1) {
+            inputSensor.setError(getString(R.string.error_sensor_obligatorio));
             hayErrorDeCampo = true;
         }
 
@@ -213,7 +228,8 @@ public class RegisterActivity extends AppCompatActivity {
         }
 
         botonRegistro.setEnabled(false);
-        repositorio.registrar(nombre, apellidos, email, password, respuesta -> {
+        final int idSensor = idNodo;
+        repositorio.registrar(nombre, apellidos, email, password, idSensor, respuesta -> {
             botonRegistro.setEnabled(true);
             mostrarRespuestaRegistro(respuesta, email.trim(), password);
         });
@@ -272,6 +288,7 @@ public class RegisterActivity extends AppCompatActivity {
         inputNombre.setError(null);
         inputApellidos.setError(null);
         inputEmail.setError(null);
+        inputSensor.setError(null);
         inputPassword.setError(null);
         inputConfirmPassword.setError(null);
         textoError.setVisibility(View.GONE);

@@ -98,7 +98,8 @@ final class ApiAuth
             $this->texto($cuerpo, 'nombre'),
             $this->texto($cuerpo, 'apellidos'),
             $this->texto($cuerpo, 'email'),
-            $this->texto($cuerpo, 'password')
+            $this->texto($cuerpo, 'password'),
+            (int) ($cuerpo['id_nodo'] ?? 0)
         );
         $json = $resultado->aJson();
         unset($json['token']);

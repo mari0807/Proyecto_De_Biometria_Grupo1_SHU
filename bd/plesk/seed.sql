@@ -83,8 +83,9 @@ ON DUPLICATE KEY UPDATE
 -- ----------------------------------------------------------------------------
 -- 5) DATOS DE DEMO DEL MAPA
 -- ----------------------------------------------------------------------------
--- Propietario de los nodos de demo (se busca por email, no por id fijo).
+-- Propietarios (se buscan por email, no por id fijo).
 SET @id_cliente = (SELECT id_usuario FROM USUARIO WHERE email = 'cliente@email.com');
+SET @id_tecnico = (SELECT id_usuario FROM USUARIO WHERE email = 'tecnico@email.com');
 
 -- Limpieza de la demo anterior (solo nodos de demo y sus mediciones).
 DELETE m FROM MEDICION m
@@ -92,25 +93,54 @@ DELETE m FROM MEDICION m
  WHERE n.uuid IN ('00000000-0000-0000-0000-000000000001',
                   '00000000-0000-0000-0000-000000000002',
                   '00000000-0000-0000-0000-000000000003',
-                  '00000000-0000-0000-0000-000000000004');
+                  '00000000-0000-0000-0000-000000000004',
+                  '00000000-0000-0000-0000-000000000005',
+                  '00000000-0000-0000-0000-000000000006',
+                  '00000000-0000-0000-0000-000000000007',
+                  '00000000-0000-0000-0000-000000000008');
 
 DELETE FROM NODO_SENSOR
  WHERE uuid IN ('00000000-0000-0000-0000-000000000001',
                 '00000000-0000-0000-0000-000000000002',
                 '00000000-0000-0000-0000-000000000003',
-                '00000000-0000-0000-0000-000000000004');
+                '00000000-0000-0000-0000-000000000004',
+                '00000000-0000-0000-0000-000000000005',
+                '00000000-0000-0000-0000-000000000006',
+                '00000000-0000-0000-0000-000000000007',
+                '00000000-0000-0000-0000-000000000008');
 
--- Nodos de demo:
---   1 Campus UPV      -> CO2   (limpio)
---   2 Port de Gandia  -> NO2   (trafico maritimo y pesado)
---   3 Av. del Port    -> PM2.5 (medio)
---   4 Centre del Grau -> O3    (mixto)
+-- Nodos 1..100: 1-4 cliente, 8 tecnico, resto libres. Admin sin sensor.
+INSERT INTO NODO_SENSOR (id_nodo, uuid, major, nombre, id_contaminante, id_usuario, estado, activo)
+SELECT
+  nums.n,
+  CONCAT('00000000-0000-4000-9000-', LPAD(HEX(nums.n), 12, '0')),
+  nums.n,
+  CONCAT('Sensor ', nums.n),
+  1 + ((nums.n - 1) % 4),
+  NULL,
+  'activo',
+  TRUE
+FROM (
+  SELECT (u.n + t.n * 10) + 1 AS n
+  FROM (
+    SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+    UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+  ) u
+  CROSS JOIN (
+    SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+    UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+  ) t
+) nums
+WHERE nums.n BETWEEN 1 AND 100
+  AND NOT EXISTS (SELECT 1 FROM NODO_SENSOR x WHERE x.id_nodo = nums.n);
+
 INSERT INTO NODO_SENSOR
   (id_nodo, uuid, major, nombre, id_contaminante, id_usuario, estado, ultima_comunicacion, activo) VALUES
   (1, '00000000-0000-0000-0000-000000000001', 1, 'Campus UPV',      1, @id_cliente, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
   (2, '00000000-0000-0000-0000-000000000002', 2, 'Port de Gandia',  3, @id_cliente, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
   (3, '00000000-0000-0000-0000-000000000003', 3, 'Av. del Port',    2, @id_cliente, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
-  (4, '00000000-0000-0000-0000-000000000004', 4, 'Centre del Grau', 4, @id_cliente, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE)
+  (4, '00000000-0000-0000-0000-000000000004', 4, 'Centre del Grau', 4, @id_cliente, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
+  (8, '00000000-0000-0000-0000-000000000008', 8, 'Sensor tecnico',  1, @id_tecnico, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR), TRUE)
 ON DUPLICATE KEY UPDATE
   nombre              = VALUES(nombre),
   id_contaminante     = VALUES(id_contaminante),
@@ -118,6 +148,35 @@ ON DUPLICATE KEY UPDATE
   estado              = VALUES(estado),
   ultima_comunicacion = VALUES(ultima_comunicacion),
   activo              = VALUES(activo);
+
+UPDATE NODO_SENSOR SET activo = TRUE, estado = 'activo' WHERE id_usuario IS NULL;
+
+ALTER TABLE NODO_SENSOR AUTO_INCREMENT = 101;
+
+-- Vincula sensores libres existentes a no-admins sin sensor (no crea filas nuevas).
+UPDATE NODO_SENSOR n
+INNER JOIN (
+  SELECT libres.id_nodo, usuarios.id_usuario
+  FROM (
+    SELECT id_nodo,
+           ROW_NUMBER() OVER (ORDER BY id_nodo) AS rn
+      FROM NODO_SENSOR
+     WHERE id_usuario IS NULL
+       AND activo = TRUE
+  ) libres
+  INNER JOIN (
+    SELECT u.id_usuario,
+           ROW_NUMBER() OVER (ORDER BY u.id_usuario) AS rn
+      FROM USUARIO u
+      JOIN ROLES r ON r.id_rol = u.id_rol
+      LEFT JOIN NODO_SENSOR nx
+        ON nx.id_usuario = u.id_usuario AND nx.activo = TRUE
+     WHERE r.nombre <> 'admin'
+       AND u.activo = TRUE
+       AND nx.id_nodo IS NULL
+  ) usuarios ON usuarios.rn = libres.rn
+) mapa ON mapa.id_nodo = n.id_nodo
+SET n.id_usuario = mapa.id_usuario;
 
 -- 48 mediciones: 12 por nodo, una cada 2 h en las ultimas 24 h.
 -- minor_bruto = ROUND(valor * 10), segun el contrato del beacon.

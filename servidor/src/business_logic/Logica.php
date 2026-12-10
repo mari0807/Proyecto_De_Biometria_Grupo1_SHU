@@ -50,9 +50,15 @@ final class Logica
      * nombre: Text, apellidos: Text, email: Text, password: Text --> registrar() --> ResultadoAuth
      * --------------------
      * Crea cuenta pendiente de confirmar correo (SMTP). Sin JWT hasta confirmar.
+     * Con mediciones activas exige id_nodo libre (NODO_SENSOR sin portador).
      */
-    public function registrar(string $nombre, string $apellidos, string $email, string $password): ResultadoAuth
-    {
+    public function registrar(
+        string $nombre,
+        string $apellidos,
+        string $email,
+        string $password,
+        int $idNodo = 0
+    ): ResultadoAuth {
         $nombre = trim($nombre);
         $apellidos = trim($apellidos);
         $email = strtolower(trim($email));
@@ -72,6 +78,26 @@ final class Logica
         $errorPassword = $this->errorPassword($password);
         if ($errorPassword !== null) {
             return ResultadoAuth::fallo('datos_invalidos', $errorPassword);
+        }
+
+        $sensorLibre = null;
+        if ($this->mediciones !== null) {
+            if ($idNodo < 1) {
+                return ResultadoAuth::fallo('datos_invalidos', 'El ID del sensor es obligatorio.');
+            }
+            $sensorLibre = $this->mediciones->sensorLibre($idNodo);
+            if ($sensorLibre === null) {
+                return ResultadoAuth::fallo(
+                    'datos_invalidos',
+                    "El sensor {$idNodo} no existe en la base de datos. Prueba un ID libre entre 1 y 100."
+                );
+            }
+            if (isset($sensorLibre['error'])) {
+                $motivo = $sensorLibre['error'] === 'ocupado'
+                    ? "El sensor {$idNodo} ya está vinculado a otra cuenta. Prueba otro ID libre (1–100)."
+                    : "El sensor {$idNodo} está inactivo.";
+                return ResultadoAuth::fallo('datos_invalidos', $motivo);
+            }
         }
 
         $idRol = $this->repositorio->idRolPorNombre(self::ROL_POR_DEFECTO);
@@ -116,6 +142,15 @@ final class Logica
                 );
             } catch (CorreoYaRegistrado) {
                 return ResultadoAuth::fallo('correo_registrado', 'Ese correo ya está registrado.');
+            }
+        }
+
+        if ($sensorLibre !== null && $this->mediciones !== null) {
+            if (!$this->mediciones->asignarSensor($idNodo, $id)) {
+                return ResultadoAuth::fallo(
+                    'datos_invalidos',
+                    'No se ha podido vincular el sensor. Prueba con otro ID.'
+                );
             }
         }
 
@@ -424,6 +459,10 @@ final class Logica
 
         $usuarios = [];
         foreach ($this->repositorio->listarTodos() as $fila) {
+            $sensor = null;
+            if ($this->mediciones !== null && ($fila['rol'] ?? '') === 'usuario') {
+                $sensor = $this->mediciones->sensorDelUsuario((int) $fila['id_usuario']);
+            }
             $usuarios[] = [
                 'id_usuario' => $fila['id_usuario'],
                 'nombre' => $fila['nombre'],
@@ -432,6 +471,10 @@ final class Logica
                 'rol' => $fila['rol'],
                 'activo' => $fila['activo'],
                 'foto' => $this->publico($fila)['foto'],
+                'id_nodo' => $sensor['id_nodo'] ?? null,
+                'sensor_nombre' => $sensor['nombre'] ?? null,
+                'sensor_estado' => $sensor['estado'] ?? null,
+                'sensor_contaminante' => $sensor['contaminante'] ?? null,
             ];
         }
 
@@ -612,7 +655,7 @@ final class Logica
      * --------------------
      * token: Text, id_usuario: N --> borrarUsuarioAdmin() --> ResultadoAuth
      * --------------------
-     * Borrado físico en BD. No puede borrarse a sí mismo.
+     * Borrado físico en BD; los sensores quedan libres para otro registro. No puede borrarse a sí mismo.
      */
     public function borrarUsuarioAdmin(string $token, int $idUsuario): ResultadoAuth
     {

@@ -96,6 +96,16 @@ interface RepositorioMediciones
     public function sensorDelUsuario(int $idUsuario): ?array;
 
     /**
+     * Sensor libre (activo y sin portador) para vincular en el registro.
+     *
+     * @return array{id_nodo: int, nombre: string, estado: string}|null
+     */
+    public function sensorLibre(int $idNodo): ?array;
+
+    /** Asigna un sensor libre al usuario recién registrado. */
+    public function asignarSensor(int $idNodo, int $idUsuario): bool;
+
+    /**
      * Listado de nodos para el panel admin (estado y ultima comunicacion).
      *
      * @return list<array{

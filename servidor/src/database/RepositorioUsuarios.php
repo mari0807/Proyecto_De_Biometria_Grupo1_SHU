@@ -115,7 +115,7 @@ interface RepositorioUsuarios
     /** Baja lógica: activo = FALSE. */
     public function desactivar(int $idUsuario): void;
 
-    /** Borrado físico de la fila USUARIO. */
+    /** Borrado físico del usuario; libera sus sensores (siguen en stock) y borra mediciones/comunicaciones. */
     public function eliminar(int $idUsuario): void;
 
     /**

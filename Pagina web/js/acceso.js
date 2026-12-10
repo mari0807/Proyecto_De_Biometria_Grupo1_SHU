@@ -129,10 +129,15 @@ formRegistro?.addEventListener("submit", async (evento) => {
   const nombre = String(datos.get("nombre") || "").trim();
   const apellidos = String(datos.get("apellidos") || "").trim();
   const email = String(datos.get("email") || "").trim();
+  const idNodo = Number(datos.get("id_nodo") || 0);
   const password = String(datos.get("password") || "");
   const password2 = String(datos.get("password2") || "");
   if (!nombre || !apellidos || !email || !password || !password2) {
     mostrar(mensajeRegistro, "Completa los campos obligatorios.", false);
+    return;
+  }
+  if (!Number.isInteger(idNodo) || idNodo < 1) {
+    mostrar(mensajeRegistro, "Indica el ID del sensor que te han asignado.", false);
     return;
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
@@ -163,7 +168,7 @@ formRegistro?.addEventListener("submit", async (evento) => {
   ocultar(errorTerminos);
   const boton = formRegistro.querySelector("button[type=submit]");
   boton.disabled = true;
-  const resultado = await logicaProxy.registrar(nombre, apellidos, email, password);
+  const resultado = await logicaProxy.registrar(nombre, apellidos, email, password, idNodo);
   if (resultado.obsoleta) {
     boton.disabled = false;
     return;

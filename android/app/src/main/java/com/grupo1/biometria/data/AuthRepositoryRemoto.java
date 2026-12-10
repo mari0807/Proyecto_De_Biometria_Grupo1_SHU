@@ -60,8 +60,15 @@ public class AuthRepositoryRemoto implements AuthRepository {
      * --------------------
      */
     @Override
-    public void registrar(String nombre, String apellidos, String email, String password, AuthCallback callback) {
-        String cuerpo = json("nombre", nombre, "apellidos", apellidos, "email", email, "password", password);
+    public void registrar(
+            String nombre,
+            String apellidos,
+            String email,
+            String password,
+            int idNodo,
+            AuthCallback callback
+    ) {
+        String cuerpo = jsonRegistro(nombre, apellidos, email, password, idNodo);
         enRed(() -> {
             try {
                 RespuestaHttp respuesta = cliente.postJson("/api/registro", cuerpo, null);
@@ -183,6 +190,26 @@ public class AuthRepositoryRemoto implements AuthRepository {
             return objeto.toString();
         } catch (JSONException e) {
             // Claves literales de la app: no pueden fallar.
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String jsonRegistro(
+            String nombre,
+            String apellidos,
+            String email,
+            String password,
+            int idNodo
+    ) {
+        try {
+            return new JSONObject()
+                    .put("nombre", nombre)
+                    .put("apellidos", apellidos)
+                    .put("email", email)
+                    .put("password", password)
+                    .put("id_nodo", idNodo)
+                    .toString();
+        } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
     }

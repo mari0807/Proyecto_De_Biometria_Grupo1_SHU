@@ -201,6 +201,37 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         ];
     }
 
+    public function sensorLibre(int $idNodo): ?array
+    {
+        $nodo = $this->nodos[$idNodo] ?? null;
+        if ($nodo === null) {
+            return null;
+        }
+        if (!$nodo['activo']) {
+            return ['id_nodo' => $nodo['id_nodo'], 'error' => 'inactivo'];
+        }
+        if (($nodo['id_usuario'] ?? null) !== null && (int) $nodo['id_usuario'] > 0) {
+            return ['id_nodo' => $nodo['id_nodo'], 'error' => 'ocupado'];
+        }
+
+        return [
+            'id_nodo' => $nodo['id_nodo'],
+            'nombre' => $nodo['nombre'],
+            'estado' => $nodo['estado'],
+        ];
+    }
+
+    public function asignarSensor(int $idNodo, int $idUsuario): bool
+    {
+        $libre = $this->sensorLibre($idNodo);
+        if ($libre === null || isset($libre['error'])) {
+            return false;
+        }
+        $this->nodos[$idNodo]['id_usuario'] = $idUsuario;
+
+        return true;
+    }
+
     public function listarEstadoNodos(): array
     {
         $salida = [];

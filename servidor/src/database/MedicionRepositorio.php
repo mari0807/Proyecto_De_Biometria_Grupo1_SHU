@@ -247,6 +247,51 @@ final class MedicionRepositorio implements RepositorioMediciones
         ];
     }
 
+    public function sensorLibre(int $idNodo): ?array
+    {
+        if ($idNodo < 1) {
+            return null;
+        }
+        $stmt = $this->pdo->prepare(
+            'SELECT id_nodo, nombre, estado, activo, id_usuario
+             FROM NODO_SENSOR
+             WHERE id_nodo = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$idNodo]);
+        $fila = $stmt->fetch();
+        if ($fila === false) {
+            return null;
+        }
+        if (!(bool) $fila['activo']) {
+            return ['id_nodo' => (int) $fila['id_nodo'], 'error' => 'inactivo'];
+        }
+        if ($fila['id_usuario'] !== null && (int) $fila['id_usuario'] > 0) {
+            return ['id_nodo' => (int) $fila['id_nodo'], 'error' => 'ocupado'];
+        }
+
+        return [
+            'id_nodo' => (int) $fila['id_nodo'],
+            'nombre' => (string) ($fila['nombre'] ?? ''),
+            'estado' => (string) ($fila['estado'] ?? ''),
+        ];
+    }
+
+    public function asignarSensor(int $idNodo, int $idUsuario): bool
+    {
+        if ($idNodo < 1 || $idUsuario < 1) {
+            return false;
+        }
+        $stmt = $this->pdo->prepare(
+            'UPDATE NODO_SENSOR
+             SET id_usuario = ?
+             WHERE id_nodo = ? AND activo = TRUE AND id_usuario IS NULL'
+        );
+        $stmt->execute([$idUsuario, $idNodo]);
+
+        return $stmt->rowCount() > 0;
+    }
+
     public function listarEstadoNodos(): array
     {
         $stmt = $this->pdo->query(

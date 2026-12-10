@@ -233,6 +233,9 @@
             <input id="register-surnames" name="apellidos" type="text" autocomplete="family-name" placeholder="Tus apellidos" required>
             <label for="register-email">Correo electrónico</label>
             <input id="register-email" name="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required>
+            <label for="register-sensor">ID del sensor</label>
+            <input id="register-sensor" name="id_nodo" type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="Ej. 5" required>
+            <p class="cuenta-ayuda" style="margin:0 0 10px;font-size:12px;color:var(--muted,#667d8d)">Número del nodo que te dieron con el sensor (id_nodo).</p>
             <div class="label-con-info">
               <label for="register-password">Contraseña</label>
               <span class="info-wrap" id="register-password-info"></span>

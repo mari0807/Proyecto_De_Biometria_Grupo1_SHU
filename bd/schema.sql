@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS NODO_SENSOR (
   major               SMALLINT UNSIGNED NOT NULL,
   nombre              VARCHAR(100)      NULL,
   id_contaminante     INT UNSIGNED      NOT NULL,
-  id_usuario          INT UNSIGNED      NOT NULL,
+  id_usuario          INT UNSIGNED      NULL,
   estado              VARCHAR(20)       NOT NULL DEFAULT 'activo',
   ultima_comunicacion DATETIME          NULL,
   activo              BOOLEAN           NOT NULL DEFAULT TRUE,
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS NODO_SENSOR (
   CONSTRAINT fk_nodo_contaminante FOREIGN KEY (id_contaminante)
     REFERENCES CONTAMINANTE (id_contaminante) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT fk_nodo_usuario FOREIGN KEY (id_usuario)
-    REFERENCES USUARIO (id_usuario) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    REFERENCES USUARIO (id_usuario) ON DELETE SET NULL ON UPDATE RESTRICT,
   CONSTRAINT ck_nodo_estado
     CHECK (estado IN ('activo', 'inactivo', 'mantenimiento'))
 ) ENGINE=InnoDB;
