@@ -61,6 +61,7 @@ final class ApiInformes
                 'sesion_invalida' => 401,
                 'sin_permiso' => 403,
                 'datos_invalidos' => 400,
+                'error_consulta' => 500,
                 default => 400,
             };
         }

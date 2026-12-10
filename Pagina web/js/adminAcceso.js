@@ -1,11 +1,11 @@
-import { logicaProxy } from "./logicaProxy.js";
+import { logicaProxy } from "./logicaProxy.js?v=15";
 import { montarMenuPerfil, actualizarLogoInicio } from "./perfilUi.js";
 import { montarGestionUsuarios } from "./adminUsuarios.js";
 import "./adminIncidencias.js";
 import "./adminComunicaciones.js";
 import { montarActividadUsuarios } from "./adminActividad.js";
 import { montarEstadoNodos } from "./adminNodos.js";
-import { montarPanelAdmin } from "./adminPanel.js?v=7";
+import { montarPanelAdmin } from "./adminPanel.js?v=8";
 
 const menuPerfil = montarMenuPerfil({
   onCerrarSesion: async () => {

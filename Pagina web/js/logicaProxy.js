@@ -796,25 +796,34 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
     async obtenerInformeZona({ lat, lon, radioKm, desde = "", hasta = "" } = {}) {
       const sesion = leer();
       if (!sesion) {
-        return { ok: false, mensaje: "No hay sesi?n.", filtros: null, resumen: null, mediciones: [] };
+        return { ok: false, mensaje: "No hay sesión. Vuelve a iniciar sesión como admin.", filtros: null, resumen: null, mediciones: [] };
       }
       const params = new URLSearchParams();
       params.set("lat", String(lat));
       params.set("lon", String(lon));
       params.set("radio_km", String(radioKm));
-      if (desde) params.set("desde", desde);
-      if (hasta) params.set("hasta", hasta);
+      if (desde) params.set("desde", String(desde).slice(0, 16));
+      if (hasta) params.set("hasta", String(hasta).slice(0, 16));
+      let respuesta;
       let datos;
       try {
-        datos = await pedir(`/api/informes?${params.toString()}`, {
-          headers: { Authorization: `Bearer ${sesion.token}` },
+        respuesta = await fetchImpl(`${apiBase}/api/informes?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${sesion.token}`, Accept: "application/json" },
         });
+        datos = await respuesta.json().catch(() => ({}));
       } catch {
-        return { ok: false, mensaje: "No se ha podido generar el informe.", filtros: null, resumen: null, mediciones: [] };
+        return { ok: false, mensaje: "No se ha podido contactar con el servidor de informes.", filtros: null, resumen: null, mediciones: [] };
+      }
+      if (!datos || typeof datos !== "object" || (!("ok" in datos) && !("mensaje" in datos))) {
+        const estado = respuesta?.status ? ` (HTTP ${respuesta.status})` : "";
+        return { ok: false, mensaje: `La API de informes no responde${estado}. Sube ApiInformes.php, MedicionRepositorio.php y Logica.php a Plesk.`, filtros: null, resumen: null, mediciones: [] };
+      }
+      if (!datos.ok && (respuesta?.status === 401 || datos.codigo === "sesion_invalida")) {
+        return { ok: false, mensaje: datos.mensaje || "Sesión caducada. Cierra sesión y vuelve a entrar como admin.", filtros: null, resumen: null, mediciones: [] };
       }
       return {
         ok: Boolean(datos.ok),
-        mensaje: datos.mensaje || "",
+        mensaje: datos.mensaje || (datos.ok ? "Informe generado." : "No se ha podido generar el informe."),
         filtros: datos.filtros || null,
         resumen: datos.resumen || null,
         mediciones: Array.isArray(datos.mediciones) ? datos.mediciones : [],

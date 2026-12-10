@@ -1,4 +1,4 @@
-import { logicaProxy } from "./logicaProxy.js";
+import { logicaProxy } from "./logicaProxy.js?v=15";
 
 /**
  * Informes por zona y fecha (admin).
@@ -8,6 +8,9 @@ import { logicaProxy } from "./logicaProxy.js";
 
 const modal = document.querySelector("#modal-informes");
 const mapaEl = document.querySelector("#informe-mapa");
+const buscarInput = document.querySelector("#informe-buscar");
+const buscarBtn = document.querySelector("#informe-buscar-btn");
+const sugerenciasEl = document.querySelector("#informe-sugerencias");
 const radioInput = document.querySelector("#informe-radio");
 const radioNum = document.querySelector("#informe-radio-num");
 const desdeInput = document.querySelector("#informe-desde");
@@ -29,8 +32,13 @@ const chkDiagrama = document.querySelector("#informe-pdf-diagrama");
 let mapa = null;
 let marcador = null;
 let circulo = null;
+let capaMediciones = null;
 let punto = null; // {lat, lon}
 let ultimo = null; // {filtros, resumen, mediciones}
+let buscarTimer = null;
+let buscarSeq = 0;
+let previewTimer = null;
+let previewSeq = 0;
 
 function mostrar(el, texto, ok = false) {
  if (!el) return;
@@ -48,27 +56,61 @@ function escapar(texto) {
   .replaceAll('"', "&quot;");
 }
 
-function ahoraLocalIso() {
+function pad2(n) {
+ return String(n).padStart(2, "0");
+}
+
+function hoyLocalIso() {
  const d = new Date();
- const pad = (n) => String(n).padStart(2, "0");
- return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+ return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
 function haceDiasLocalIso(dias) {
  const d = new Date();
  d.setDate(d.getDate() - dias);
- const pad = (n) => String(n).padStart(2, "0");
- return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T00:00`;
+ return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
 function formatearFechaHora(valor) {
  if (!valor) return "-";
- const d = new Date(String(valor).replace(" ", "T") + "Z");
- if (Number.isNaN(d.getTime())) return String(valor);
- return d.toLocaleString("es-ES", {
-  year: "numeric", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", second: "2-digit",
- });
+ // Mostrar la fecha/hora tal como está en BD (sin forzar UTC), para que coincida con el filtro.
+ const m = String(valor).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+ if (!m) return String(valor);
+ const [, anio, mes, dia, hora, minuto, segundo] = m;
+ return `${dia}/${mes}/${anio} ${hora}:${minuto}:${segundo || "00"}`;
+}
+
+function limitarFechasAHoy() {
+ const max = hoyLocalIso();
+ if (desdeInput) {
+  desdeInput.max = max;
+  if (desdeInput.value && desdeInput.value > max) desdeInput.value = max;
+ }
+ if (hastaInput) {
+  hastaInput.max = max;
+  if (!hastaInput.value || hastaInput.value > max) hastaInput.value = max;
+ }
+ if (desdeInput && hastaInput && desdeInput.value && hastaInput.value && desdeInput.value > hastaInput.value) {
+  desdeInput.value = hastaInput.value;
+ }
+}
+
+/** Rango efectivo: días completos. Si hasta = hoy, corta en este momento. */
+function rangoFiltroActual() {
+ limitarFechasAHoy();
+ const desdeDia = String(desdeInput?.value || "").trim();
+ const hastaDia = String(hastaInput?.value || "").trim();
+ const hoy = hoyLocalIso();
+ const ahora = new Date();
+ const hastaHora = hastaDia === hoy
+  ? `${hastaDia}T${pad2(ahora.getHours())}:${pad2(ahora.getMinutes())}`
+  : `${hastaDia}T23:59`;
+ return {
+  desdeDia,
+  hastaDia,
+  desde: desdeDia ? `${desdeDia}T00:00` : "",
+  hasta: hastaDia ? hastaHora : "",
+ };
 }
 
 function formatearCoord(lat, lon) {
@@ -86,6 +128,7 @@ function syncRadio(origen) {
  if (origen === "range") radioNum.value = radioInput.value;
  else radioInput.value = String(Math.min(20, Math.max(0.2, Number(radioNum.value) || 2)));
  pintarZona();
+ programarPuntosMapa();
 }
 
 function pintarZona() {
@@ -109,7 +152,190 @@ function pintarZona() {
   circulo.setRadius(r);
  }
  if (coordsEl) {
-  coordsEl.textContent = `Centro: ${formatearCoord(punto.lat, punto.lon)} ? Radio: ${radioKm().toFixed(1)} km`;
+  coordsEl.textContent = `Centro: ${formatearCoord(punto.lat, punto.lon)} | Radio: ${radioKm().toFixed(1)} km`;
+ }
+}
+
+function fijarPunto(lat, lon, { volar = false, zoom = 14 } = {}) {
+ punto = { lat: Number(lat), lon: Number(lon) };
+ pintarZona();
+ if (mapa && volar) {
+  mapa.flyTo([punto.lat, punto.lon], zoom, { duration: 0.7 });
+ } else if (mapa) {
+  mapa.setView([punto.lat, punto.lon], mapa.getZoom());
+ }
+ programarPuntosMapa({ inmediato: true });
+}
+
+function limpiarPuntosMedicion() {
+ if (capaMediciones) capaMediciones.clearLayers();
+}
+
+function pintarPuntosMedicion(mediciones, { ajustarVista = false } = {}) {
+ if (!mapa || typeof L === "undefined") return;
+ if (!capaMediciones) capaMediciones = L.layerGroup().addTo(mapa);
+ capaMediciones.clearLayers();
+
+ const validas = (mediciones || []).filter((m) =>
+  Number.isFinite(Number(m?.latitud)) && Number.isFinite(Number(m?.longitud))
+ );
+
+ if (coordsEl && punto) {
+  const base = `Centro: ${formatearCoord(punto.lat, punto.lon)} | Radio: ${radioKm().toFixed(1)} km`;
+  coordsEl.textContent = `${base} | ${validas.length} mediciones en mapa`;
+ }
+
+ if (validas.length === 0) return;
+
+ validas.forEach((m) => {
+  const lat = Number(m.latitud);
+  const lon = Number(m.longitud);
+  const color = colorCategoria(m.color, m.categoria);
+  const puntoMapa = L.circleMarker([lat, lon], {
+   radius: 7,
+   color: "#ffffff",
+   weight: 1.5,
+   fillColor: color,
+   fillOpacity: 0.92,
+  });
+  puntoMapa.bindPopup(`
+   <div class="informe-popup">
+    <strong>${escapar(m.nombre_nodo || ("Sensor " + m.id_nodo))}</strong><br>
+    ${escapar(m.nombre_usuario || "Sin usuario")}<br>
+    ${escapar(formatearFechaHora(m.fecha_hora))}<br>
+    ${escapar(m.contaminante || "-")}: <b>${Number(m.valor).toFixed(2)}</b> ${escapar(m.unidad || "")}<br>
+    Calidad: <span style="color:${escapar(color)}">${escapar(nombreCategoria(m.categoria))}</span>
+   </div>
+  `);
+  capaMediciones.addLayer(puntoMapa);
+ });
+
+ if (!ajustarVista || !circulo) return;
+ try {
+  const b = circulo.getBounds();
+  if (b?.isValid?.()) mapa.fitBounds(b.pad(0.08), { animate: true, maxZoom: 15 });
+ } catch {
+  /* si no se puede ajustar la vista, se dejan los puntos tal cual */
+ }
+}
+
+function programarPuntosMapa({ inmediato = false } = {}) {
+ clearTimeout(previewTimer);
+ if (inmediato) {
+  void cargarPuntosMapa();
+  return;
+ }
+ previewTimer = setTimeout(() => { void cargarPuntosMapa(); }, 350);
+}
+
+async function cargarPuntosMapa() {
+ if (!punto || !mapa) return;
+ const { desdeDia, hastaDia, desde, hasta } = rangoFiltroActual();
+ if (desdeDia && hastaDia && desdeDia > hastaDia) {
+  limpiarPuntosMedicion();
+  if (coordsEl) {
+   coordsEl.textContent = `Centro: ${formatearCoord(punto.lat, punto.lon)} | Radio: ${radioKm().toFixed(1)} km | Fechas inválidas`;
+  }
+  return;
+ }
+
+ const seq = ++previewSeq;
+ const r = await logicaProxy.obtenerInformeZona({
+  lat: punto.lat,
+  lon: punto.lon,
+  radioKm: radioKm(),
+  desde,
+  hasta,
+ });
+ if (seq !== previewSeq) return;
+ if (!r.ok) {
+  limpiarPuntosMedicion();
+  if (coordsEl && punto) {
+   coordsEl.textContent = `Centro: ${formatearCoord(punto.lat, punto.lon)} | Radio: ${radioKm().toFixed(1)} km | No se pudieron cargar puntos`;
+  }
+  return;
+ }
+ pintarPuntosMedicion(r.mediciones || [], { ajustarVista: false });
+}
+
+function ocultarSugerencias() {
+ if (!sugerenciasEl) return;
+ sugerenciasEl.hidden = true;
+ sugerenciasEl.innerHTML = "";
+}
+
+function pintarSugerencias(items) {
+ if (!sugerenciasEl) return;
+ if (!items.length) {
+  sugerenciasEl.innerHTML = '<li><button type="button" disabled>No se han encontrado lugares.</button></li>';
+  sugerenciasEl.hidden = false;
+  return;
+ }
+ sugerenciasEl.innerHTML = items.map((item, i) => `
+  <li>
+   <button type="button" data-sugerencia="${i}">${escapar(item.nombre)}</button>
+  </li>
+ `).join("");
+ sugerenciasEl.hidden = false;
+ sugerenciasEl.querySelectorAll("[data-sugerencia]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+   const idx = Number(btn.getAttribute("data-sugerencia"));
+   const elegido = items[idx];
+   if (!elegido) return;
+   if (buscarInput) buscarInput.value = elegido.nombre;
+   ocultarSugerencias();
+   fijarPunto(elegido.lat, elegido.lon, { volar: true, zoom: elegido.zoom });
+  });
+ });
+}
+
+async function buscarUbicacion(texto) {
+ const q = String(texto || "").trim();
+ if (q.length < 3) {
+  ocultarSugerencias();
+  mostrar(msg, "Escribe al menos 3 caracteres para buscar una ubicación.");
+  return;
+ }
+ mostrar(msg, "");
+ const seq = ++buscarSeq;
+ if (buscarBtn) {
+  buscarBtn.disabled = true;
+  buscarBtn.textContent = "Buscando...";
+ }
+ try {
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=0&q=${encodeURIComponent(q)}`;
+  const res = await fetch(url, {
+   headers: { Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error("nominatim");
+  const datos = await res.json();
+  if (seq !== buscarSeq) return;
+  const items = (Array.isArray(datos) ? datos : []).map((d) => {
+   const lat = Number(d.lat);
+   const lon = Number(d.lon);
+   const zoom = Number(d.place_rank) >= 20 ? 16 : Number(d.place_rank) >= 14 ? 14 : 12;
+   return {
+    nombre: String(d.display_name || q),
+    lat,
+    lon,
+    zoom,
+   };
+  }).filter((d) => Number.isFinite(d.lat) && Number.isFinite(d.lon));
+  pintarSugerencias(items);
+  if (items.length === 1) {
+   if (buscarInput) buscarInput.value = items[0].nombre;
+   ocultarSugerencias();
+   fijarPunto(items[0].lat, items[0].lon, { volar: true, zoom: items[0].zoom });
+  }
+ } catch {
+  if (seq !== buscarSeq) return;
+  mostrar(msg, "No se ha podido buscar la ubicación. Prueba otra vez o marca el punto en el mapa.");
+  ocultarSugerencias();
+ } finally {
+  if (buscarBtn) {
+   buscarBtn.disabled = false;
+   buscarBtn.textContent = "Buscar";
+  }
  }
 }
 
@@ -122,13 +348,12 @@ function asegurarMapa() {
  }).addTo(mapa);
 
  mapa.on("click", (e) => {
-  punto = { lat: e.latlng.lat, lon: e.latlng.lng };
-  pintarZona();
+  fijarPunto(e.latlng.lat, e.latlng.lng);
+  ocultarSugerencias();
  });
 
  // punto por defecto (Gandia) para que el usuario vea algo
- punto = { lat: 38.9667, lon: -0.1833 };
- pintarZona();
+ fijarPunto(38.9667, -0.1833);
 }
 
 function nombreCategoria(cat) {
@@ -146,16 +371,17 @@ function pintarResumen(resumen, filtros) {
  if (!resumenEl) return;
  if (!resumen) { resumenEl.innerHTML = ""; return; }
  const rango = filtros?.desde || filtros?.hasta
-  ? `${filtros?.desde || "?"} a ${filtros?.hasta || "?"}`
+  ? `${filtros?.desde || "?"} → ${filtros?.hasta || "?"}`
   : "Sin límite de fechas";
- const medio = resumen.valor_medio === null ? "-" : Number(resumen.valor_medio).toFixed(2);
- const min = resumen.valor_min === null ? "-" : Number(resumen.valor_min).toFixed(2);
- const max = resumen.valor_max === null ? "-" : Number(resumen.valor_max).toFixed(2);
+ const medio = resumen.valor_medio === null || resumen.valor_medio === undefined ? "-" : Number(resumen.valor_medio).toFixed(2);
+ const min = resumen.valor_min === null || resumen.valor_min === undefined ? "-" : Number(resumen.valor_min).toFixed(2);
+ const max = resumen.valor_max === null || resumen.valor_max === undefined ? "-" : Number(resumen.valor_max).toFixed(2);
  resumenEl.innerHTML = `
   <div class="informe-stat"><span class="informe-stat-label">Mediciones</span><strong class="informe-stat-value">${resumen.total ?? 0}</strong></div>
+  <div class="informe-stat"><span class="informe-stat-label">Sensores</span><strong class="informe-stat-value">${resumen.sensores ?? "-"}</strong></div>
+  <div class="informe-stat"><span class="informe-stat-label">Usuarios</span><strong class="informe-stat-value">${resumen.usuarios ?? "-"}</strong></div>
   <div class="informe-stat"><span class="informe-stat-label">Valor medio</span><strong class="informe-stat-value">${medio}</strong></div>
-  <div class="informe-stat"><span class="informe-stat-label">Mínimo</span><strong class="informe-stat-value">${min}</strong></div>
-  <div class="informe-stat"><span class="informe-stat-label">Máximo</span><strong class="informe-stat-value">${max}</strong></div>
+  <div class="informe-stat"><span class="informe-stat-label">Mín / Máx</span><strong class="informe-stat-value small">${min} / ${max}</strong></div>
   <div class="informe-stat informe-stat-wide"><span class="informe-stat-label">Periodo</span><strong class="informe-stat-value small">${escapar(rango)}</strong></div>
  `;
 }
@@ -163,7 +389,7 @@ function pintarResumen(resumen, filtros) {
 function pintarTabla(mediciones) {
  if (!tbody) return;
  if (!mediciones || mediciones.length === 0) {
-  tbody.innerHTML = '<tr><td colspan="7">No hay mediciones para los filtros seleccionados.</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="8">No hay mediciones de ningún sensor en esa zona y periodo.</td></tr>';
   if (totalEl) totalEl.textContent = "0 mediciones";
   return;
  }
@@ -175,6 +401,7 @@ function pintarTabla(mediciones) {
    <tr>
     <td>${escapar(formatearFechaHora(m.fecha_hora))}</td>
     <td><b class="node-id">${escapar(m.nombre_nodo || ("Nodo " + m.id_nodo))}</b></td>
+    <td>${escapar(m.nombre_usuario || "Sin usuario")}</td>
     <td>${escapar(m.contaminante || "-")}</td>
     <td><b>${Number(m.valor).toFixed(2)}</b> <span class="informe-unidad">${escapar(m.unidad || "")}</span></td>
     <td><span class="informe-calidad"><i style="background:${escapar(color)}"></i>${escapar(cat)}</span></td>
@@ -193,7 +420,7 @@ function pintarGrafico(mediciones) {
 
  const datos = [...(mediciones || [])]
   .filter((m) => m && m.fecha_hora != null && Number.isFinite(Number(m.valor)))
-  .sort((a, b) => new Date(String(a.fecha_hora).replace(" ", "T") + "Z") - new Date(String(b.fecha_hora).replace(" ", "T") + "Z"));
+  .sort((a, b) => String(a.fecha_hora).localeCompare(String(b.fecha_hora)));
 
  if (datos.length === 0) {
   if (chartVacio) chartVacio.hidden = false;
@@ -286,13 +513,19 @@ async function generar() {
  mostrar(msgPdf, "");
  if (!punto) {
   // fallback: centro por defecto (Gandia) si el mapa no llegó a inicializarse
-  punto = { lat: 38.9667, lon: -0.1833 };
-  if (coordsEl) coordsEl.textContent = `Centro: ${formatearCoord(punto.lat, punto.lon)} ? Radio: ${radioKm().toFixed(1)} km`;
+  fijarPunto(38.9667, -0.1833);
  }
- const desde = desdeInput?.value || "";
- const hasta = hastaInput?.value || "";
- if (desde && hasta && desde > hasta) {
+ const { desdeDia, hastaDia, desde, hasta } = rangoFiltroActual();
+ if (!desdeDia || !hastaDia) {
+  mostrar(msg, "Elige el día desde y el día hasta.");
+  return;
+ }
+ if (desdeDia > hastaDia) {
   mostrar(msg, "La fecha inicial no puede ser posterior a la final.");
+  return;
+ }
+ if (hastaDia > hoyLocalIso()) {
+  mostrar(msg, "No puedes elegir un día posterior a hoy.");
   return;
  }
 
@@ -309,14 +542,36 @@ async function generar() {
    mostrar(msg, r.mensaje || "No se ha podido generar el informe.");
    return;
   }
-  ultimo = { filtros: r.filtros, resumen: r.resumen, mediciones: r.mediciones || [] };
+  // Seguridad: solo mediciones cuyo día cae dentro del rango elegido.
+  const mediciones = (r.mediciones || []).filter((m) => {
+   const dia = String(m.fecha_hora || "").slice(0, 10);
+   return dia >= desdeDia && dia <= hastaDia;
+  });
+  const filtros = { ...(r.filtros || {}), desde: desdeDia, hasta: hastaDia, desde_hora: desde, hasta_hora: hasta };
+  const valores = mediciones.map((m) => Number(m.valor)).filter((v) => Number.isFinite(v));
+  const nodos = new Set(mediciones.map((m) => m.id_nodo));
+  const usuarios = new Set(mediciones.map((m) => m.id_usuario).filter((id) => id != null));
+  const resumen = {
+   total: mediciones.length,
+   sensores: nodos.size,
+   usuarios: usuarios.size,
+   valor_medio: valores.length ? Math.round((valores.reduce((a, b) => a + b, 0) / valores.length) * 100) / 100 : null,
+   valor_min: valores.length ? Math.min(...valores) : null,
+   valor_max: valores.length ? Math.max(...valores) : null,
+  };
+  ultimo = { filtros, resumen, mediciones };
   if (resultado) resultado.hidden = false;
-  pintarResumen(r.resumen, r.filtros);
-  pintarTabla(r.mediciones || []);
-  pintarGrafico(r.mediciones || []);
-  mostrar(msg, r.mensaje || "Informe generado.", true);
- } catch {
-  mostrar(msg, "No se ha podido generar el informe.");
+  pintarResumen(resumen, filtros);
+  pintarTabla(mediciones);
+  pintarGrafico(mediciones);
+  pintarPuntosMedicion(mediciones, { ajustarVista: true });
+  const msgOk = mediciones.length === 0
+   ? `Sin mediciones del ${desdeDia} al ${hastaDia} en esa zona.`
+   : `Informe del ${desdeDia} al ${hastaDia}: ${mediciones.length} mediciones.`;
+  mostrar(msg, msgOk, mediciones.length > 0);
+ } catch (err) {
+  const detalle = err && typeof err === "object" && "message" in err ? String(err.message) : "";
+  mostrar(msg, detalle ? `No se ha podido generar el informe: ${detalle}` : "No se ha podido generar el informe.");
  } finally {
   if (btnGenerar) { btnGenerar.disabled = false; btnGenerar.textContent = "Generar informe"; }
  }
@@ -361,13 +616,13 @@ function construirPdf() {
     // Fallback: imprimir (el navegador permite guardar como PDF)
     const win = window.open("", "_blank");
     if (!win) { mostrar(msgPdf, "Permite ventanas emergentes para descargar el PDF."); return; }
-    const filas = meds.map((m) => `<tr><td>${escapar(formatearFechaHora(m.fecha_hora))}</td><td>${escapar(m.nombre_nodo||("Nodo "+m.id_nodo))}</td><td>${escapar(m.contaminante||"-")}</td><td>${Number(m.valor).toFixed(2)} ${escapar(m.unidad||"")}</td><td>${escapar(nombreCategoria(m.categoria))}</td><td>${escapar(formatearCoord(m.latitud,m.longitud))}</td><td>${Number(m.distancia_m).toFixed(0)} m</td></tr>`).join("");
+    const filas = meds.map((m) => `<tr><td>${escapar(formatearFechaHora(m.fecha_hora))}</td><td>${escapar(m.nombre_nodo||("Nodo "+m.id_nodo))}</td><td>${escapar(m.nombre_usuario||"Sin usuario")}</td><td>${escapar(m.contaminante||"-")}</td><td>${Number(m.valor).toFixed(2)} ${escapar(m.unidad||"")}</td><td>${escapar(nombreCategoria(m.categoria))}</td><td>${escapar(formatearCoord(m.latitud,m.longitud))}</td><td>${Number(m.distancia_m).toFixed(0)} m</td></tr>`).join("");
     const chartImg = (incluirDiagrama && chart) ? chart.toDataURL("image/png") : "";
     win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe mediciones</title>
     <style>body{font-family:Arial,sans-serif;margin:24px;color:#1f2d3a}h1{color:#183a5a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #dbe7ee;padding:6px;text-align:left}th{background:#f2f8fb}.chart{max-width:100%;border:1px solid #dbe7ee}</style></head>
-    <body><h1>Informe de mediciones por zona y fecha</h1><p>Centro: ${escapar(centro)} ? Radio: ${escapar(radio)} ? Periodo: ${escapar(rango)}</p><p>Total: ${resumen.total ?? meds.length} ? Media: ${medio} ? M?n: ${min} ? M?x: ${max}</p>
-    ${incluirDiagrama && chartImg ? `<h2>Evoluci?n</h2><img class="chart" src="${chartImg}">` : ""}
-    ${incluirLista ? `<h2>Listado</h2><table><thead><tr><th>Fecha y hora</th><th>Nodo</th><th>Contaminante</th><th>Valor</th><th>Calidad</th><th>Ubicaci?n</th><th>Distancia</th></tr></thead><tbody>${filas}</tbody></table>` : ""}
+    <body><h1>Informe de mediciones por zona y fecha</h1><p>Centro: ${escapar(centro)} | Radio: ${escapar(radio)} | Periodo: ${escapar(rango)}</p><p>Total: ${resumen.total ?? meds.length} | Sensores: ${resumen.sensores ?? "-"} | Usuarios: ${resumen.usuarios ?? "-"} | Media: ${medio} | Min: ${min} | Max: ${max}</p>
+    ${incluirDiagrama && chartImg ? `<h2>Evolución</h2><img class="chart" src="${chartImg}">` : ""}
+    ${incluirLista ? `<h2>Listado</h2><table><thead><tr><th>Fecha y hora</th><th>Sensor</th><th>Usuario</th><th>Contaminante</th><th>Valor</th><th>Calidad</th><th>Ubicación</th><th>Distancia</th></tr></thead><tbody>${filas}</tbody></table>` : ""}
     </body></html>`);
     win.document.close(); win.focus(); setTimeout(()=>win.print(),350);
     return;
@@ -441,6 +696,7 @@ function construirPdf() {
     const body = meds.map((m) => [
       formatearFechaHora(m.fecha_hora),
       m.nombre_nodo || ("Nodo " + m.id_nodo),
+      m.nombre_usuario || "Sin usuario",
       m.contaminante || "-",
       `${Number(m.valor).toFixed(2)} ${m.unidad || ""}`,
       nombreCategoria(m.categoria),
@@ -449,8 +705,8 @@ function construirPdf() {
     ]);
     doc.autoTable({
       startY: y,
-      head: [["Fecha y hora", "Nodo", "Contaminante", "Valor", "Calidad", "Ubicaci?n (lat, lon)", "Distancia"]],
-      body: body.length ? body : [["Sin mediciones.", "", "", "", "", "", ""]],
+      head: [["Fecha y hora", "Sensor", "Usuario", "Contaminante", "Valor", "Calidad", "Ubicación", "Distancia"]],
+      body: body.length ? body : [["Sin mediciones.", "", "", "", "", "", "", ""]],
       margin: { left: margin, right: margin },
       styles: { fontSize: 7.5, cellPadding: 1.8, textColor: [31, 45, 58], lineColor: [219, 231, 238], lineWidth: 0.2 },
       headStyles: { fillColor: [242, 248, 251], textColor: [53, 85, 106], fontStyle: "bold", fontSize: 7 },
@@ -473,25 +729,62 @@ function cerrar() {
 export async function abrirInformes() {
  if (!modal) return;
  modal.hidden = false;
+ if (desdeInput && !desdeInput.value) desdeInput.value = haceDiasLocalIso(30);
+ if (hastaInput && !hastaInput.value) hastaInput.value = hoyLocalIso();
+ limitarFechasAHoy();
  asegurarMapa();
- // Leaflet necesita recalcular tama?o cuando el contenedor estaba oculto
+ // Leaflet necesita recalcular tamaño cuando el contenedor estaba oculto
  setTimeout(() => {
   if (mapa) {
    mapa.invalidateSize();
    if (punto) mapa.setView([punto.lat, punto.lon], mapa.getZoom());
   }
- }, 60);
+  programarPuntosMapa({ inmediato: true });
+ }, 80);
 }
 
 function iniciar() {
- // valores por defecto
+ // valores por defecto (días completos)
  if (desdeInput && !desdeInput.value) desdeInput.value = haceDiasLocalIso(30);
- if (hastaInput && !hastaInput.value) hastaInput.value = ahoraLocalIso();
+ if (hastaInput && !hastaInput.value) hastaInput.value = hoyLocalIso();
+ limitarFechasAHoy();
 
  radioInput?.addEventListener("input", () => syncRadio("range"));
  radioNum?.addEventListener("input", () => syncRadio("num"));
+ const onFecha = () => {
+  limitarFechasAHoy();
+  programarPuntosMapa();
+ };
+ desdeInput?.addEventListener("change", onFecha);
+ hastaInput?.addEventListener("change", onFecha);
+ desdeInput?.addEventListener("input", onFecha);
+ hastaInput?.addEventListener("input", onFecha);
  btnGenerar?.addEventListener("click", () => { void generar(); });
  btnPdf?.addEventListener("click", construirPdf);
+ buscarBtn?.addEventListener("click", () => { void buscarUbicacion(buscarInput?.value); });
+ buscarInput?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+   e.preventDefault();
+   void buscarUbicacion(buscarInput.value);
+  } else if (e.key === "Escape") {
+   ocultarSugerencias();
+  }
+ });
+ buscarInput?.addEventListener("input", () => {
+  clearTimeout(buscarTimer);
+  const valor = buscarInput.value.trim();
+  if (valor.length < 3) {
+   ocultarSugerencias();
+   return;
+  }
+  buscarTimer = setTimeout(() => { void buscarUbicacion(valor); }, 450);
+ });
+ document.addEventListener("click", (e) => {
+  if (!sugerenciasEl || sugerenciasEl.hidden) return;
+  const t = e.target;
+  if (t instanceof Node && (sugerenciasEl.contains(t) || buscarInput?.contains(t) || buscarBtn?.contains(t))) return;
+  ocultarSugerencias();
+ });
 
  modal?.querySelectorAll("[data-cerrar-informes]").forEach((el) => {
   el.addEventListener("click", cerrar);

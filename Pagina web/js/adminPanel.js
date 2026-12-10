@@ -3,7 +3,7 @@ import { abrirGestionIncidencias } from "./adminIncidencias.js";
 import { abrirGestionComunicaciones } from "./adminComunicaciones.js";
 import { abrirActividadUsuarios } from "./adminActividad.js";
 import { abrirEstadoNodos } from "./adminNodos.js";
-import { abrirInformes } from "./adminInformes.js?v=7";
+import { abrirInformes } from "./adminInformes.js?v=14";
 
 /**
  * Navegación del panel de administración.

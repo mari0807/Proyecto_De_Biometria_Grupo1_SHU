@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <link rel="stylesheet" href="admin.css?v=11">
+    <link rel="stylesheet" href="admin.css?v=16">
     <link rel="stylesheet" href="interaccion.css">
     <link rel="stylesheet" href="notificaciones.css">
   </head>
@@ -384,7 +384,7 @@
           <div>
             <p class="section-kicker">POR ZONA Y FECHA</p>
             <h2 id="informes-titulo">Informes por zona y fecha</h2>
-            <p class="panel-subtitle">Selecciona un punto en el mapa, el radio y el periodo para consultar las mediciones.</p>
+            <p class="panel-subtitle">Busca una ubicación o marca un punto en el mapa, elige el radio y el periodo, y genera el informe con diagrama.</p>
           </div>
           <div class="admin-modal-head-actions">
             <button type="button" class="admin-modal-close" data-cerrar-informes aria-label="Cerrar">×</button>
@@ -394,8 +394,16 @@
         <div class="informe-layout">
           <div class="informe-filtros">
             <div class="informe-mapa-wrap">
+              <div class="informe-busqueda">
+                <label class="informe-label" for="informe-buscar">Buscar ubicación</label>
+                <div class="informe-buscar-row">
+                  <input id="informe-buscar" type="search" placeholder="Ej. Plaza del Ayuntamiento, Gandia" autocomplete="off">
+                  <button type="button" class="button button-outline" id="informe-buscar-btn">Buscar</button>
+                </div>
+                <ul class="informe-sugerencias" id="informe-sugerencias" hidden></ul>
+              </div>
               <div id="informe-mapa" class="informe-mapa" aria-label="Mapa para seleccionar zona"></div>
-              <p class="informe-ayuda">Haz clic en el mapa para elegir el centro de la zona.</p>
+              <p class="informe-ayuda">Los puntos del mapa se actualizan con la zona, el radio y las fechas (también las de por defecto). Generar informe abre la lista, el diagrama y el PDF.</p>
             </div>
             <div class="informe-controles">
               <label class="informe-label" for="informe-radio">Radio (km)</label>
@@ -405,12 +413,12 @@
               </div>
               <div class="informe-fechas">
                 <div>
-                  <label class="informe-label" for="informe-desde">Desde (fecha y hora)</label>
-                  <input id="informe-desde" type="datetime-local">
+                  <label class="informe-label" for="informe-desde">Desde (día)</label>
+                  <input id="informe-desde" type="date">
                 </div>
                 <div>
-                  <label class="informe-label" for="informe-hasta">Hasta (fecha y hora)</label>
-                  <input id="informe-hasta" type="datetime-local">
+                  <label class="informe-label" for="informe-hasta">Hasta (día)</label>
+                  <input id="informe-hasta" type="date">
                 </div>
               </div>
               <p class="informe-coords" id="informe-coords">Ningún punto seleccionado.</p>
@@ -426,7 +434,7 @@
 
             <div class="informe-bloque">
               <div class="panel-heading">
-                <div><p class="section-kicker">EVOLUCIÓN</p><h3 class="informe-subtitulo">Diagrama de mediciones</h3></div>
+                <div><p class="section-kicker">EVOLUCIÓN</p><h3 class="informe-subtitulo">Diagrama de calidad del aire en la zona</h3></div>
               </div>
               <div class="informe-chart-wrap">
                 <canvas id="informe-chart" class="informe-chart" height="280"></canvas>
@@ -444,7 +452,8 @@
                   <thead>
                     <tr>
                       <th>FECHA Y HORA</th>
-                      <th>NODO</th>
+                      <th>SENSOR</th>
+                      <th>USUARIO</th>
                       <th>CONTAMINANTE</th>
                       <th>VALOR</th>
                       <th>CALIDAD</th>
@@ -453,7 +462,7 @@
                     </tr>
                   </thead>
                   <tbody id="informe-tbody">
-                    <tr><td colspan="7">Sin datos.</td></tr>
+                    <tr><td colspan="8">Sin datos.</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -519,7 +528,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script type="module" src="js/adminAcceso.js?v=14"></script>
+    <script type="module" src="js/adminAcceso.js?v=15"></script>
     <script type="module" src="js/notificaciones.js"></script>
   </body>
 </html>

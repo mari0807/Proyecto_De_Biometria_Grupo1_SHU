@@ -1627,27 +1627,58 @@ final class Logica
         if (($desde !== null && trim($desde) !== '' && $desdeNorm === null) || ($hasta !== null && trim($hasta) !== '' && $hastaNorm === null)) {
             return ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => 'Las fechas deben tener formato AAAA-MM-DD o AAAA-MM-DDTHH:MM.', 'filtros' => null, 'resumen' => null, 'mediciones' => []];
         }
-        if ($desdeNorm !== null && $hastaNorm !== null && $desdeNorm > $hastaNorm) {
+        // No permitir filtros en el futuro (mismo reloj local que el datepicker del admin).
+        $ahora = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s');
+        if ($desdeNorm !== null && $desdeNorm > $ahora) {
+            return ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => 'La fecha inicial no puede ser posterior a ahora.', 'filtros' => null, 'resumen' => null, 'mediciones' => []];
+        }
+        if ($hastaNorm === null || $hastaNorm > $ahora) {
+            $hastaNorm = $ahora;
+        }
+        if ($desdeNorm !== null && $desdeNorm > $hastaNorm) {
             return ['ok' => false, 'codigo' => 'datos_invalidos', 'mensaje' => 'La fecha inicial no puede ser posterior a la final.', 'filtros' => null, 'resumen' => null, 'mediciones' => []];
         }
 
-        $mediciones = $this->repositorioMediciones()->medicionesInforme($latitud, $longitud, $radioKm, $desdeNorm, $hastaNorm, 5000);
+        try {
+            $mediciones = $this->repositorioMediciones()->medicionesInforme($latitud, $longitud, $radioKm, $desdeNorm, $hastaNorm, 5000);
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'codigo' => 'error_consulta',
+                'mensaje' => 'Error al consultar mediciones: ' . $e->getMessage(),
+                'filtros' => null,
+                'resumen' => null,
+                'mediciones' => [],
+            ];
+        }
         $valores = array_map(static fn (array $m): float => (float) $m['valor'], $mediciones);
         $total = count($mediciones);
+        $nodos = [];
+        $usuarios = [];
+        foreach ($mediciones as $m) {
+            $nodos[(int) $m['id_nodo']] = true;
+            if (($m['id_usuario'] ?? null) !== null) {
+                $usuarios[(int) $m['id_usuario']] = true;
+            }
+        }
 
         return [
             'ok' => true,
             'codigo' => 'ok',
-            'mensaje' => $total === 0 ? 'No hay mediciones para los filtros seleccionados.' : 'Informe generado.',
+            'mensaje' => $total === 0
+                ? 'No hay mediciones de ningún sensor en esa zona y periodo.'
+                : 'Informe generado con mediciones de todos los sensores de la zona.',
             'filtros' => [
                 'latitud' => $latitud,
                 'longitud' => $longitud,
                 'radio_km' => $radioKm,
-                'desde' => $desdeNorm !== null ? substr($desdeNorm, 0, 10) : null,
-                'hasta' => $hastaNorm !== null ? substr($hastaNorm, 0, 10) : null,
+                'desde' => $desdeNorm,
+                'hasta' => $hastaNorm,
             ],
             'resumen' => [
                 'total' => $total,
+                'sensores' => count($nodos),
+                'usuarios' => count($usuarios),
                 'valor_medio' => $total === 0 ? null : round(array_sum($valores) / $total, 2),
                 'valor_min' => $total === 0 ? null : min($valores),
                 'valor_max' => $total === 0 ? null : max($valores),
@@ -1672,9 +1703,13 @@ final class Logica
             return null;
         }
 
-        // Fecha + hora (datetime-local)
+        // Fecha + hora (datetime-local, con o sin segundos)
         $dt = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $fecha, new \DateTimeZone('UTC'));
         if ($dt !== false && $dt->format('Y-m-d\TH:i') === $fecha) {
+            return $dt->format('Y-m-d H:i:s');
+        }
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i:s', $fecha, new \DateTimeZone('UTC'));
+        if ($dt !== false && $dt->format('Y-m-d\TH:i:s') === $fecha) {
             return $dt->format('Y-m-d H:i:s');
         }
         $dt = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $fecha, new \DateTimeZone('UTC'));

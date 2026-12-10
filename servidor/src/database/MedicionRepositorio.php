@@ -349,24 +349,27 @@ final class MedicionRepositorio implements RepositorioMediciones
         $deltaLat = $radioKm / 111.0;
         $deltaLon = $radioKm / (111.0 * max(cos(deg2rad($latitud)), 0.2));
 
+        // Distancia haversine en km. Se calcula en PHP tras un prefiltro por bounding box
+        // (más compatible con MySQL/MariaDB de Plesk que HAVING + alias).
         $sql = 'SELECT m.id_medicion, m.id_nodo, n.nombre AS nombre_nodo,
+                       n.id_usuario,
+                       TRIM(CONCAT(COALESCE(usr.nombre, \'\'), \' \', COALESCE(usr.apellidos, \'\'))) AS nombre_usuario,
                        m.valor, m.fecha_hora, m.latitud, m.longitud,
                        c.nombre AS contaminante, c.unidad_medida AS unidad,
-                       u.categoria, u.color,
-                       (6371 * ACOS(LEAST(1, GREATEST(-1,
-                         COS(RADIANS(?)) * COS(RADIANS(m.latitud)) * COS(RADIANS(m.longitud) - RADIANS(?))
-                         + SIN(RADIANS(?)) * SIN(RADIANS(m.latitud))
-                       )))) AS distancia_km
+                       um.categoria, um.color
                 FROM MEDICION m
                 JOIN NODO_SENSOR n ON n.id_nodo = m.id_nodo
                 JOIN CONTAMINANTE c ON c.id_contaminante = m.id_contaminante
-                LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
-                  AND m.valor >= u.valor_desde
-                  AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
-                WHERE n.activo = TRUE
-                  AND m.latitud BETWEEN ? AND ?
+                LEFT JOIN USUARIO usr ON usr.id_usuario = n.id_usuario
+                LEFT JOIN UMBRAL um ON um.id_contaminante = m.id_contaminante
+                  AND m.valor >= um.valor_desde
+                  AND (um.valor_hasta IS NULL OR m.valor < um.valor_hasta)
+                WHERE m.latitud BETWEEN ? AND ?
                   AND m.longitud BETWEEN ? AND ?';
-        $params = [$latitud, $longitud, $latitud, $latitud - $deltaLat, $latitud + $deltaLat, $longitud - $deltaLon, $longitud + $deltaLon];
+        $params = [
+            $latitud - $deltaLat, $latitud + $deltaLat,
+            $longitud - $deltaLon, $longitud + $deltaLon,
+        ];
         if ($desde !== null) {
             $sql .= ' AND m.fecha_hora >= ?';
             $params[] = $desde;
@@ -375,31 +378,59 @@ final class MedicionRepositorio implements RepositorioMediciones
             $sql .= ' AND m.fecha_hora <= ?';
             $params[] = $hasta;
         }
-        $sql .= ' HAVING distancia_km <= ? ORDER BY m.fecha_hora DESC, m.id_medicion DESC LIMIT ' . $limite;
-        $params[] = $radioKm;
+        // Candidatos de más; el radio exacto se aplica abajo en PHP.
+        $sql .= ' ORDER BY m.fecha_hora DESC, m.id_medicion DESC LIMIT ' . min(5000, $limite * 5);
 
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute($params);
-        $filas = $stmt->fetchAll();
+        try {
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute($params);
+            $filas = $stmt->fetchAll();
+        } catch (\PDOException $e) {
+            throw new \RuntimeException('No se han podido consultar las mediciones del informe.', 0, $e);
+        }
 
         $mediciones = [];
         foreach ($filas as $fila) {
+            $latM = (float) $fila['latitud'];
+            $lonM = (float) $fila['longitud'];
+            $distanciaKm = $this->distanciaKm($latitud, $longitud, $latM, $lonM);
+            if ($distanciaKm > $radioKm) {
+                continue;
+            }
+            $nombreUsuario = trim((string) ($fila['nombre_usuario'] ?? ''));
             $mediciones[] = [
                 'id_medicion' => (int) $fila['id_medicion'],
                 'id_nodo' => (int) $fila['id_nodo'],
                 'nombre_nodo' => (string) ($fila['nombre_nodo'] ?? ''),
+                'id_usuario' => $fila['id_usuario'] === null ? null : (int) $fila['id_usuario'],
+                'nombre_usuario' => $nombreUsuario !== '' ? $nombreUsuario : 'Sin usuario',
                 'contaminante' => (string) $fila['contaminante'],
                 'unidad' => (string) $fila['unidad'],
                 'valor' => (float) $fila['valor'],
                 'categoria' => (string) ($fila['categoria'] ?? self::SIN_DATOS),
                 'color' => (string) ($fila['color'] ?? self::COLOR_SIN_DATOS),
                 'fecha_hora' => (string) $fila['fecha_hora'],
-                'latitud' => (float) $fila['latitud'],
-                'longitud' => (float) $fila['longitud'],
-                'distancia_m' => round(((float) $fila['distancia_km']) * 1000.0, 1),
+                'latitud' => $latM,
+                'longitud' => $lonM,
+                'distancia_m' => round($distanciaKm * 1000.0, 1),
             ];
+            if (count($mediciones) >= $limite) {
+                break;
+            }
         }
 
         return $mediciones;
+    }
+
+    private function distanciaKm(float $lat1, float $lon1, float $lat2, float $lon2): float
+    {
+        $r = 6371.0;
+        $p1 = deg2rad($lat1);
+        $p2 = deg2rad($lat2);
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat / 2) ** 2 + cos($p1) * cos($p2) * sin($dLon / 2) ** 2;
+
+        return 2 * $r * asin(min(1.0, sqrt($a)));
     }
 }
