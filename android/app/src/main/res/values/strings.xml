@@ -123,8 +123,24 @@
     <string name="nav_mapa">Mapa</string>
     <string name="nav_perfil">Perfil</string>
     <string name="nav_usuarios">Usuarios</string>
+    <string name="nav_avisos">Avisos</string>
     <string name="perfil_titulo">Perfil</string>
     <string name="perfil_subtitulo">Cuenta y preferencias</string>
+
+    <!-- H30: notificaciones -->
+    <string name="avisos_titulo">Avisos</string>
+    <string name="avisos_subtitulo">Tus notificaciones y avisos del equipo</string>
+    <string name="avisos_vacio">No tienes avisos. Aquí aparecerán los mensajes del equipo y los avisos de tus sensores.</string>
+    <string name="avisos_borrar_todas">Borrar todas</string>
+    <string name="avisos_nueva_incidencia">Enviar duda o incidencia</string>
+    <string name="avisos_incidencia_ayuda">Cuéntanos qué ocurre y el equipo de soporte lo revisará. Te responderemos con un aviso.</string>
+    <string name="avisos_asunto">Asunto</string>
+    <string name="avisos_mensaje">Mensaje</string>
+    <string name="avisos_enviar">Enviar</string>
+    <string name="avisos_sin_leer">%1$d sin leer</string>
+    <string name="avisos_al_dia">Todo leído</string>
+    <string name="avisos_confirmar_borrar_titulo">¿Borrar todas las notificaciones?</string>
+    <string name="avisos_confirmar_borrar_texto">Dejarán de aparecer en la lista. Esta acción no se puede deshacer.</string>
     <string name="perfil_grupo_cuenta">Cuenta</string>
     <string name="perfil_rol_admin">Administrador</string>
     <string name="perfil_rol_tecnico">Técnico</string>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace QueAire\BusinessLogic;
 
 use QueAire\Database\CorreoYaRegistrado;
+use QueAire\Database\NotificacionRepositorio;
 use QueAire\Database\RepositorioMediciones;
 use QueAire\Database\RepositorioUsuarios;
 
@@ -35,7 +36,8 @@ final class Logica
         private int $historialMaximo = self::HISTORIAL_MAXIMO,
         ?CorreoEnviador $correo = null,
         private int $confirmacionTtl = self::CONFIRMACION_TTL_DEFECTO,
-        private string $urlBase = 'http://localhost'
+        private string $urlBase = 'http://localhost',
+        private ?NotificacionRepositorio $notificaciones = null
     ) {
         $this->reloj = $reloj ?? static fn (): int => time();
         $this->correo = $correo ?? new CorreoArchivo(dirname(__DIR__, 2) . '/tmp/correos');
@@ -693,6 +695,162 @@ final class Logica
     }
 
     /** Cumple política: 8+, mayúscula, minúscula, número y signo. */
+    /**
+     * --------------------
+     * token: Text --> listarNotificaciones() --> (ok, codigo, mensaje, notificaciones, sin_leer)
+     * --------------------
+     * H30: avisos activos del usuario de la sesión, los más recientes primero.
+     */
+    public function listarNotificaciones(string $token): array
+    {
+        $usuario = $this->usuarioDelToken($token);
+        if ($usuario === null) {
+            return [
+                'ok' => false,
+                'codigo' => 'sesion_invalida',
+                'mensaje' => 'La sesión no es válida.',
+                'notificaciones' => [],
+                'sin_leer' => 0,
+            ];
+        }
+
+        $repositorio = $this->repositorioNotificaciones();
+        $idUsuario = (int) $usuario['id_usuario'];
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => 'Notificaciones.',
+            'notificaciones' => $repositorio->listarActivas($idUsuario),
+            'sin_leer' => $repositorio->contarSinLeer($idUsuario),
+        ];
+    }
+
+    /**
+     * --------------------
+     * token: Text, id_notificacion: N --> marcarNotificacionLeida() --> ResultadoAuth
+     * --------------------
+     */
+    public function marcarNotificacionLeida(string $token, int $idNotificacion): ResultadoAuth
+    {
+        $usuario = $this->usuarioDelToken($token);
+        if ($usuario === null) {
+            return ResultadoAuth::fallo('sesion_invalida', 'La sesión no es válida.');
+        }
+        if ($idNotificacion <= 0) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Notificación no válida.');
+        }
+
+        $this->repositorioNotificaciones()->marcarLeida($idNotificacion, (int) $usuario['id_usuario']);
+
+        return ResultadoAuth::acierto('Notificación marcada como leída.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token: Text --> borrarNotificaciones() --> ResultadoAuth
+     * --------------------
+     * Borrado lógico (activa = FALSE) de todos los avisos del usuario.
+     */
+    public function borrarNotificaciones(string $token): ResultadoAuth
+    {
+        $usuario = $this->usuarioDelToken($token);
+        if ($usuario === null) {
+            return ResultadoAuth::fallo('sesion_invalida', 'La sesión no es válida.');
+        }
+
+        $borradas = $this->repositorioNotificaciones()->borrarTodas((int) $usuario['id_usuario']);
+
+        return ResultadoAuth::acierto(
+            $borradas > 0 ? 'Notificaciones eliminadas.' : 'No había notificaciones que borrar.',
+            ResultadoAuth::usuarioVacio(),
+            ''
+        );
+    }
+
+    /**
+     * --------------------
+     * token, asunto: Text, mensaje: Text --> crearIncidencia() --> ResultadoAuth
+     * --------------------
+     * H30: formulario de dudas/incidencias. Se guarda un acuse para el usuario
+     * y una notificación para cada administrador.
+     */
+    public function crearIncidencia(string $token, string $asunto, string $mensaje): ResultadoAuth
+    {
+        $usuario = $this->usuarioDelToken($token);
+        if ($usuario === null) {
+            return ResultadoAuth::fallo('sesion_invalida', 'La sesión no es válida.');
+        }
+
+        $asunto = trim($asunto);
+        $mensaje = trim($mensaje);
+        if ($asunto === '') {
+            return ResultadoAuth::fallo('datos_invalidos', 'El asunto es obligatorio.');
+        }
+        if (mb_strlen($asunto) > 120) {
+            return ResultadoAuth::fallo('datos_invalidos', 'El asunto es demasiado largo (máx. 120).');
+        }
+        if ($mensaje === '') {
+            return ResultadoAuth::fallo('datos_invalidos', 'El mensaje es obligatorio.');
+        }
+        if (mb_strlen($mensaje) > 500) {
+            return ResultadoAuth::fallo('datos_invalidos', 'El mensaje es demasiado largo (máx. 500).');
+        }
+
+        $repositorio = $this->repositorioNotificaciones();
+        $idUsuario = (int) $usuario['id_usuario'];
+
+        $repositorio->crear(
+            $idUsuario,
+            'sistema',
+            'Hemos recibido tu incidencia',
+            'Gracias por avisar. Nuestro equipo revisará "' . $asunto . '" y te responderá lo antes posible.'
+        );
+
+        foreach ($this->repositorio->listarTodos() as $fila) {
+            if (($fila['rol'] ?? '') !== 'admin' || empty($fila['activo'])) {
+                continue;
+            }
+            $repositorio->crear(
+                (int) $fila['id_usuario'],
+                'incidencia',
+                'Incidencia: ' . $asunto,
+                $mensaje . ' (de ' . $usuario['email'] . ')'
+            );
+        }
+
+        return ResultadoAuth::acierto(
+            'Incidencia enviada al equipo de soporte.',
+            ResultadoAuth::usuarioVacio(),
+            ''
+        );
+    }
+
+    /** -------------------- token: Text --> usuario: array | NULL -------------------- */
+    private function usuarioDelToken(string $token): ?array
+    {
+        $datos = (new Token())->leer($token, $this->secreto, ($this->reloj)());
+        if ($datos === null) {
+            return null;
+        }
+        $fila = $this->repositorio->buscarPorId((int) $datos['id_usuario']);
+        if ($fila === null || !$fila['activo']) {
+            return null;
+        }
+
+        return $fila;
+    }
+
+    /** -------------------- --> repositorio: NotificacionRepositorio -------------------- */
+    private function repositorioNotificaciones(): NotificacionRepositorio
+    {
+        if ($this->notificaciones === null) {
+            throw new \RuntimeException('NotificacionRepositorio no configurado.');
+        }
+
+        return $this->notificaciones;
+    }
+
     private function generarPasswordTemporal(): string
     {
         $may = 'ABCDEFGHJKLMNPQRSTUVWXYZ';

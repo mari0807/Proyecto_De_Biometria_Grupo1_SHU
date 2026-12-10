@@ -153,3 +153,17 @@ resultado: ResultadoZona <--
                  |
                  --------------------------------------
 ```
+
+### Notificaciones e incidencias (H30)
+
+Cabecera en todas: `Authorization: Bearer <token>`.
+
+| Ruta | Método | Body | Acierto | Errores |
+| :--- | :--- | :--- | :--- | :--- |
+| `/api/notificaciones` | GET | — | 200 `{ok, mensaje, notificaciones: [{id_notificacion, tipo, titulo, mensaje, leida, fecha_creacion}], sin_leer}` | 401 sesión |
+| `/api/notificaciones/{id}/leida` | POST | — | 200 `{ok, mensaje}` | 400 id, 401 |
+| `/api/notificaciones` | DELETE | — | 200 `{ok, mensaje}` (borrado lógico, `activa = FALSE`) | 401 |
+| `/api/incidencias` | POST | `{asunto, mensaje}` | 200 `{ok, mensaje}`; crea un acuse al usuario y un aviso `incidencia` a cada admin | 400 datos, 401 |
+
+Los correos siguen enviándose solo desde el servidor (`config.php`: `correo_modo` php/smtp/archivo);
+la app nunca manda correo, únicamente llama a estas rutas.

@@ -166,9 +166,31 @@ CONSTRAINTS:
 + CHECK (longitud BETWEEN -180 AND 180)
 ====================================================================================
 
+### NOTIFICACION
+
+====================================================================================
+TABLE: NOTIFICACION
+DESCRIPTION: Avisos por usuario (H30). Borrado lógico con `activa`; `leida` marca el aviso como visto.
+COLUMNS:
++ id_notificacion | INT UNSIGNED | NOT NULL | AUTO_INCREMENT
++ id_usuario | INT UNSIGNED | NOT NULL | -
++ tipo | ENUM('sistema','sensor','suscripcion','mensaje','incidencia') | NOT NULL | DEFAULT 'sistema'
++ titulo | VARCHAR(120) | NOT NULL | -
++ mensaje | VARCHAR(500) | NOT NULL | -
++ leida | BOOLEAN | NOT NULL | DEFAULT FALSE
++ activa | BOOLEAN | NOT NULL | DEFAULT TRUE
++ fecha_creacion | DATETIME | NOT NULL | DEFAULT CURRENT_TIMESTAMP
+PRIMARY KEY: id_notificacion
+FOREIGN KEYS:
++ id_usuario -> USUARIO(id_usuario) | ON DELETE CASCADE ON UPDATE RESTRICT
+CONSTRAINTS:
++ KEY (id_usuario, activa, leida)
+====================================================================================
+
 ### Índices (además de los de las FK)
 
 + MEDICION: (id_contaminante, fecha_hora), (id_nodo, fecha_hora), (latitud, longitud)
++ NOTIFICACION: (id_usuario, activa, leida)
 
 ### Seed (mínimo)
 

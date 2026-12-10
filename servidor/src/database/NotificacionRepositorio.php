@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QueAire\Database;
+
+use PDO;
+
+/**
+ * --------------------
+ * CD: NotificacionRepositorio = ( listarActivas(id_usuario) --> [notificacion],
+ *                                crear(...), marcarLeida(id, id_usuario),
+ *                                borrarTodas(id_usuario), contarSinLeer(id_usuario) )
+ * CC: H30. Toda la tabla NOTIFICACION; borrado lógico con `activa`.
+ * GR: Sin estado compartido; seguro por petición.
+ * --------------------
+ */
+final class NotificacionRepositorio
+{
+    private const SELECT_BASE = 'SELECT id_notificacion, tipo, titulo, mensaje, leida, fecha_creacion
+                                 FROM NOTIFICACION';
+
+    public function __construct(private PDO $pdo)
+    {
+    }
+
+    /**
+     * --------------------
+     * id_usuario: N, limite: N --> listarActivas() --> [ notificacion ]
+     * --------------------
+     *
+     * @return list<array{id_notificacion: int, tipo: string, titulo: string,
+     *                    mensaje: string, leida: bool, fecha_creacion: string}>
+     */
+    public function listarActivas(int $idUsuario, int $limite = 50): array
+    {
+        $limite = max(1, min(200, $limite));
+        $stmt = $this->pdo->prepare(
+            self::SELECT_BASE . ' WHERE id_usuario = ? AND activa = TRUE
+             ORDER BY fecha_creacion DESC, id_notificacion DESC
+             LIMIT ' . $limite
+        );
+        $stmt->execute([$idUsuario]);
+
+        $notificaciones = [];
+        foreach ($stmt->fetchAll() as $fila) {
+            $notificaciones[] = [
+                'id_notificacion' => (int) $fila['id_notificacion'],
+                'tipo' => (string) $fila['tipo'],
+                'titulo' => (string) $fila['titulo'],
+                'mensaje' => (string) $fila['mensaje'],
+                'leida' => (bool) $fila['leida'],
+                'fecha_creacion' => (string) $fila['fecha_creacion'],
+            ];
+        }
+
+        return $notificaciones;
+    }
+
+    /**
+     * --------------------
+     * id_usuario, tipo, titulo, mensaje --> crear() --> id: N
+     * --------------------
+     */
+    public function crear(int $idUsuario, string $tipo, string $titulo, string $mensaje): int
+    {
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje)
+             VALUES (?, ?, ?, ?)'
+        );
+        $stmt->execute([$idUsuario, $tipo, $titulo, $mensaje]);
+
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    /** -------------------- id_notificacion, id_usuario --> marcarLeida() --> B -------------------- */
+    public function marcarLeida(int $idNotificacion, int $idUsuario): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE NOTIFICACION SET leida = TRUE
+             WHERE id_notificacion = ? AND id_usuario = ? AND activa = TRUE'
+        );
+        $stmt->execute([$idNotificacion, $idUsuario]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /** -------------------- id_usuario --> borrarTodas() --> afectadas: N -------------------- */
+    public function borrarTodas(int $idUsuario): int
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE NOTIFICACION SET activa = FALSE
+             WHERE id_usuario = ? AND activa = TRUE'
+        );
+        $stmt->execute([$idUsuario]);
+
+        return $stmt->rowCount();
+    }
+
+    /** -------------------- id_usuario --> contarSinLeer() --> total: N -------------------- */
+    public function contarSinLeer(int $idUsuario): int
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM NOTIFICACION
+             WHERE id_usuario = ? AND activa = TRUE AND leida = FALSE'
+        );
+        $stmt->execute([$idUsuario]);
+
+        return (int) $stmt->fetchColumn();
+    }
+}

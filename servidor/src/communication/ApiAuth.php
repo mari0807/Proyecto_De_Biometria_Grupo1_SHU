@@ -72,6 +72,18 @@ final class ApiAuth
         if ($metodo === 'POST' && preg_match('#^/api/usuarios/(\d+)/password$#', $ruta, $m) === 1) {
             return $this->generarPasswordAdmin((int) $m[1], $autorizacion);
         }
+        if ($metodo === 'GET' && $ruta === '/api/notificaciones') {
+            return $this->listarNotificaciones($autorizacion);
+        }
+        if ($metodo === 'POST' && preg_match('#^/api/notificaciones/(\d+)/leida$#', $ruta, $m) === 1) {
+            return $this->marcarNotificacionLeida((int) $m[1], $autorizacion);
+        }
+        if ($metodo === 'DELETE' && $ruta === '/api/notificaciones') {
+            return $this->borrarNotificaciones($autorizacion);
+        }
+        if ($metodo === 'POST' && $ruta === '/api/incidencias') {
+            return $this->crearIncidencia($cuerpo ?? [], $autorizacion);
+        }
 
         return [404, ['ok' => false, 'mensaje' => 'Ruta no encontrada.']];
     }
@@ -331,6 +343,62 @@ final class ApiAuth
         }
 
         return 'perfiles/' . $nombre;
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function listarNotificaciones(?string $autorizacion): array
+    {
+        $resultado = $this->logica->listarNotificaciones($this->token($autorizacion));
+
+        return [$this->estado($resultado['codigo']), [
+            'ok' => $resultado['ok'],
+            'mensaje' => $resultado['mensaje'],
+            'notificaciones' => $resultado['notificaciones'],
+            'sin_leer' => $resultado['sin_leer'],
+        ]];
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function marcarNotificacionLeida(int $idNotificacion, ?string $autorizacion): array
+    {
+        $resultado = $this->logica->marcarNotificacionLeida($this->token($autorizacion), $idNotificacion);
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function borrarNotificaciones(?string $autorizacion): array
+    {
+        $resultado = $this->logica->borrarNotificaciones($this->token($autorizacion));
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
+    }
+
+    /**
+     * @param array<string, mixed> $cuerpo
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function crearIncidencia(array $cuerpo, ?string $autorizacion): array
+    {
+        $resultado = $this->logica->crearIncidencia(
+            $this->token($autorizacion),
+            $this->texto($cuerpo, 'asunto'),
+            $this->texto($cuerpo, 'mensaje')
+        );
+        $json = $resultado->aJson();
+        unset($json['token']);
+
+        return [$this->estado($resultado->codigo), $json];
     }
 
     private function estado(string $codigo): int

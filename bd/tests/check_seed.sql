@@ -14,7 +14,8 @@ SET time_zone = '+00:00';
 SELECT 'CONTAMINANTE' AS tabla, COUNT(*) AS filas FROM CONTAMINANTE
 UNION ALL SELECT 'UMBRAL',      COUNT(*) FROM UMBRAL
 UNION ALL SELECT 'NODO_SENSOR', COUNT(*) FROM NODO_SENSOR
-UNION ALL SELECT 'MEDICION',    COUNT(*) FROM MEDICION;
+UNION ALL SELECT 'MEDICION',    COUNT(*) FROM MEDICION
+UNION ALL SELECT 'NOTIFICACION', COUNT(*) FROM NOTIFICACION;
 
 -- ----------------------------------------------------------------------------
 -- 2) Usuarios de prueba (3, activos y con rol asignado)

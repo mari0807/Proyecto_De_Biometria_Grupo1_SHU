@@ -51,6 +51,8 @@ public final class Navegacion {
             }
             Class<?> pantalla = destino == R.id.nav_mapa
                     ? MainActivity.class
+                    : destino == R.id.nav_avisos
+                    ? NotificacionesActivity.class
                     : destino == R.id.nav_usuarios
                     ? AdminActivity.class
                     : PerfilActivity.class;

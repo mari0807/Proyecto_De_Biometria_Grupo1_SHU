@@ -181,3 +181,33 @@ INSERT INTO MEDICION (id_nodo, id_contaminante, valor, minor_bruto, fecha_hora, 
   (4, 4, 148.000, 1480, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 20 HOUR), 38.983000, -0.162300),
   (4, 4, 210.000, 2100, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 22 HOUR), 38.985000, -0.160200),
   (4, 4,  38.000,  380, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 24 HOUR), 38.981500, -0.160500);
+
+-- ============================================================================
+-- NOTIFICACIONES DE DEMO (H30)
+-- Se borran y recrean para que el seed sea idempotente.
+-- ============================================================================
+DELETE FROM NOTIFICACION;
+
+INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje, leida, fecha_creacion)
+SELECT u.id_usuario, 'sistema', 'Bienvenido/a a QuéAire',
+       'Ya puedes consultar la calidad del aire de tu zona y recibir avisos del equipo de soporte.',
+       FALSE, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 3 DAY)
+  FROM USUARIO u WHERE u.email = 'cliente@email.com';
+
+INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje, leida, fecha_creacion)
+SELECT u.id_usuario, 'mensaje', 'Respuesta de soporte',
+       'Hemos revisado tu consulta sobre las mediciones del Port de Gandia. Todo correcto.',
+       FALSE, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 DAY)
+  FROM USUARIO u WHERE u.email = 'cliente@email.com';
+
+INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje, leida, fecha_creacion)
+SELECT u.id_usuario, 'sensor', 'Revisa la batería de tu sensor',
+       'La batería de tu nodo está por debajo del 20 %. Cárgalo para no perder mediciones.',
+       TRUE, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)
+  FROM USUARIO u WHERE u.email = 'cliente@email.com';
+
+INSERT INTO NOTIFICACION (id_usuario, tipo, titulo, mensaje, leida, fecha_creacion)
+SELECT u.id_usuario, 'sistema', 'Panel de administración listo',
+       'Puedes gestionar usuarios y revisar las incidencias enviadas desde la app.',
+       FALSE, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 6 HOUR)
+  FROM USUARIO u WHERE u.email = 'admin@email.com';

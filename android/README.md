@@ -10,7 +10,9 @@ cierre de sesión.
 | **H11** — Iniciar sesión | `LoginActivity` | `app/src/main/java/com/grupo1/biometria/ui/LoginActivity.java` |
 | **H29** — Registro | `RegisterActivity` | `app/src/main/java/com/grupo1/biometria/ui/RegisterActivity.java` |
 | **H16** — Mapa de calidad del aire | `MainActivity` + paquete `mapa/` | `app/src/main/java/com/grupo1/biometria/ui/MainActivity.java` |
-| **Admin** — Gestión de usuarios | `AdminActivity` + `data/ClienteAdmin` | `app/src/main/java/com/grupo1/biometria/ui/AdminActivity.java` |
+| **Admin** - Gestión de usuarios | `AdminActivity` + `data/ClienteAdmin` | `app/src/main/java/com/grupo1/biometria/ui/AdminActivity.java` |
+| **H30** - Avisos y notificaciones | `NotificacionesActivity` + `data/ClienteNotificaciones` | `app/src/main/java/com/grupo1/biometria/ui/NotificacionesActivity.java` |
+| **H26-T1** - Mi ubicación en el mapa | `mapa/UbicacionUsuario` + `mapa/PosicionOverlay` | `app/src/main/java/com/grupo1/biometria/mapa/UbicacionUsuario.java` |
 
 ## Requisitos
 
@@ -114,6 +116,10 @@ Implementado según `servidor/src/communication/ApiAuth.php`:
 | `/api/usuarios/{id}` | PUT | `nombre, apellidos, email, activo, rol` | 200 `{ok, mensaje, usuario}` | 400 datos (incl. autorreglas), 403, 409 |
 | `/api/usuarios/{id}` | DELETE | cabecera `Bearer` | 200 | 400 (p. ej. propia cuenta), 403 |
 | `/api/usuarios/{id}/password` | POST | cabecera `Bearer` | 200 `{ok, mensaje, password_temporal}` | 400, 403 |
+| `/api/notificaciones` | GET | cabecera `Bearer` | 200 `{ok, notificaciones, sin_leer}` | 401 |
+| `/api/notificaciones/{id}/leida` | POST | cabecera `Bearer` | 200 | 400, 401 |
+| `/api/notificaciones` | DELETE | cabecera `Bearer` | 200 (borrado lógico) | 401 |
+| `/api/incidencias` | POST | `asunto, mensaje` | 200 (acuse + aviso a admins) | 400, 401 |
 
 - **Política de contraseña** (idéntica a `password.js`): 8–72 caracteres,
   mayúscula, minúscula, número y signo especial.

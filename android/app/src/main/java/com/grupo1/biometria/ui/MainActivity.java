@@ -126,7 +126,7 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
 
         capaCalor = new CalorOverlay(this);
         capaPuntos = new PuntosOverlay(this, punto -> abrirDetalle(punto.getIdNodo()));
-        capaPosicion = new PosicionOverlay();
+        capaPosicion = new PosicionOverlay(this);
         mapa.getOverlays().add(capaCalor);
         mapa.getOverlays().add(capaPuntos);
         mapa.getOverlays().add(capaPosicion);
