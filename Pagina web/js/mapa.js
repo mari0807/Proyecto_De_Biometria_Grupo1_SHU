@@ -1,10 +1,14 @@
 import { logicaProxy } from "./logicaProxy.js";
-import { REFERENCIA_METROS, distanciaMetros, pixelesReferencia } from "./escalaMapa.js";
+import { distanciaMetros, pixelesReferencia } from "./escalaMapa.js";
 
 const CENTRO_GANDIA = [38.9748, -0.1745];
 const ZOOM_INICIAL = 13;
 const ZOOM_UBICACION = 16;
 const DISTANCIA_RECENTRAR_M = 50;
+const RADIO_PUNTO_MIN = 7;
+const RADIO_PUNTO_MAX = 18;
+const RADIO_PUNTO_BASE = 11;
+const RADIO_PUNTO_ESCALA = 0.9;
 
 const COLOR_POR_DEFECTO = {
   buena: "#70b83e",
@@ -103,9 +107,11 @@ function mostrarEstado(texto) {
   estado.textContent = texto || "";
 }
 
-function mostrarUbicacionEstado(texto) {
+function mostrarUbicacionEstado(texto, tipo = "") {
   if (!ubicacionEstado) return;
   ubicacionEstado.textContent = texto;
+  ubicacionEstado.classList.toggle("ubicacion-estado-aviso", tipo === "aviso");
+  ubicacionEstado.classList.toggle("ubicacion-estado-ok", tipo === "ok");
 }
 
 function centrarEnUbicacion() {
@@ -156,11 +162,11 @@ function iniciarSeguimientoUbicacion() {
       if (!mapa.getBounds().pad(-0.1).contains(punto)) {
         centrarEnUbicacion();
       }
-      mostrarUbicacionEstado(`Ubicación: ${punto[0].toFixed(5)}, ${punto[1].toFixed(5)}`);
+      mostrarUbicacionEstado(`Ubicación: ${punto[0].toFixed(5)}, ${punto[1].toFixed(5)}`, "ok");
     },
     (error) => {
       siguiendoUbicacion = false;
-      mostrarUbicacionEstado(mensajeUbicacion(error));
+      mostrarUbicacionEstado(mensajeUbicacion(error), "aviso");
     },
     { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
   );
@@ -168,11 +174,11 @@ function iniciarSeguimientoUbicacion() {
 
 function solicitarUbicacion() {
   if (!mapa) {
-    mostrarUbicacionEstado("Inicia sesión para ver tu ubicación.");
+    mostrarUbicacionEstado("Inicia sesión para ver tu ubicación.", "aviso");
     return;
   }
   if (!navigator.geolocation) {
-    mostrarUbicacionEstado("Este navegador no admite geolocalización.");
+    mostrarUbicacionEstado("Este navegador no admite geolocalización.", "aviso");
     return;
   }
   if (observadorUbicacion !== null) {
@@ -218,9 +224,14 @@ function pintarLeyenda(puntos) {
   leyenda.addTo(mapa);
 }
 
+function radioPunto(zoom) {
+  const extra = Math.max(0, 15 - zoom) * RADIO_PUNTO_ESCALA;
+  return Math.min(RADIO_PUNTO_MAX, RADIO_PUNTO_BASE + extra);
+}
+
 const CapaCalor = globalThis.L
   ? globalThis.L.Layer.extend({
-      options: { metros: REFERENCIA_METROS, paso: 4, potencia: 2, opacidad: 0.85 },
+      options: { paso: 4, potencia: 2, opacidad: 0.9 },
 
       initialize(opciones) {
         globalThis.L.setOptions(this, opciones);
@@ -274,7 +285,7 @@ const CapaCalor = globalThis.L
 
         const { paso, potencia, opacidad } = this.options;
         const latitud = this._puntos.reduce((suma, p) => suma + Number(p.latitud), 0) / this._puntos.length;
-        const radio = pixelesReferencia(latitud, mapa.getZoom());
+        const radio = Math.max(55, pixelesReferencia(latitud, mapa.getZoom()) * 1.8);
         for (let y = 0; y < canvas.height; y += paso) {
           for (let x = 0; x < canvas.width; x += paso) {
             let sumaPeso = 0;
@@ -313,7 +324,7 @@ function pintarPuntos(puntos) {
     const latitud = Number(punto.latitud);
     const longitud = Number(punto.longitud);
     const marcador = globalThis.L.circleMarker([latitud, longitud], {
-      radius: pixelesReferencia(latitud, mapa.getZoom()),
+      radius: radioPunto(mapa.getZoom()),
       color: "#ffffff",
       weight: 3,
       fillColor: punto.color || COLOR_POR_DEFECTO.sin_datos,
@@ -329,10 +340,9 @@ function pintarPuntos(puntos) {
 
 function ajustarTamanoMarcadores() {
   if (!mapa || !capaMarcadores) return;
-  const zoom = mapa.getZoom();
+  const radio = radioPunto(mapa.getZoom());
   capaMarcadores.eachLayer((marcador) => {
-    const centro = marcador.getLatLng();
-    marcador.setRadius(pixelesReferencia(centro.lat, zoom));
+    marcador.setRadius(radio);
   });
 }
 

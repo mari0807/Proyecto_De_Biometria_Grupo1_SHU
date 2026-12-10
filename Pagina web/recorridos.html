@@ -31,20 +31,31 @@
 
       <div class="page-body recorridos-body">
         <section class="block filtros-recorridos">
-          <h2>Filtro de fechas</h2>
-          <p class="cuenta-ayuda" id="recorridos-filtro-ayuda">Elige un día o un rango para ver tus recorridos.</p>
-          <form id="form-filtros">
-            <label for="recorridos-desde">Desde</label>
-            <input id="recorridos-desde" type="date">
-            <label for="recorridos-hasta">Hasta</label>
-            <input id="recorridos-hasta" type="date">
-            <p class="form-message" id="recorridos-mensaje" hidden></p>
-            <div class="filtros-acciones">
-              <button type="submit" class="btn primary" id="btn-aplicar">Aplicar</button>
-              <button type="button" class="btn ghost quick" id="btn-ultimo-dia">Último día</button>
-              <button type="button" class="btn ghost quick" id="btn-ultimos-7">Últimos 7 días</button>
+          <h2>Selecciona un día</h2>
+          <p class="cuenta-ayuda" id="recorridos-filtro-ayuda">Elige un día para ver el recorrido que hiciste.</p>
+          <div class="recorridos-selector">
+            <div class="recorridos-calendario">
+              <div class="calendario-cabecera">
+                <button type="button" class="btn ghost quick calendario-nav" id="btn-mes-anterior" aria-label="Mes anterior">‹</button>
+                <strong id="calendario-mes">Mes</strong>
+                <button type="button" class="btn ghost quick calendario-nav" id="btn-mes-siguiente" aria-label="Mes siguiente">›</button>
+              </div>
+              <div class="calendario-semana" aria-hidden="true">
+                <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+              </div>
+              <div class="calendario-dias" id="calendario-dias"></div>
+              <p class="calendario-leyenda"><span class="leyenda-marca"></span>Días con recorrido</p>
             </div>
-          </form>
+            <div class="recorridos-dia-panel">
+              <label for="recorridos-dia">Día seleccionado</label>
+              <input id="recorridos-dia" type="date">
+              <p class="form-message" id="recorridos-mensaje" hidden></p>
+              <div class="filtros-acciones">
+                <button type="button" class="btn primary" id="btn-aplicar">Ver recorrido</button>
+                <button type="button" class="btn ghost quick" id="btn-ultimo-dia">Último día</button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section class="block resumen-recorridos">
@@ -58,7 +69,7 @@
           <p class="form-message" id="recorridos-estado" hidden></p>
           <div class="empty-state" id="recorridos-vacio" hidden>
             <h3>Sin recorridos</h3>
-            <p id="recorridos-vacio-texto">No hay recorridos disponibles para el rango seleccionado.</p>
+            <p id="recorridos-vacio-texto">No hay recorridos disponibles para el día seleccionado.</p>
           </div>
         </section>
 
@@ -73,7 +84,7 @@
         <section class="block mediciones-recorridos">
           <div class="block-heading">
             <h2>Mediciones</h2>
-            <p class="cuenta-ayuda" id="mediciones-ayuda">Valores registrados durante el rango seleccionado.</p>
+            <p class="cuenta-ayuda" id="mediciones-ayuda">Valores registrados durante el día seleccionado.</p>
           </div>
           <div class="tabla-scroll">
             <table class="tabla-mediciones">
@@ -89,7 +100,7 @@
               <tbody id="mediciones-body"></tbody>
             </table>
           </div>
-          <p class="form-message" id="mediciones-vacio" hidden>No hay mediciones en este rango.</p>
+          <p class="form-message" id="mediciones-vacio" hidden>No hay mediciones en este día.</p>
         </section>
       </div>
     </main>

@@ -18,6 +18,7 @@ const mensajeLogin = document.querySelector("#login-message");
 const mensajeRegistro = document.querySelector("#register-message");
 const authGuest = document.querySelector("#auth-guest");
 const volverPanel = document.querySelector("#volver-panel");
+const linkMisRecorridos = document.querySelector("#link-mis-recorridos");
 
 function mostrar(elemento, texto, ok) {
   if (!elemento) return;
@@ -69,6 +70,7 @@ function pintarSesion(usuario) {
   const hay = Boolean(usuario);
   if (authGuest) authGuest.hidden = hay;
   if (volverPanel) volverPanel.hidden = !hay || usuario.rol !== "admin";
+  if (linkMisRecorridos) linkMisRecorridos.hidden = !hay;
   menuPerfil.pintar(hay ? usuario : null);
   actualizarLogoInicio(hay ? usuario : null);
 }

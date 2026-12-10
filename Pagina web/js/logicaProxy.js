@@ -522,8 +522,13 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
   };
 }
 
+function baseDelApi() {
+  const origen = globalThis.location?.origin;
+  return origen && /^https?:\/\//i.test(origen) ? origen : "http://localhost";
+}
+
 export const logicaProxy = crearLogicaProxy({
   fetchImpl: (...args) => globalThis.fetch(...args),
   almacenamiento: globalThis.sessionStorage,
-  apiBase: "http://localhost",
+  apiBase: baseDelApi(),
 });

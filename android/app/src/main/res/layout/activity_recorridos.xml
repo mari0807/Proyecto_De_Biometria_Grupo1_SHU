@@ -67,39 +67,62 @@
                 android:orientation="vertical"
                 android:padding="@dimen/espacio_pequeno">
 
+                <EditText
+                    android:id="@+id/recorridos_dia"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="false"
+                    android:hint="@string/recorridos_dia"
+                    android:importantForAutofill="no"
+                    android:inputType="none" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/espacio_pequeno"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <EditText
-                        android:id="@+id/recorridos_desde"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_consultar_recorridos"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="false"
-                        android:hint="@string/recorridos_desde"
-                        android:inputType="none" />
+                        android:text="@string/btn_consultar_recorridos" />
 
-                    <EditText
-                        android:id="@+id/recorridos_hasta"
-                        android:layout_width="0dp"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ultimo_dia_recorridos"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/espacio_pequeno"
-                        android:layout_weight="1"
-                        android:clickable="true"
-                        android:focusable="false"
-                        android:hint="@string/recorridos_hasta"
-                        android:inputType="none" />
+                        android:minWidth="0dp"
+                        android:text="@string/btn_ultimo_dia_recorridos"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_consultar_recorridos"
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/espacio_pequeno"
-                    android:text="@string/btn_consultar_recorridos" />
+                    android:text="@string/recorridos_dias_titulo"
+                    android:textColor="@color/ink"
+                    android:textSize="@dimen/texto_pequeno"
+                    android:textStyle="bold" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/espacio_pequeno"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/recorridos_dias_lista"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
             </LinearLayout>
 
             <TextView

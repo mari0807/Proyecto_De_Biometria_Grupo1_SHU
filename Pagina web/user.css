@@ -304,13 +304,30 @@ h1 em {
 }
 
 .ubicacion-estado {
-  margin: 8px 0 0;
-  color: #5b7182;
-  font-size: 10px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #d8e5ea;
+  background: #f3f8fa;
+  color: #506977;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .ubicacion-estado:empty {
   display: none;
+}
+
+.ubicacion-estado-aviso {
+  border-color: #efcf98;
+  background: #fff8e8;
+  color: #8a5a00;
+}
+
+.ubicacion-estado-ok {
+  border-color: #cfe3d3;
+  background: #f2faf4;
+  color: #2f6b3e;
 }
 
 .mapa-bloqueado #mapa-canvas {

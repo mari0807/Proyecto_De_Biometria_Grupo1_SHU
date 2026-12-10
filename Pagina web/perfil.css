@@ -496,21 +496,137 @@ button { font: inherit; cursor: pointer; }
 .recorridos-body .filtros-recorridos h2,
 .recorridos-body .resumen-recorridos h2 { margin: 16px 20px 8px; }
 
-#form-filtros {
+.recorridos-selector {
   display: grid;
-  grid-template-columns: repeat(2, minmax(160px, 1fr));
-  gap: 10px 16px;
-  align-items: end;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 20px;
   padding: 0 20px 20px;
+  align-items: start;
 }
 
-#form-filtros label {
+.recorridos-calendario {
+  padding: 14px;
+  border: 1px solid #dce7ed;
+  border-radius: 14px;
+  background: #fbfdfe;
+}
+
+.calendario-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.calendario-cabecera strong {
+  color: var(--deep);
+  font: 800 15px "Manrope", Arial, sans-serif;
+}
+
+.calendario-nav {
+  min-width: 40px;
+  padding: 0 10px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.calendario-semana,
+.calendario-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.calendario-semana {
+  margin-bottom: 4px;
+}
+
+.calendario-semana span {
+  text-align: center;
+  color: #6e8493;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cal-dia {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 13px "DM Sans", Arial, sans-serif;
+  cursor: pointer;
+}
+
+.cal-dia:hover { background: #eef6fa; }
+
+.cal-dia.cal-vacio {
+  cursor: default;
+  background: transparent;
+}
+
+.cal-dia.tiene-ruta {
+  background: #e2f4ec;
+  border-color: #b7e0c8;
+  color: #1f6b32;
+  font-weight: 800;
+}
+
+.cal-dia.tiene-ruta::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #2f9e58;
+  transform: translateX(-50%);
+}
+
+.cal-dia.seleccionado {
+  background: var(--blue, #198db1);
+  border-color: var(--blue, #198db1);
+  color: #fff;
+  box-shadow: 0 6px 14px #198db133;
+}
+
+.cal-dia.seleccionado::after { background: #fff; }
+
+.calendario-leyenda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: #6e8493;
+  font-size: 11px;
+}
+
+.leyenda-marca {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: #e2f4ec;
+  border: 1px solid #b7e0c8;
+}
+
+.recorridos-dia-panel {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  gap: 10px 16px;
+  align-items: end;
+}
+
+.recorridos-dia-panel label {
   color: #405e70;
   font-size: 12px;
   font-weight: 700;
 }
 
-#form-filtros input[type=date] {
+.recorridos-dia-panel input[type=date] {
   width: 100%;
   height: 46px;
   margin-top: 6px;
@@ -522,14 +638,31 @@ button { font: inherit; cursor: pointer; }
   font: 14px "DM Sans", Arial, sans-serif;
 }
 
-#form-filtros input[type=date]:focus {
+.recorridos-dia-panel input[type=date]:focus {
   border-color: var(--blue);
   outline: none;
   box-shadow: 0 0 0 3px #198db122;
 }
 
+.recorridos-dia-panel .filtros-acciones {
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.recorridos-dia-panel #recorridos-mensaje {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .recorridos-selector { grid-template-columns: minmax(0, 1fr); }
+  .recorridos-dia-panel { grid-template-columns: minmax(0, 1fr); }
+}
+
 #recorridos-mensaje,
 #recorridos-estado { margin: 0 20px 12px; }
+
+.recorridos-dia-panel #recorridos-mensaje { margin: 0; }
 
 #recorridos-estado[hidden] { display: none; }
 
@@ -669,7 +802,6 @@ button { font: inherit; cursor: pointer; }
   .btn-volver { min-height: 44px; padding: 0 16px; font-size: 14px; }
   .dato-fila { align-items: flex-start; flex-direction: column; }
   .btn-edit { align-self: flex-end; }
-  #form-filtros { grid-template-columns: 1fr; }
   .filtros-acciones .btn { flex: 1 1 auto; }
   .stat-grid { grid-template-columns: 1fr; }
   .recorridos-canvas { min-height: 300px; margin: 0 12px 16px; }

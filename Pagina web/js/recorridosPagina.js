@@ -10,12 +10,13 @@ const mensajeFiltro = document.querySelector("#recorridos-mensaje");
 const vacio = document.querySelector("#recorridos-vacio");
 const vacioTexto = document.querySelector("#recorridos-vacio-texto");
 const filtroAyuda = document.querySelector("#recorridos-filtro-ayuda");
-const inputDesde = document.querySelector("#recorridos-desde");
-const inputHasta = document.querySelector("#recorridos-hasta");
-const formFiltros = document.querySelector("#form-filtros");
+const inputDia = document.querySelector("#recorridos-dia");
 const btnAplicar = document.querySelector("#btn-aplicar");
 const btnUltimoDia = document.querySelector("#btn-ultimo-dia");
-const btnUltimos7 = document.querySelector("#btn-ultimos-7");
+const btnMesAnterior = document.querySelector("#btn-mes-anterior");
+const btnMesSiguiente = document.querySelector("#btn-mes-siguiente");
+const calendarioMes = document.querySelector("#calendario-mes");
+const calendarioDias = document.querySelector("#calendario-dias");
 const statDistancia = document.querySelector("#stat-distancia");
 const statTramos = document.querySelector("#stat-tramos");
 const statMediciones = document.querySelector("#stat-mediciones");
@@ -27,11 +28,17 @@ const medicionesAyuda = document.querySelector("#mediciones-ayuda");
 
 const COLORES_TRAMO = ["#198db1", "#155b91", "#70b83e", "#edae35", "#e26571", "#8e6fb3"];
 const COLOR_PUNTO = "#e26571";
+const MESES = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
 
 let mapa = null;
 let capaRecorridos = null;
 let diasDisponibles = [];
+let diasSet = new Set();
 let cargando = false;
+let mesVisible = null;
 
 function mostrar(nodo, texto, ok = false) {
   if (!nodo) return;
@@ -50,6 +57,12 @@ function escapar(texto) {
     .replace(/'/g, "&#39;");
 }
 
+function isoADma(iso) {
+  const m = String(iso ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return iso || "—";
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
 function formatearFecha(fechaHora) {
   const texto = String(fechaHora ?? "");
   const coincide = texto.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
@@ -66,8 +79,8 @@ function formatearDistancia(metros) {
 
 function formatearRango(desdeValor, hastaValor) {
   if (!desdeValor && !hastaValor) return "—";
-  if (desdeValor === hastaValor) return formatearFecha(desdeValor).replace(/\d{2}:\d{2} UTC$/, "");
-  return `${desdeValor || "…"} — ${hastaValor || "…"}`;
+  if (desdeValor === hastaValor) return isoADma(desdeValor);
+  return `${isoADma(desdeValor)} - ${isoADma(hastaValor)}`;
 }
 
 function puntosValidos(puntos) {
@@ -165,93 +178,141 @@ function pintarResumen(resultado) {
   pintarMapa(resultado.tramos, resultado.mediciones);
 }
 
+function diaSeleccionado() {
+  return String(inputDia.value || "").trim();
+}
+
+function pintarCalendario() {
+  if (!mesVisible || !calendarioDias) return;
+  const [anio, mes] = mesVisible;
+  calendarioMes.textContent = `${MESES[mes]} ${anio}`;
+  calendarioDias.innerHTML = "";
+
+  const primerDia = new Date(Date.UTC(anio, mes, 1));
+  const offset = (primerDia.getUTCDay() + 6) % 7; // lunes=0
+  const diasMes = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+  const seleccionado = diaSeleccionado();
+
+  for (let i = 0; i < offset; i += 1) {
+    const hueco = document.createElement("span");
+    hueco.className = "cal-dia cal-vacio";
+    calendarioDias.appendChild(hueco);
+  }
+
+  for (let dia = 1; dia <= diasMes; dia += 1) {
+    const iso = `${anio}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "cal-dia";
+    boton.textContent = String(dia);
+    boton.dataset.dia = iso;
+    const tieneRuta = diasSet.has(iso);
+    if (tieneRuta) boton.classList.add("tiene-ruta");
+    if (iso === seleccionado) boton.classList.add("seleccionado");
+    boton.title = tieneRuta ? `Ver recorrido del ${isoADma(iso)}` : isoADma(iso);
+    boton.addEventListener("click", () => {
+      inputDia.value = iso;
+      pintarCalendario();
+      cargar();
+    });
+    calendarioDias.appendChild(boton);
+  }
+}
+
+function moverMes(delta) {
+  if (!mesVisible) return;
+  let [anio, mes] = mesVisible;
+  mes += delta;
+  while (mes < 0) { mes += 12; anio -= 1; }
+  while (mes > 11) { mes -= 12; anio += 1; }
+  mesVisible = [anio, mes];
+  pintarCalendario();
+}
+
+function establecerDia(iso) {
+  inputDia.value = iso || "";
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})/);
+  if (m) mesVisible = [Number(m[1]), Number(m[2]) - 1];
+  pintarCalendario();
+}
+
 async function cargar() {
   if (cargando) return;
-  const desdeValor = inputDesde.value;
-  const hastaValor = inputHasta.value;
-  if (desdeValor && hastaValor && desdeValor > hastaValor) {
-    mostrar(mensajeFiltro, "La fecha inicial no puede ser posterior a la final.");
+  const dia = diaSeleccionado();
+  if (!dia) {
+    mostrar(mensajeFiltro, "Selecciona un día para ver el recorrido.");
     return;
   }
 
   cargando = true;
   btnAplicar.disabled = true;
   mostrar(mensajeFiltro, "");
-  mostrar(estado, "Cargando recorridos…", true);
+  mostrar(estado, "Cargando recorrido…", true);
   vacio.hidden = true;
 
-  const resultado = await logicaProxy.obtenerRecorridos({ desde: desdeValor, hasta: hastaValor });
+  const resultado = await logicaProxy.obtenerRecorridos({ desde: dia, hasta: dia });
   cargando = false;
   btnAplicar.disabled = false;
   if (!resultado.ok) {
-    mostrar(estado, resultado.mensaje || "No se han podido cargar los recorridos.");
+    if (/sesión|sesion/i.test(resultado.mensaje || "")) {
+      await logicaProxy.cerrarSesion(logicaProxy.sesionActual()?.token || "");
+      location.replace("user.html");
+      return;
+    }
+    mostrar(estado, resultado.mensaje || "No se ha podido cargar el recorrido.");
     return;
+  }
+
+  if (resultado.dias && resultado.dias.length) {
+    diasDisponibles = resultado.dias;
+    diasSet = new Set(resultado.dias);
+    pintarCalendario();
   }
 
   if (!resultado.tramos.length && !resultado.mediciones.length) {
     mostrar(estado, "");
-    vacioTexto.textContent = diasDisponibles.length
-      ? "No hay recorridos disponibles para el rango seleccionado."
-      : "Todavía no hay recorridos registrados.";
+    vacioTexto.textContent = diasSet.has(dia)
+      ? "No hay datos de recorrido para el día seleccionado."
+      : "No hay recorrido registrado en este día.";
     vacio.hidden = false;
   } else {
     mostrar(estado, "");
   }
 
-  if (resultado.dias.length) {
-    diasDisponibles = resultado.dias;
-    const masReciente = resultado.dias[0];
-    const masAntiguo = resultado.dias[resultado.dias.length - 1];
-    inputDesde.min = masAntiguo;
-    inputDesde.max = masReciente;
-    inputHasta.min = masAntiguo;
-    inputHasta.max = masReciente;
-  }
-
   pintarResumen(resultado);
   mapaAyuda.textContent = resultado.tramos.length
     ? `${resultado.tramos.length} tramo(s) con ${resultado.mediciones.length} medición(es).`
-    : "No hay tramos para este rango.";
-  medicionesAyuda.textContent = `${resultado.mediciones.length} medición(es) en el rango seleccionado.`;
+    : "No hay tramos para este día.";
+  medicionesAyuda.textContent = `${resultado.mediciones.length} medición(es) en el día seleccionado.`;
 }
 
-function aplicarRango(desdeValor, hastaValor) {
-  inputDesde.value = desdeValor;
-  inputHasta.value = hastaValor;
-  cargar();
-}
-
-formFiltros.addEventListener("submit", (evento) => {
-  evento.preventDefault();
+btnAplicar?.addEventListener("click", () => cargar());
+inputDia?.addEventListener("change", () => {
+  const dia = diaSeleccionado();
+  if (dia) establecerDia(dia);
   cargar();
 });
-
-btnUltimoDia.addEventListener("click", () => {
+btnUltimoDia?.addEventListener("click", () => {
   if (!diasDisponibles.length) {
     mostrar(mensajeFiltro, "Todavía no hay días con recorridos.");
     return;
   }
-  const ultimo = diasDisponibles[0];
-  aplicarRango(ultimo, ultimo);
+  establecerDia(diasDisponibles[0]);
+  cargar();
 });
-
-btnUltimos7.addEventListener("click", () => {
-  if (!diasDisponibles.length) {
-    mostrar(mensajeFiltro, "Todavía no hay días con recorridos.");
-    return;
-  }
-  const ultimo = new Date(`${diasDisponibles[0]}T00:00:00Z`);
-  const min = new Date(ultimo.getTime() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  aplicarRango(min, diasDisponibles[0]);
-});
+btnMesAnterior?.addEventListener("click", () => moverMes(-1));
+btnMesSiguiente?.addEventListener("click", () => moverMes(1));
 
 const tokenLocal = logicaProxy.sesionActual()?.token || "";
 const sesion = await logicaProxy.comprobarSesion(tokenLocal);
-if (!sesion.ok) {
+if (!sesion.ok && !sesion.red) {
   await logicaProxy.cerrarSesion(tokenLocal);
   location.replace("user.html");
+} else if (!sesion.ok && sesion.red) {
+  document.body.hidden = false;
+  mostrar(estado, sesion.mensaje || "No se ha podido conectar con el servidor.");
 } else {
-  const usuario = { ...sesion.usuario };
+  const usuario = { ...(sesion.usuario || logicaProxy.sesionActual() || {}) };
   document.querySelector("#volver-origen").href = volverUrl;
   const enlaceInicio = document.querySelector("#volver-inicio");
   if (enlaceInicio) enlaceInicio.href = volverUrl;
@@ -263,30 +324,25 @@ if (!sesion.ok) {
   const resultadoDias = await logicaProxy.obtenerDiasRecorridos();
   if (!resultadoDias.ok) {
     mostrar(estado, resultadoDias.mensaje || "No se han podido cargar los días de recorridos.");
-    return;
+  } else {
+    diasDisponibles = resultadoDias.dias;
+    diasSet = new Set(resultadoDias.dias);
   }
 
-  diasDisponibles = resultadoDias.dias;
   if (!diasDisponibles.length) {
-    filtroAyuda.textContent = "Todavía no hay días con recorridos. Puedes probar con un rango manual.";
-    inputDesde.min = "";
-    inputDesde.max = "";
-    inputHasta.min = "";
-    inputHasta.max = "";
+    filtroAyuda.textContent = "Todavía no hay días con recorridos registrados.";
     vacioTexto.textContent = "Todavía no hay recorridos registrados.";
     vacio.hidden = false;
+    mesVisible = [new Date().getFullYear(), new Date().getMonth()];
+    pintarCalendario();
     pintarResumen({ distancia_total_m: 0, tramos: [], mediciones: [], desde: "", hasta: "" });
-    return;
+  } else {
+    const masReciente = diasDisponibles[0];
+    const masAntiguo = diasDisponibles[diasDisponibles.length - 1];
+    inputDia.min = masAntiguo;
+    inputDia.max = masReciente;
+    establecerDia(masReciente);
+    filtroAyuda.textContent = `Hay ${diasDisponibles.length} día(s) con recorridos. Los días marcados en el calendario tienen ruta.`;
+    await cargar();
   }
-
-  const masReciente = diasDisponibles[0];
-  const masAntiguo = diasDisponibles[diasDisponibles.length - 1];
-  inputDesde.min = masAntiguo;
-  inputDesde.max = masReciente;
-  inputHasta.min = masAntiguo;
-  inputHasta.max = masReciente;
-  inputDesde.value = masReciente;
-  inputHasta.value = masReciente;
-  filtroAyuda.textContent = `Hay ${diasDisponibles.length} día(s) con recorridos. El último es ${masReciente}.`;
-  await cargar();
 }

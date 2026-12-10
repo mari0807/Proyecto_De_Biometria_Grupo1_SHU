@@ -93,6 +93,11 @@ export function montarMenuPerfil({ onCerrarSesion }) {
     return `perfil.html?desde=${desde}`;
   }
 
+  function urlRecorridos() {
+    const desde = /admin\.html$/i.test(location.pathname) ? "admin" : "user";
+    return `recorridos.html?desde=${desde}`;
+  }
+
   cerrarMenu();
 
   toggle.addEventListener("click", (evento) => {
@@ -109,6 +114,10 @@ export function montarMenuPerfil({ onCerrarSesion }) {
     cerrarMenu();
     if (accion === "perfil") {
       location.assign(urlPerfil());
+      return;
+    }
+    if (accion === "recorridos") {
+      location.assign(urlRecorridos());
       return;
     }
     if (accion === "cerrar-sesion") {

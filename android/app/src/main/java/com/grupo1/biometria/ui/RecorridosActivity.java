@@ -1,8 +1,10 @@
 package com.grupo1.biometria.ui;
 
+import android.annotation.SuppressLint;
 import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -11,6 +13,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -52,8 +55,8 @@ import java.util.TimeZone;
 
 /**
  * --------------------
- * Mis recorridos: consulta por rango de fechas, dibuja los tramos en el mapa
- * y lista las mediciones del usuario autenticado.
+ * Mis recorridos: consulta por dia, dibuja los tramos en el mapa y lista las
+ * mediciones del usuario autenticado.
  * CC: GET /api/recorridos/dias y GET /api/recorridos con Bearer. Un 401 limpia
  *     la sesion local y vuelve al login, igual que MainActivity.
  * --------------------
@@ -62,25 +65,32 @@ public class RecorridosActivity extends AppCompatActivity {
     private static final double CENTRO_LATITUD = 38.9748;
     private static final double CENTRO_LONGITUD = -0.1745;
     private static final int ZOOM_INICIAL = 13;
+    private static final int COLOR_DIA_ACTIVO = 0xFF198DB1;
+    private static final int COLOR_DIA_FONDO = 0xFFE2F4EC;
+    private static final int COLOR_DIA_TEXTO = 0xFF1F6B32;
     private static final int[] COLORES_TRAMO = {
             0xFF198DB1, 0xFF155B91, 0xFF70B83E, 0xFFEDAE35, 0xFFE26571, 0xFF8E6FB3
     };
 
     private MapView mapa;
-    private EditText desde;
-    private EditText hasta;
+    private EditText dia;
+    private LinearLayout diasLista;
     private TextView resumen;
     private TextView estado;
     private TextView tabla;
     private ProgressBar cargando;
     private Button reintentar;
     private MaterialButton consultar;
+    private MaterialButton ultimoDia;
 
     private AuthRepository repositorio;
     private ClienteRecorridos cliente;
     private PuntosRecorridoOverlay capaPuntos;
+    private final List<String> diasDisponibles = new ArrayList<>();
+    private String diaIso = "";
     private boolean cargandoDias;
 
+    @SuppressLint("ClickableViewAccessibility")
     @Override
     protected void onCreate(Bundle savedInstanceStateGuardado) {
         super.onCreate(savedInstanceStateGuardado);
@@ -111,14 +121,15 @@ public class RecorridosActivity extends AppCompatActivity {
         });
         ViewCompat.requestApplyInsets(cabecera);
 
-        desde = findViewById(R.id.recorridos_desde);
-        hasta = findViewById(R.id.recorridos_hasta);
+        dia = findViewById(R.id.recorridos_dia);
+        diasLista = findViewById(R.id.recorridos_dias_lista);
         resumen = findViewById(R.id.recorridos_resumen);
         estado = findViewById(R.id.recorridos_estado);
         tabla = findViewById(R.id.recorridos_tabla);
         cargando = findViewById(R.id.recorridos_cargando);
         reintentar = findViewById(R.id.recorridos_reintentar);
         consultar = findViewById(R.id.btn_consultar_recorridos);
+        ultimoDia = findViewById(R.id.btn_ultimo_dia_recorridos);
 
         mapa = findViewById(R.id.recorridos_mapa);
         mapa.setTileSource(TileSourceFactory.DEFAULT_TILE_SOURCE);
@@ -127,7 +138,22 @@ public class RecorridosActivity extends AppCompatActivity {
         mapa.setMaxZoomLevel(19.0);
         mapa.getController().setZoom(ZOOM_INICIAL);
         mapa.getController().setCenter(new GeoPoint(CENTRO_LATITUD, CENTRO_LONGITUD));
-        capaPuntos = new PuntosRecorridoOverlay(this, punto -> mostrarPunto(punto));
+        mapa.setOnTouchListener((vista, evento) -> {
+            switch (evento.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_MOVE:
+                    vista.getParent().requestDisallowInterceptTouchEvent(true);
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    vista.getParent().requestDisallowInterceptTouchEvent(false);
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
+        capaPuntos = new PuntosRecorridoOverlay(this);
         mapa.getOverlays().add(capaPuntos);
 
         cliente = new ClienteRecorridos(UrlServidor.url(this), () -> {
@@ -135,9 +161,15 @@ public class RecorridosActivity extends AppCompatActivity {
             return sesion == null ? null : sesion.token();
         });
 
-        desde.setOnClickListener(v -> mostrarCalendario(desde));
-        hasta.setOnClickListener(v -> mostrarCalendario(hasta));
+        dia.setOnClickListener(v -> mostrarCalendario());
         consultar.setOnClickListener(v -> cargarRecorrido());
+        ultimoDia.setOnClickListener(v -> {
+            if (!diasDisponibles.isEmpty()) {
+                seleccionarDia(diasDisponibles.get(0));
+            } else {
+                mostrarEstado(getString(R.string.recorridos_sin_dias));
+            }
+        });
         reintentar.setOnClickListener(v -> {
             if (cargandoDias) {
                 cargarDias();
@@ -183,27 +215,31 @@ public class RecorridosActivity extends AppCompatActivity {
         reintentar.setVisibility(View.GONE);
         cargando.setVisibility(View.VISIBLE);
         consultar.setEnabled(false);
+        ultimoDia.setEnabled(false);
 
         cliente.dias(new ClienteRecorridos.DiasCallback() {
             @Override
             public void onExito(List<String> dias) {
                 cargando.setVisibility(View.GONE);
                 consultar.setEnabled(true);
+                ultimoDia.setEnabled(true);
+                diasDisponibles.clear();
+                diasDisponibles.addAll(dias);
+                pintarDias();
                 if (dias.isEmpty()) {
-                    desde.setText("");
-                    hasta.setText("");
+                    diaIso = "";
+                    dia.setText("");
                     mostrarEstado(getString(R.string.recorridos_sin_dias));
                     return;
                 }
-                String dia = dias.get(0);
-                desde.setText(dia);
-                hasta.setText(dia);
-                cargarRecorrido();
+                seleccionarDia(dias.get(0));
             }
 
             @Override
             public void onError(String mensaje, boolean noAutorizado) {
                 cargando.setVisibility(View.GONE);
+                consultar.setEnabled(true);
+                ultimoDia.setEnabled(true);
                 if (noAutorizado) {
                     cerrarSesionLocal();
                     volverALogin();
@@ -217,15 +253,8 @@ public class RecorridosActivity extends AppCompatActivity {
     /** -------------------- () --> GET /api/recorridos -------------------- */
     private void cargarRecorrido() {
         cargandoDias = false;
-        String fechaDesde = texto(desde);
-        String fechaHasta = texto(hasta);
-        if ((!fechaDesde.isEmpty() && !esFecha(fechaDesde))
-                || (!fechaHasta.isEmpty() && !esFecha(fechaHasta))) {
-            Toast.makeText(this, R.string.recorridos_fecha_invalida, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!fechaDesde.isEmpty() && !fechaHasta.isEmpty() && fechaDesde.compareTo(fechaHasta) > 0) {
-            Toast.makeText(this, R.string.recorridos_rango_invalido, Toast.LENGTH_SHORT).show();
+        if (diaIso.isEmpty() || !esFecha(diaIso)) {
+            Toast.makeText(this, R.string.recorridos_selecciona_dia, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -233,7 +262,7 @@ public class RecorridosActivity extends AppCompatActivity {
         reintentar.setVisibility(View.GONE);
         cargando.setVisibility(View.VISIBLE);
 
-        cliente.recorrido(fechaDesde, fechaHasta, new ClienteRecorridos.RecorridoCallback() {
+        cliente.recorrido(diaIso, diaIso, new ClienteRecorridos.RecorridoCallback() {
             @Override
             public void onExito(RecorridoRespuesta respuesta) {
                 cargando.setVisibility(View.GONE);
@@ -329,6 +358,44 @@ public class RecorridosActivity extends AppCompatActivity {
         }
     }
 
+    /** -------------------- () --> destacar: [ dias ] -------------------- */
+    private void pintarDias() {
+        if (diasLista == null) {
+            return;
+        }
+        diasLista.removeAllViews();
+        for (String iso : diasDisponibles) {
+            MaterialButton boton = new MaterialButton(this);
+            boton.setText(fechaLegible(iso));
+            boton.setAllCaps(false);
+            boton.setTextSize(12f);
+            boton.setMinWidth(0);
+            boton.setMinimumWidth(0);
+            boton.setTag(iso);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            params.setMarginEnd(dp(8));
+            boton.setLayoutParams(params);
+            boolean activo = iso.equals(diaIso);
+            boton.setBackgroundTintList(ColorStateList.valueOf(activo ? COLOR_DIA_ACTIVO : COLOR_DIA_FONDO));
+            boton.setTextColor(activo ? Color.WHITE : COLOR_DIA_TEXTO);
+            boton.setOnClickListener(v -> seleccionarDia((String) v.getTag()));
+            diasLista.addView(boton);
+        }
+    }
+
+    /** -------------------- iso: Text --> () -------------------- */
+    private void seleccionarDia(String iso) {
+        if (iso == null || !esFecha(iso)) {
+            return;
+        }
+        diaIso = iso;
+        dia.setText(fechaLegible(iso));
+        pintarDias();
+        cargarRecorrido();
+    }
+
     /** -------------------- metros: R --> distancia: Text -------------------- */
     private static String formatearDistancia(double metros) {
         double valor = Double.isFinite(metros) ? Math.max(0d, metros) : 0d;
@@ -345,31 +412,29 @@ public class RecorridosActivity extends AppCompatActivity {
         reintentar.setVisibility(View.VISIBLE);
     }
 
-    /** -------------------- punto: PuntoRecorrido --> () -------------------- */
-    private void mostrarPunto(PuntoRecorrido punto) {
-        String mensaje = getString(
-                R.string.recorridos_burbuja,
-                Formato.fecha(punto.getFechaHora()),
-                punto.getNombreNodo(),
-                punto.getContaminante(),
-                Formato.valor(punto.getValor()),
-                punto.getUnidad());
-        Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show();
-    }
-
-    /** -------------------- campo: EditText --> () -------------------- */
-    private void mostrarCalendario(EditText campo) {
-        String valor = texto(campo);
-        Calendar calendario = Calendar.getInstance();
-        Date fecha = fecha(valor);
+    /** -------------------- () --> () -------------------- */
+    private void mostrarCalendario() {
+        Calendar calendario = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        Date fecha = fecha(diaIso);
         if (fecha != null) {
             calendario.setTime(fecha);
         }
-        new DatePickerDialog(this, (vista, anio, mes, dia) -> campo.setText(
-                String.format(Locale.US, "%04d-%02d-%02d", anio, mes + 1, dia)),
+        new DatePickerDialog(this, (vista, anio, mes, diaMes) -> seleccionarDia(
+                String.format(Locale.US, "%04d-%02d-%02d", anio, mes + 1, diaMes)),
                 calendario.get(Calendar.YEAR),
                 calendario.get(Calendar.MONTH),
                 calendario.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    /** -------------------- iso: Text --> fechaLegible: Text -------------------- */
+    private static String fechaLegible(String iso) {
+        Date fecha = fecha(iso);
+        if (fecha == null) {
+            return "";
+        }
+        SimpleDateFormat salida = new SimpleDateFormat("dd/MM/yyyy", Locale.US);
+        salida.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return salida.format(fecha);
     }
 
     /** -------------------- texto: Text --> fecha: Date? -------------------- */
@@ -390,11 +455,6 @@ public class RecorridosActivity extends AppCompatActivity {
     /** -------------------- texto: Text --> esFecha: B -------------------- */
     private static boolean esFecha(String texto) {
         return fecha(texto) != null;
-    }
-
-    /** -------------------- campo: EditText --> texto: Text -------------------- */
-    private static String texto(EditText campo) {
-        return campo.getText() == null ? "" : campo.getText().toString().trim();
     }
 
     /** -------------------- () --> () -------------------- */
@@ -428,21 +488,13 @@ public class RecorridosActivity extends AppCompatActivity {
         return Math.round(valor * getResources().getDisplayMetrics().density);
     }
 
-    private interface OnPuntoListener {
-        void onPunto(PuntoRecorrido punto);
-    }
-
     private static final class PuntosRecorridoOverlay extends Overlay {
-        private final float areaToque;
         private final Paint relleno = new Paint();
         private final Paint borde = new Paint();
-        private final OnPuntoListener listener;
         private List<PuntoRecorrido> puntos = new ArrayList<>();
 
-        /** -------------------- contexto, listener --> PuntosRecorridoOverlay -------------------- */
-        private PuntosRecorridoOverlay(Context contexto, OnPuntoListener listener) {
-            areaToque = 14f * contexto.getResources().getDisplayMetrics().density;
-            this.listener = listener;
+        /** -------------------- contexto --> PuntosRecorridoOverlay -------------------- */
+        private PuntosRecorridoOverlay(Context contexto) {
             relleno.setAntiAlias(true);
             relleno.setStyle(Paint.Style.FILL);
             borde.setAntiAlias(true);
@@ -469,23 +521,6 @@ public class RecorridosActivity extends AppCompatActivity {
                 canvas.drawCircle(pixel.x, pixel.y, radio, relleno);
                 canvas.drawCircle(pixel.x, pixel.y, radio, borde);
             }
-        }
-
-        @Override
-        public boolean onSingleTapUp(MotionEvent evento, MapView mapa) {
-            if (mapa.getProjection() == null) {
-                return false;
-            }
-            for (int i = puntos.size() - 1; i >= 0; i--) {
-                PuntoRecorrido punto = puntos.get(i);
-                android.graphics.Point pixel = mapa.getProjection().toPixels(
-                        new GeoPoint(punto.getLatitud(), punto.getLongitud()), null);
-                if (Math.hypot(evento.getX() - pixel.x, evento.getY() - pixel.y) <= areaToque) {
-                    listener.onPunto(punto);
-                    return true;
-                }
-            }
-            return false;
         }
 
         /** -------------------- color: Text --> colorSeguro: N -------------------- */
