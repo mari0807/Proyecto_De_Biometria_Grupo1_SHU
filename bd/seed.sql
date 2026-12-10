@@ -213,27 +213,25 @@ SELECT u.id_usuario, 'sistema', 'Panel de administración listo',
   FROM USUARIO u WHERE u.email = 'admin@email.com';
 
 -- ============================================================================
--- CONVERSACIÓN DE DEMO (H31)
+-- COMUNICACIÓN DE DEMO (H31) — tablas de develop
 -- ============================================================================
-DELETE FROM MENSAJE;
-DELETE FROM CONVERSACION;
+DELETE FROM COMUNICACION_MENSAJE;
+DELETE FROM COMUNICACION_OCULTA;
+DELETE FROM COMUNICACION_HILO;
 
-INSERT INTO CONVERSACION (id_usuario, asunto, estado, fecha_inicio)
-SELECT u.id_usuario, 'Duda con las mediciones del Port de Gandia', 'abierta',
-       DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 DAY)
+INSERT INTO COMUNICACION_HILO (asunto, alcance, id_usuario, id_creador, estado)
+SELECT 'Duda con las mediciones del Port de Gandia', 'usuario', u.id_usuario, u.id_usuario, 'abierto'
   FROM USUARIO u WHERE u.email = 'cliente@email.com';
 
-INSERT INTO MENSAJE (id_conversacion, id_autor, texto, fecha)
-SELECT c.id_conversacion, c.id_usuario,
-       'Hola, ¿por qué el NO2 del Port de Gandia aparece más alto por la tarde?',
-       DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 DAY)
-  FROM CONVERSACION c
- WHERE c.asunto = 'Duda con las mediciones del Port de Gandia';
+INSERT INTO COMUNICACION_MENSAJE (id_hilo, id_autor, cuerpo)
+SELECT h.id_hilo, h.id_usuario,
+       'Hola, ¿por qué el NO2 del Port de Gandia aparece más alto por la tarde?'
+  FROM COMUNICACION_HILO h
+ WHERE h.asunto = 'Duda con las mediciones del Port de Gandia';
 
-INSERT INTO MENSAJE (id_conversacion, id_autor, texto, fecha)
-SELECT c.id_conversacion, u.id_usuario,
-       'Hola, es normal: el tráfico marítimo y pesado aumenta en esa franja. Los valores siguen dentro de los umbrales.',
-       DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY)
-  FROM CONVERSACION c
+INSERT INTO COMUNICACION_MENSAJE (id_hilo, id_autor, cuerpo)
+SELECT h.id_hilo, u.id_usuario,
+       'Hola, es normal: el tráfico marítimo y pesado aumenta en esa franja. Los valores siguen dentro de los umbrales.'
+  FROM COMUNICACION_HILO h
   JOIN USUARIO u ON u.email = 'admin@email.com'
- WHERE c.asunto = 'Duda con las mediciones del Port de Gandia';
+ WHERE h.asunto = 'Duda con las mediciones del Port de Gandia';

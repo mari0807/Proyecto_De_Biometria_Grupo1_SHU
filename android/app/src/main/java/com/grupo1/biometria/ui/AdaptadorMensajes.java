@@ -52,7 +52,7 @@ public final class AdaptadorMensajes extends RecyclerView.Adapter<AdaptadorMensa
         boolean propio = mensaje.getIdAutor() == idUsuarioActual;
 
         fila.fila.setGravity(propio ? Gravity.END : Gravity.START);
-        fila.texto.setText(mensaje.getTexto());
+        fila.texto.setText(mensaje.getCuerpo());
         fila.texto.setBackgroundResource(propio
                 ? R.drawable.bg_burbuja_propia
                 : R.drawable.bg_burbuja_otra);

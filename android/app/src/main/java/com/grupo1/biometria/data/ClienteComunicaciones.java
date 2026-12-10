@@ -23,9 +23,11 @@ import java.util.function.Supplier;
 
 /**
  * --------------------
- * CD: ClienteComunicaciones = ( listar(), ver(id), crear(asunto, mensaje),
- *                               enviar(id, texto), cerrar(id) )
- * CC: H31. Contrato de ApiAuth.php (`/api/comunicaciones`).
+ * CD: ClienteComunicaciones = ( listar(), ver(id), crear(asunto, cuerpo),
+ *                               enviar(id, cuerpo), quitar(id) )
+ * CC: H31. Contrato de `ApiComunicaciones.php` (diseño de develop):
+ *     `hilos`, `id_hilo`, `cuerpo`, estado `abierto`/`cerrado`, y DELETE para
+ *     quitar el hilo de la bandeja (COMUNICACION_OCULTA).
  * GR: Un hilo de red; los callbacks se entregan en el hilo principal.
  * --------------------
  */
@@ -50,7 +52,7 @@ public final class ClienteComunicaciones {
     }
 
     public interface CrearCallback {
-        void onExito(int idConversacion, String mensaje);
+        void onExito(int idHilo, String mensaje);
 
         void onError(String mensaje, boolean noAutorizado);
     }
@@ -69,7 +71,7 @@ public final class ClienteComunicaciones {
     /** -------------------- callback --> GET /api/comunicaciones -------------------- */
     public void listar(ListaCallback callback) {
         ejecutar("GET", "/api/comunicaciones", null, texto -> {
-            JSONArray array = new JSONObject(texto).optJSONArray("conversaciones");
+            JSONArray array = new JSONObject(texto).optJSONArray("hilos");
             List<Conversacion> lista = new ArrayList<>();
             if (array != null) {
                 for (int i = 0; i < array.length(); i++) {
@@ -84,9 +86,9 @@ public final class ClienteComunicaciones {
     public void ver(int id, HiloCallback callback) {
         ejecutar("GET", "/api/comunicaciones/" + id, null, texto -> {
             JSONObject json = new JSONObject(texto);
-            JSONObject objeto = json.optJSONObject("conversacion");
+            JSONObject objeto = json.optJSONObject("hilo");
             if (objeto == null) {
-                throw new Fallo(json.optString("mensaje", "No se ha encontrado la consulta."));
+                throw new Fallo(json.optString("mensaje", "No se ha encontrado la comunicación."));
             }
             Conversacion conversacion = conversacion(objeto);
             List<Mensaje> mensajes = new ArrayList<>();
@@ -97,10 +99,10 @@ public final class ClienteComunicaciones {
                     mensajes.add(new Mensaje(
                             item.optInt("id_mensaje"),
                             item.optInt("id_autor"),
-                            item.optString("autor", ""),
-                            item.optString("email", ""),
-                            item.optString("texto", ""),
-                            item.optString("fecha", "")
+                            item.optString("autor_nombre", ""),
+                            item.optString("autor_rol", ""),
+                            item.optString("cuerpo", ""),
+                            item.optString("creado_en", "")
                     ));
                 }
             }
@@ -108,46 +110,48 @@ public final class ClienteComunicaciones {
         }, callback::onError);
     }
 
-    /** -------------------- asunto, mensaje, callback --> POST /api/comunicaciones -------------------- */
-    public void crear(String asunto, String mensaje, CrearCallback callback) {
-        String cuerpo = json("asunto", asunto, "mensaje", mensaje);
-        ejecutar("POST", "/api/comunicaciones", cuerpo, texto -> {
+    /** -------------------- asunto, cuerpo, callback --> POST /api/comunicaciones -------------------- */
+    public void crear(String asunto, String cuerpo, CrearCallback callback) {
+        String datos = json("asunto", asunto, "cuerpo", cuerpo, "alcance", "usuario");
+        ejecutar("POST", "/api/comunicaciones", datos, texto -> {
             JSONObject json = new JSONObject(texto);
-            int id = json.optInt("id_conversacion", 0);
+            JSONObject hilo = json.optJSONObject("hilo");
+            int id = hilo == null ? 0 : hilo.optInt("id_hilo", 0);
             String mensajeOk = json.optString("mensaje", "Consulta enviada.");
             principal.post(() -> callback.onExito(id, mensajeOk));
         }, callback::onError);
     }
 
-    /** -------------------- id, texto, callback --> POST /api/comunicaciones/{id}/mensajes -------------------- */
-    public void enviar(int id, String textoMensaje, AccionCallback callback) {
+    /** -------------------- id, cuerpo, callback --> POST /api/comunicaciones/{id}/mensajes -------------------- */
+    public void enviar(int id, String cuerpo, AccionCallback callback) {
         ejecutar("POST", "/api/comunicaciones/" + id + "/mensajes",
-                json("texto", textoMensaje), respuestaAccion(callback), callback::onError);
+                json("cuerpo", cuerpo), respuestaAccion(callback), callback::onError);
     }
 
-    /** -------------------- id, callback --> POST /api/comunicaciones/{id}/cerrar -------------------- */
-    public void cerrar(int id, AccionCallback callback) {
-        ejecutar("POST", "/api/comunicaciones/" + id + "/cerrar", null,
+    /** -------------------- id, callback --> DELETE /api/comunicaciones/{id} -------------------- */
+    public void quitar(int id, AccionCallback callback) {
+        ejecutar("DELETE", "/api/comunicaciones/" + id, null,
                 respuestaAccion(callback), callback::onError);
     }
 
     /** -------------------- () --> () -------------------- */
-    public void cerrarCliente() {
+    public void cerrar() {
         executor.shutdownNow();
     }
 
-    /** -------------------- json: JSONObject --> conversacion: Conversacion -------------------- */
+    /** -------------------- objeto json --> conversacion: Conversacion -------------------- */
     private static Conversacion conversacion(JSONObject item) {
         return new Conversacion(
-                item.optInt("id_conversacion"),
-                item.optInt("id_usuario"),
-                item.optString("email", ""),
+                item.optInt("id_hilo"),
                 item.optString("asunto", ""),
-                item.optString("estado", "abierta"),
-                item.optString("fecha_inicio", ""),
-                item.optString("fecha_cierre", null),
-                item.optString("ultimo_mensaje", ""),
-                item.optString("ultima_fecha", null)
+                item.optString("estado", "abierto"),
+                item.optInt("id_usuario"),
+                item.optInt("id_creador"),
+                item.optString("alcance", "usuario"),
+                item.optString("creado_en", ""),
+                item.optString("actualizado_en", ""),
+                item.optString("autor_nombre", ""),
+                item.optString("ultimo_extracto", "")
         );
     }
 

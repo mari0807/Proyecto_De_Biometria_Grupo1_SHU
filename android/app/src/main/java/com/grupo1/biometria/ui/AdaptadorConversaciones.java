@@ -52,9 +52,9 @@ public final class AdaptadorConversaciones
     public void onBindViewHolder(@NonNull Fila fila, int posicion) {
         Conversacion conversacion = conversaciones.get(posicion);
         fila.asunto.setText(conversacion.getAsunto());
-        fila.ultimo.setText(conversacion.getUltimoMensaje());
-        fila.fecha.setText(Formato.fecha(conversacion.getUltimaFecha())
-                + " · " + conversacion.getEmail());
+        fila.ultimo.setText(conversacion.getUltimoExtracto());
+        fila.fecha.setText(Formato.fecha(conversacion.getActualizadoEn())
+                + " · " + conversacion.getAutorNombre());
 
         boolean cerrada = conversacion.estaCerrada();
         fila.estado.setText(cerrada

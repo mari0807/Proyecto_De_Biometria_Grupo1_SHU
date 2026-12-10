@@ -8,6 +8,8 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -44,6 +46,7 @@ public class ChatActivity extends AppCompatActivity {
     private TextInputEditText texto;
     private MaterialButton enviar;
     private MaterialButton cerrar;
+    private RecyclerView lista;
 
     /**
      * --------------------
@@ -81,12 +84,28 @@ public class ChatActivity extends AppCompatActivity {
         asunto.setText(getIntent().getStringExtra(EXTRA_ASUNTO));
 
         int idUsuario = repositorio.usuario() == null ? 0 : repositorio.usuario().idUsuario;
-        RecyclerView lista = findViewById(R.id.chat_lista);
+        lista = findViewById(R.id.chat_lista);
         adaptador = new AdaptadorMensajes(idUsuario);
         LinearLayoutManager gestor = new LinearLayoutManager(this);
         gestor.setStackFromEnd(true);
         lista.setLayoutManager(gestor);
         lista.setAdapter(adaptador);
+
+        // Android 15/16 fuerza edge-to-edge: adjustResize ya no encoge la
+        // ventana, así que el teclado tapaba el campo y el botón. Se aplica el
+        // alto del teclado como padding inferior para que TODO suba.
+        View raiz = findViewById(R.id.chat_raiz);
+        ViewCompat.setOnApplyWindowInsetsListener(raiz, (vista, insets) -> {
+            int teclado = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            int barraSistema = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+            vista.setPadding(vista.getPaddingLeft(), vista.getPaddingTop(),
+                    vista.getPaddingRight(), Math.max(teclado, barraSistema));
+            if (teclado > 0 && lista != null && adaptador.getItemCount() > 0) {
+                lista.scrollToPosition(adaptador.getItemCount() - 1);
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(raiz);
 
         cliente = new ClienteComunicaciones(UrlServidor.url(this), () -> {
             SesionManager sesion = AuthRepositoryProvider.sesion();
@@ -95,7 +114,7 @@ public class ChatActivity extends AppCompatActivity {
 
         findViewById(R.id.chat_atras).setOnClickListener(v -> finish());
         enviar.setOnClickListener(v -> enviarMensaje());
-        cerrar.setOnClickListener(v -> confirmarCierre());
+        cerrar.setOnClickListener(v -> confirmarQuitar());
 
         cargar();
     }
@@ -108,7 +127,7 @@ public class ChatActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (cliente != null) {
-            cliente.cerrarCliente();
+            cliente.cerrar();
         }
         super.onDestroy();
     }
@@ -175,21 +194,25 @@ public class ChatActivity extends AppCompatActivity {
 
     /**
      * --------------------
-     * () --> confirmar_cierre() --> POST /api/comunicaciones/{id}/cerrar
+     * () --> confirmar_quitar() --> DELETE /api/comunicaciones/{id}
      * --------------------
+     *
+     * El backend de develop no tiene «cerrar consulta»: DELETE oculta el hilo
+     * de la bandeja del usuario (tabla COMUNICACION_OCULTA), que es lo mismo
+     * que hace la web.
      */
-    private void confirmarCierre() {
+    private void confirmarQuitar() {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.chat_confirmar_cierre_titulo)
                 .setMessage(R.string.chat_confirmar_cierre_texto)
                 .setPositiveButton(R.string.dialog_aceptar, (dialogo, cual) -> {
                     cerrar.setEnabled(false);
-                    cliente.cerrar(idConversacion, new ClienteComunicaciones.AccionCallback() {
+                    cliente.quitar(idConversacion, new ClienteComunicaciones.AccionCallback() {
                         /** -------------------- mensaje: Text --> () -------------------- */
                         @Override
                         public void onExito(String textoOk) {
                             Toast.makeText(ChatActivity.this, textoOk, Toast.LENGTH_SHORT).show();
-                            cargar();
+                            finish();
                         }
 
                         /** -------------------- texto, noAutorizado --> () -------------------- */

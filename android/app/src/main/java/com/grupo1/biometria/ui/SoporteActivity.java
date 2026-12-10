@@ -104,7 +104,7 @@ public class SoporteActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (cliente != null) {
-            cliente.cerrarCliente();
+            cliente.cerrar();
         }
         super.onDestroy();
     }

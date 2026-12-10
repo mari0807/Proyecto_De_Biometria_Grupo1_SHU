@@ -82,6 +82,43 @@ ResultadoZona = (
   mensaje: Text,
   zona: ZonaDetalle
 )
+
+HiloPublico = (
+  id_hilo: N,
+  asunto: Text,
+  alcance: Text,
+  id_usuario: N,
+  estado: Text,
+  creado_en: Text,
+  actualizado_en: Text,
+  autor_nombre: Text,
+  ultimo_extracto: Text
+)
+
+MensajePublico = (
+  id_mensaje: N,
+  id_hilo: N,
+  id_autor: N,
+  autor_nombre: Text,
+  autor_rol: Text,
+  cuerpo: Text,
+  creado_en: Text
+)
+
+ResultadoHilos = (
+  ok: B,
+  codigo: CodigoAuth,
+  mensaje: Text,
+  hilos: [ HiloPublico ]
+)
+
+ResultadoHilo = (
+  ok: B,
+  codigo: CodigoAuth,
+  mensaje: Text,
+  hilo: HiloPublico,
+  mensajes: [ MensajePublico ]
+)
 ```
 
 Si `ok` es falso: `usuario` vacío y `token` vacío. Sin `password_hash` ni columna `foto_perfil` en `UsuarioPublico`.
@@ -199,6 +236,30 @@ resultado: ResultadoMapa <--
 id_nodo: N   --> detalleZona() -->
 resultado: ResultadoZona <--
                  |
+                 |
+token: Text   --> listarHilos() -->
+resultado: ResultadoHilos <--
+                 |
+                 |
+token: Text,
+id_hilo: N   --> obtenerHilo() -->
+resultado: ResultadoHilo <--
+                 |
+                 |
+token: Text,
+asunto: Text,
+cuerpo: Text,
+alcance: Text,
+id_usuario: N --> crearHilo() -->
+resultado: ResultadoHilo <--
+                 |  (id_usuario solo si admin y alcance=usuario)
+                 |
+                 |
+token: Text,
+id_hilo: N,
+cuerpo: Text --> responderHilo() -->
+resultado: ResultadoHilo <--
+                 |
                  --------------------------------------
 ```
 
@@ -216,3 +277,6 @@ resultado: ResultadoZona <--
 10. **restablecerPassword.** Token válido y no caducado + password válida → nuevo hash bcrypt, limpia token; si no → `TOKEN_RECUPERACION_INVALIDO`.
 11. **puntos.** Última medición de cada nodo activo + umbral/color.
 12. **detalleZona.** Nodo + actual + historial (máx. `historial_maximo`); si no existe → no encontrado.
+13. **Comunicaciones.** Requiere sesión. `listarHilos`: usuario ve hilos con `id_usuario = yo` o `alcance = todos`; admin ve todos. `obtenerHilo` / `responderHilo`: misma regla de visibilidad; hilo cerrado → `DATOS_INVALIDOS`.
+14. **crearHilo.** Usuario solo `alcance = usuario` (él es `id_usuario`/`id_creador`). Admin puede `usuario` (debe indicar `id_usuario` destino) o `todos`. Asunto 3–200 chars; cuerpo 1–4000. Primer mensaje = cuerpo.
+15. **Correo comunicaciones.** Tras crear hilo o responder: si escribe un usuario → correo a todos los admins activos; si escribe un admin en hilo `usuario` → correo a ese usuario; si admin en `todos` → correo a todos los usuarios activos (rol `usuario`). El correo avisa de mensaje nuevo y enlace `{url_base}/comunicaciones.html` (usuario) o `{url_base}/admin.html#comunicaciones` (admin).

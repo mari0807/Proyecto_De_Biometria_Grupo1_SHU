@@ -43,3 +43,6 @@ android/local.properties
 # variables de entorno del servidor (QUEAIRE_DB_*, QUEAIRE_AUTH_SECRETO).
 servidor/public/perfiles/*
 !servidor/public/perfiles/.gitkeep
+
+# Correos generados en local cuando no hay SMTP (correo_modo = archivo)
+servidor/tmp/

@@ -126,6 +126,30 @@ id_usuario: N --> generar_password() -->
 resultado: ResultadoPasswordAdmin <--
                  |  POST /api/usuarios/{id}/password
                  |
+token: Text   --> listar_hilos() -->
+resultado: ResultadoHilos <--
+                 |  GET /api/comunicaciones
+                 |
+token: Text,
+id_hilo: N   --> obtener_hilo() -->
+resultado: ResultadoHilo <--
+                 |  GET /api/comunicaciones/{id}
+                 |
+token: Text,
+asunto: Text,
+cuerpo: Text,
+alcance: Text,
+id_usuario: N --> crear_hilo() -->
+resultado: ResultadoHilo <--
+                 |  POST /api/comunicaciones
+                 |  (id_usuario opcional; admin + alcance usuario)
+                 |
+token: Text,
+id_hilo: N,
+cuerpo: Text --> responder_hilo() -->
+resultado: ResultadoHilo <--
+                 |  POST /api/comunicaciones/{id}/mensajes
+                 |
                  --------------------------------------
 ```
 

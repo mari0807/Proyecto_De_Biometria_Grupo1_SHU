@@ -1,4 +1,5 @@
 import { abrirGestionUsuarios } from "./adminUsuarios.js";
+import { abrirGestionComunicaciones } from "./adminComunicaciones.js";
 
 /**
  * Navegación del panel de administración.
@@ -22,11 +23,6 @@ const MODALES = {
     titulo: "Histórico de mapas",
     texto:
       "Consulta mapas anteriores para informes, auditorías o seguimiento de medidas correctoras.",
-  },
-  comunicaciones: {
-    kicker: "COMUNICACIONES",
-    titulo: "Enviar comunicaciones",
-    texto: "Prepara comunicaciones dirigidas a los usuarios de la plataforma.",
   },
   recompensas: {
     kicker: "GESTIÓN ECONÓMICA",
@@ -92,6 +88,16 @@ function irA(seccion) {
     abrirGestionUsuarios();
     return;
   }
+  if (seccion === "comunicaciones") {
+    cambiarHash("comunicaciones");
+    Promise.resolve(abrirGestionComunicaciones()).catch(() => {
+      const aviso = document.querySelector("#btn-gestionar-comunicaciones");
+      if (aviso) {
+        aviso.textContent = "Error al abrir. Recarga o sube adminComunicaciones.js";
+      }
+    });
+    return;
+  }
   abrirModal(seccion);
 }
 
@@ -101,6 +107,11 @@ export function montarPanelAdmin() {
       evento.preventDefault();
       irA(elemento.dataset.seccion);
     });
+  });
+
+  document.querySelector("#btn-gestionar-comunicaciones")?.addEventListener("click", (evento) => {
+    evento.preventDefault();
+    irA("comunicaciones");
   });
 
   modal?.querySelectorAll("[data-cerrar-seccion]").forEach((elemento) => {

@@ -103,12 +103,21 @@ export function montarMenuPerfil({ onCerrarSesion }) {
   });
 
   dropdown.addEventListener("click", async (evento) => {
+    const enlace = evento.target.closest("a.profile-item");
+    if (enlace) {
+      cerrarMenu();
+      return;
+    }
     const boton = evento.target.closest("[data-accion]");
     if (!boton || boton.disabled) return;
     const accion = boton.dataset.accion;
     cerrarMenu();
     if (accion === "perfil") {
       location.assign(urlPerfil());
+      return;
+    }
+    if (accion === "comunicaciones") {
+      location.assign("comunicaciones.html");
       return;
     }
     if (accion === "cerrar-sesion") {
@@ -276,7 +285,7 @@ function ensureEstilosPerfil() {
 .profile-dropdown { position: absolute; right: 0; top: calc(100% + 8px); min-width: 210px; padding: 8px; border: 1px solid var(--line, #e1eaf0); border-radius: 12px; background: #fff; box-shadow: 0 12px 30px #155b9120; z-index: 40; display: none; gap: 4px; }
 .profile-dropdown.is-open { display: grid; }
 .profile-dropdown[hidden] { display: none !important; }
-.profile-item { border: 0; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; color: var(--ink, #1c3c55); font: 600 12px "DM Sans", Arial, sans-serif; cursor: pointer; transition: background-color .18s ease, color .18s ease, box-shadow .18s ease; }
+.profile-item { display: block; width: 100%; box-sizing: border-box; border: 0; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; color: var(--ink, #1c3c55); font: 600 12px "DM Sans", Arial, sans-serif; cursor: pointer; text-decoration: none; transition: background-color .18s ease, color .18s ease, box-shadow .18s ease; }
 .profile-item:hover:not(:disabled) { background: #e7f4f9; color: var(--deep, #155b91); box-shadow: inset 0 0 0 1px #198db133; }
 .profile-item:disabled { opacity: .45; cursor: default; }
 .profile-item.danger { color: #b44555; }

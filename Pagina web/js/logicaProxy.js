@@ -446,6 +446,119 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
       return salida;
     },
 
+    async listarHilos() {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", hilos: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/comunicaciones", {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se han podido cargar las comunicaciones.", hilos: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        hilos: Array.isArray(datos.hilos) ? datos.hilos : [],
+      };
+    },
+
+    async obtenerHilo(idHilo) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", hilo: null, mensajes: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/comunicaciones/${idHilo}`, {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido abrir la comunicación.", hilo: null, mensajes: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        hilo: datos.hilo || null,
+        mensajes: Array.isArray(datos.mensajes) ? datos.mensajes : [],
+      };
+    },
+
+    async crearHilo({ asunto, cuerpo, alcance = "usuario", id_usuario = 0 } = {}) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", hilo: null, mensajes: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/comunicaciones", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ asunto, cuerpo, alcance, id_usuario }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido crear la comunicación.", hilo: null, mensajes: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        hilo: datos.hilo || null,
+        mensajes: Array.isArray(datos.mensajes) ? datos.mensajes : [],
+      };
+    },
+
+    async responderHilo(idHilo, cuerpo) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", hilo: null, mensajes: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/comunicaciones/${idHilo}/mensajes`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ cuerpo }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido enviar el mensaje.", hilo: null, mensajes: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        hilo: datos.hilo || null,
+        mensajes: Array.isArray(datos.mensajes) ? datos.mensajes : [],
+      };
+    },
+
+    async borrarHilo(idHilo) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/comunicaciones/${idHilo}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido borrar la comunicación." };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+      };
+    },
+
     /**
      * --------------------
      * obtenerPuntosMapa() --> { ok, mensaje, puntos }

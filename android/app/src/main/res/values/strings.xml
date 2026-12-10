@@ -152,10 +152,10 @@
     <string name="soporte_cerrada">Cerrada</string>
     <string name="chat_escribir">Escribe un mensaje</string>
     <string name="chat_enviar">Enviar</string>
-    <string name="chat_cerrar">Cerrar consulta</string>
+    <string name="chat_cerrar">Quitar de mi bandeja</string>
     <string name="chat_cerrada_aviso">Esta consulta está cerrada. Crea una nueva si necesitas ayuda.</string>
-    <string name="chat_confirmar_cierre_titulo">¿Cerrar esta consulta?</string>
-    <string name="chat_confirmar_cierre_texto">No podrás seguir escribiendo en ella. Esta acción no se puede deshacer.</string>
+    <string name="chat_confirmar_cierre_titulo">¿Quitar esta consulta de tu bandeja?</string>
+    <string name="chat_confirmar_cierre_texto">Dejará de aparecer en tu lista. La conversación se conserva y sigue visible para la administración.</string>
     <string name="perfil_grupo_cuenta">Cuenta</string>
     <string name="perfil_rol_admin">Administrador</string>
     <string name="perfil_rol_tecnico">Técnico</string>

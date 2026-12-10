@@ -2,8 +2,8 @@ package com.grupo1.biometria.data;
 
 /**
  * --------------------
- * CD: Mensaje = ( id, id_autor, autor, email, texto, fecha )
- * CC: H31. Coincide con `GET /api/comunicaciones/{id}`.
+ * CD: Mensaje = ( id, id_autor, autor_nombre, autor_rol, cuerpo, creado_en )
+ * CC: H31. Coincide con `GET /api/comunicaciones/{id}` (COMUNICACION_MENSAJE).
  * GR: Inmutable; la UI solo lo lee.
  * --------------------
  */
@@ -11,19 +11,20 @@ public final class Mensaje {
 
     private final int id;
     private final int idAutor;
-    private final String autor;
-    private final String email;
-    private final String texto;
-    private final String fecha;
+    private final String autorNombre;
+    private final String autorRol;
+    private final String cuerpo;
+    private final String creadoEn;
 
     /** -------------------- datos API --> Mensaje -------------------- */
-    public Mensaje(int id, int idAutor, String autor, String email, String texto, String fecha) {
+    public Mensaje(int id, int idAutor, String autorNombre, String autorRol,
+                   String cuerpo, String creadoEn) {
         this.id = id;
         this.idAutor = idAutor;
-        this.autor = autor;
-        this.email = email;
-        this.texto = texto;
-        this.fecha = fecha;
+        this.autorNombre = autorNombre;
+        this.autorRol = autorRol;
+        this.cuerpo = cuerpo;
+        this.creadoEn = creadoEn;
     }
 
     public int getId() {
@@ -34,19 +35,19 @@ public final class Mensaje {
         return idAutor;
     }
 
-    public String getAutor() {
-        return autor;
+    public String getAutorNombre() {
+        return autorNombre;
     }
 
-    public String getEmail() {
-        return email;
+    public String getAutorRol() {
+        return autorRol;
     }
 
-    public String getTexto() {
-        return texto;
+    public String getCuerpo() {
+        return cuerpo;
     }
 
-    public String getFecha() {
-        return fecha;
+    public String getCreadoEn() {
+        return creadoEn;
     }
 }
