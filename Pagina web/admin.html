@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <link rel="stylesheet" href="admin.css?v=16">
+    <link rel="stylesheet" href="admin.css?v=17">
     <link rel="stylesheet" href="interaccion.css">
     <link rel="stylesheet" href="notificaciones.css">
   </head>
@@ -111,21 +111,43 @@
           <div>
             <p class="section-kicker">MONITORIZACIÓN</p>
             <h2 id="sensores-titulo">Estado de los nodos</h2>
-            <p class="panel-subtitle">Los inactivos se ordenan por tiempo sin comunicar.</p>
+            <p class="panel-subtitle">Por defecto solo se muestran sensores con portador o con conexión. El stock libre se oculta.</p>
           </div>
           <div class="admin-modal-head-actions">
             <button type="button" class="admin-modal-close" data-cerrar-sensores aria-label="Cerrar">×</button>
           </div>
         </header>
+        <div class="nodos-toolbar">
+          <label class="nodos-toolbar-field">
+            <span>Mostrar</span>
+            <select id="nodos-filtro">
+              <option value="utiles" selected>Con uso (portador o datos)</option>
+              <option value="portador">Solo con portador</option>
+              <option value="activos">Solo activos</option>
+              <option value="inactivos">Solo inactivos</option>
+              <option value="stock">Solo stock libre</option>
+              <option value="todos">Todos</option>
+            </select>
+          </label>
+          <label class="nodos-toolbar-field">
+            <span>Ordenar</span>
+            <select id="nodos-orden">
+              <option value="id_asc" selected>ID ↑</option>
+              <option value="id_desc">ID ↓</option>
+              <option value="conexion_desc">Última conexión (reciente)</option>
+              <option value="conexion_asc">Última conexión (antigua)</option>
+            </select>
+          </label>
+        </div>
         <p class="form-message" id="nodos-mensaje" hidden></p>
         <div class="table-scroll admin-users-scroll">
-          <table class="admin-users-table">
+          <table class="admin-users-table nodos-table">
             <thead>
               <tr>
-                <th>NODO</th>
+                <th data-orden="id" title="Ordenar por ID">ID / NODO <span class="sort-mark"></span></th>
                 <th>UBICACIÓN</th>
                 <th>PORTADOR</th>
-                <th>TIEMPO SIN COMUNICAR</th>
+                <th data-orden="conexion" title="Ordenar por última conexión">ÚLTIMA CONEXIÓN <span class="sort-mark"></span></th>
                 <th>ESTADO</th>
               </tr>
             </thead>
@@ -528,7 +550,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script type="module" src="js/adminAcceso.js?v=15"></script>
+    <script type="module" src="js/adminAcceso.js?v=16"></script>
     <script type="module" src="js/notificaciones.js"></script>
   </body>
 </html>

@@ -4,7 +4,7 @@ import { montarGestionUsuarios } from "./adminUsuarios.js";
 import "./adminIncidencias.js";
 import "./adminComunicaciones.js";
 import { montarActividadUsuarios } from "./adminActividad.js";
-import { montarEstadoNodos } from "./adminNodos.js";
+import { montarEstadoNodos } from "./adminNodos.js?v=2";
 import { montarPanelAdmin } from "./adminPanel.js?v=8";
 
 const menuPerfil = montarMenuPerfil({

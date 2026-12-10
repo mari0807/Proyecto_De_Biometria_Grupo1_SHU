@@ -2,7 +2,7 @@ import { abrirGestionUsuarios } from "./adminUsuarios.js";
 import { abrirGestionIncidencias } from "./adminIncidencias.js";
 import { abrirGestionComunicaciones } from "./adminComunicaciones.js";
 import { abrirActividadUsuarios } from "./adminActividad.js";
-import { abrirEstadoNodos } from "./adminNodos.js";
+import { abrirEstadoNodos } from "./adminNodos.js?v=2";
 import { abrirInformes } from "./adminInformes.js?v=14";
 
 /**

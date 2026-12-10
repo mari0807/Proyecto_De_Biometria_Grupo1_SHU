@@ -1486,6 +1486,9 @@ final class Logica
                 'nombre' => (string) $nodo['nombre'],
                 'ubicacion' => $ubicacion,
                 'portador' => (string) ($nodo['portador'] ?? ''),
+                'tiene_portador' => trim((string) ($nodo['portador'] ?? '')) !== ''
+                    && strcasecmp(trim((string) ($nodo['portador'] ?? '')), 'Sin portador') !== 0,
+                'ultima_comunicacion' => $nodo['ultima_comunicacion'] ?? null,
                 'segundos_sin_comunicar' => $segundos,
                 'tiempo_sin_comunicar' => $this->textoTiempoSinComunicar($segundos),
                 'alerta' => $segundos === null || $segundos >= 86400,
@@ -1493,13 +1496,14 @@ final class Logica
             ];
         }
 
+        // Orden por defecto: activos primero; luego más tiempo sin comunicar; luego id.
         usort(
             $filas,
             static function (array $a, array $b): int {
                 $aActivo = $a['estado'] === 'activo' ? 1 : 0;
                 $bActivo = $b['estado'] === 'activo' ? 1 : 0;
                 if ($aActivo !== $bActivo) {
-                    return $aActivo <=> $bActivo;
+                    return $bActivo <=> $aActivo;
                 }
                 $sa = $a['segundos_sin_comunicar'];
                 $sb = $b['segundos_sin_comunicar'];
@@ -1507,10 +1511,10 @@ final class Logica
                     return $a['id_nodo'] <=> $b['id_nodo'];
                 }
                 if ($sa === null) {
-                    return -1;
+                    return 1;
                 }
                 if ($sb === null) {
-                    return 1;
+                    return -1;
                 }
                 if ($sa === $sb) {
                     return $a['id_nodo'] <=> $b['id_nodo'];

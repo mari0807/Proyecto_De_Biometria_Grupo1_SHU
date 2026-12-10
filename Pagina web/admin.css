@@ -89,6 +89,19 @@ h2 { margin-bottom: 0; font: 700 15px/1.3 "Manrope",Arial,sans-serif; letter-spa
 .table-heading { padding: 0 17px; align-items: flex-end; }
 .panel-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
 .table-scroll { overflow-x: auto; }
+.nodos-toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; align-items: end; }
+.nodos-toolbar-field { display: grid; gap: 4px; min-width: 180px; }
+.nodos-toolbar-field span { font-size: 11px; font-weight: 700; color: #5f7482; text-transform: uppercase; letter-spacing: .04em; }
+.nodos-toolbar-field select { min-height: 38px; padding: 0 10px; border: 1px solid #cfdde5; border-radius: 8px; font: inherit; color: var(--deep); background: #fff; }
+.nodos-table th[data-orden] { cursor: pointer; user-select: none; white-space: nowrap; }
+.nodos-table th[data-orden]:hover { color: #183a5a; }
+.nodos-table th.is-sorted { color: #183a5a; }
+.nodos-table .sort-mark { display: inline-block; min-width: 0.9em; font-size: 11px; }
+.nodos-table .nodo-nombre { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: #5f7482; }
+.nodos-table .nodo-fecha { display: block; font-weight: 600; color: #243b4d; }
+.nodos-table .nodo-relativo { display: block; margin-top: 2px; font-size: 12px; color: #6b7d89; }
+.nodos-table td.danger-text .nodo-fecha,
+.nodos-table td.danger-text .nodo-relativo { color: #c0392b; }
 table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
 thead { background: #f8fafb; }
 th { height: 35px; color: #91a1ab; font-size: 8px; font-weight: 800; letter-spacing: .55px; }
