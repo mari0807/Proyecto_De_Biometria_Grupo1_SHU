@@ -44,8 +44,7 @@
               <p class="calendario-leyenda"><span class="leyenda-marca"></span>Días con mediciones</p>
             </div>
             <div class="recorridos-dia-panel">
-              <label for="mediciones-dia">Día seleccionado</label>
-              <input id="mediciones-dia" type="date">
+              <input id="mediciones-dia" type="date" aria-label="Día">
               <p class="form-message" id="mediciones-mensaje" hidden></p>
               <div class="filtros-acciones">
                 <button type="button" class="btn primary" id="btn-aplicar">Ver mediciones</button>
@@ -55,7 +54,7 @@
           </div>
         </section>
 
-        <section class="block resumen-recorridos">
+        <section class="block resumen-recorridos" id="resumen">
           <h2>Resumen</h2>
           <div class="stat-grid">
             <div class="stat-card"><span>Mediciones</span><strong id="stat-mediciones">—</strong></div>

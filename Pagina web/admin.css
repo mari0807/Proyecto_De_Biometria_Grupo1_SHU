@@ -231,6 +231,7 @@ td { height: 48px; border-top: 1px solid #edf1f3; color: #647b89; font-size: 10p
 }
 .admin-modal-card input[type="text"],
 .admin-modal-card input[type="email"],
+.admin-modal-card input[type="number"],
 .admin-modal-card select,
 .admin-modal-panel input[type="text"],
 .admin-modal-panel input[type="email"],
@@ -317,6 +318,60 @@ td { height: 48px; border-top: 1px solid #edf1f3; color: #647b89; font-size: 10p
   border-radius: 10px;
   background: #eef7f1;
   color: #1f5a3a;
+  font-size: 13px;
+  font-weight: 600;
+}
+#modal-actividad #actividad-buscar-texto {
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 500 13px "DM Sans", Arial, sans-serif;
+}
+.actividad-resultados {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0 0 12px;
+  border: 1px solid #e1e9ee;
+  border-radius: 10px;
+  background: #f8fbfd;
+}
+.actividad-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid #e8eef2;
+  background: transparent;
+  color: #193c55;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.actividad-item:last-child { border-bottom: 0; }
+.actividad-item:hover { background: #eaf6fa; }
+.actividad-item.is-selected {
+  background: #e7f3ea;
+  box-shadow: inset 3px 0 0 #2f8f5b;
+}
+.actividad-item-nombre {
+  font-size: 13px;
+  font-weight: 700;
+}
+.actividad-item-meta {
+  font-size: 11px;
+  color: #5f7482;
+  font-weight: 600;
+}
+.actividad-vacio {
+  margin: 0;
+  padding: 14px 12px;
+  color: #5f7482;
   font-size: 13px;
   font-weight: 600;
 }

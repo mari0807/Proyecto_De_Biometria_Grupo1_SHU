@@ -21,26 +21,66 @@ function leerJson(texto) {
   }
 }
 
-export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = () => Date.now() }) {
+export function crearLogicaProxy({
+  fetchImpl,
+  almacenamiento,
+  almacenamientoPersistente,
+  apiBase,
+  ahora = () => Date.now(),
+}) {
   let generacion = 0;
+  // Igual que Android: sin «mantener» → solo temporal; con «mantener» → persistente.
+  const temporal = almacenamiento;
+  const persistente = almacenamientoPersistente || almacenamiento;
+  let mantenerSesion = persistente !== temporal && Boolean(persistente.getItem?.(CLAVE));
 
-  function leer() {
-    const crudo = almacenamiento.getItem(CLAVE);
+  function leerDe(almacen) {
+    if (!almacen) return null;
+    const crudo = almacen.getItem(CLAVE);
     const sesion = leerJson(crudo);
     if (!sesion || typeof sesion.token !== "string" || !sesion.usuario) {
-      if (crudo) almacenamiento.removeItem(CLAVE);
+      if (crudo) almacen.removeItem(CLAVE);
       return null;
     }
     const expira = expiracionMs(sesion.token);
     if (expira !== null && expira <= ahora()) {
-      almacenamiento.removeItem(CLAVE);
+      almacen.removeItem(CLAVE);
       return null;
     }
     return sesion;
   }
 
-  function guardar(sesion) {
-    almacenamiento.setItem(CLAVE, JSON.stringify(sesion));
+  function leer() {
+    const enTemporal = leerDe(temporal);
+    if (enTemporal) {
+      mantenerSesion = false;
+      return enTemporal;
+    }
+    if (persistente !== temporal) {
+      const enPersistente = leerDe(persistente);
+      if (enPersistente) {
+        mantenerSesion = true;
+        return enPersistente;
+      }
+    }
+    return null;
+  }
+
+  function borrarLocal() {
+    temporal?.removeItem(CLAVE);
+    if (persistente && persistente !== temporal) persistente.removeItem(CLAVE);
+  }
+
+  function guardar(sesion, mantener = mantenerSesion) {
+    mantenerSesion = Boolean(mantener);
+    const payload = JSON.stringify(sesion);
+    if (mantenerSesion) {
+      temporal?.removeItem(CLAVE);
+      persistente.setItem(CLAVE, payload);
+    } else {
+      if (persistente && persistente !== temporal) persistente.removeItem(CLAVE);
+      temporal.setItem(CLAVE, payload);
+    }
   }
 
   async function pedir(ruta, opciones) {
@@ -160,10 +200,12 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
 
     /**
      * --------------------
-     * email: Text, password: Text --> iniciarSesion() --> ResultadoAuth
+     * email: Text, password: Text, mantener: B --> iniciarSesion() --> ResultadoAuth
      * --------------------
+     * `mantener` (como en la app): si es true la sesión sobrevive al cerrar
+     * el navegador; si no, solo dura mientras la pestaña sigue abierta.
      */
-    async iniciarSesion(email, password) {
+    async iniciarSesion(email, password, mantener = false) {
       const id = ++generacion;
       let datos;
       try {
@@ -178,7 +220,7 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
       if (id !== generacion) return { ok: false, mensaje: "", usuario: null, token: "", obsoleta: true, red: false };
       const salida = resultado(datos);
       if (salida.ok && salida.token && salida.usuario) {
-        guardar({ token: salida.token, usuario: salida.usuario });
+        guardar({ token: salida.token, usuario: salida.usuario }, Boolean(mantener));
       }
       return salida;
     },
@@ -193,7 +235,7 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
       const id = ++generacion;
       const sesion = leer();
       const credencial = typeof token === "string" && token ? token : (sesion?.token || "");
-      almacenamiento.removeItem(CLAVE);
+      borrarLocal();
       if (credencial) {
         try {
           await pedir("/api/logout", {
@@ -230,7 +272,7 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
       }
       if (id !== generacion) return { ok: false, mensaje: "", usuario: null, token: "", obsoleta: true, red: false };
       if (!datos.ok) {
-        almacenamiento.removeItem(CLAVE);
+        borrarLocal();
         return resultado(datos);
       }
       guardar({ token: credencial, usuario: datos.usuario });
@@ -450,7 +492,7 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
       if (id !== generacion) return { ok: false, mensaje: "", usuario: null, token: "", obsoleta: true, red: false };
       const salida = resultado(datos);
       if (salida.ok) {
-        almacenamiento.removeItem(CLAVE);
+        borrarLocal();
       }
       return salida;
     },
@@ -898,5 +940,6 @@ function apiBasePorDefecto() {
 export const logicaProxy = crearLogicaProxy({
   fetchImpl: (...args) => globalThis.fetch(...args),
   almacenamiento: globalThis.sessionStorage,
+  almacenamientoPersistente: globalThis.localStorage,
   apiBase: apiBasePorDefecto(),
 });

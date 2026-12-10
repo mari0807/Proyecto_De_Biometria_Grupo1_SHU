@@ -514,12 +514,9 @@
         <button type="button" class="admin-modal-close" data-cerrar-actividad aria-label="Cerrar">×</button>
         <p class="section-kicker">POR USUARIO</p>
         <h2 id="actividad-titulo">Actividad de usuarios</h2>
-        <p class="panel-subtitle">Escribe el ID del portador para localizarlo sin recorrer toda la lista.</p>
-        <label for="actividad-id">ID de usuario</label>
-        <div class="admin-com-id-row">
-          <input id="actividad-id" type="number" min="1" step="1" placeholder="Ej. 12" inputmode="numeric">
-          <button type="button" class="button button-outline" id="actividad-buscar">Buscar</button>
-        </div>
+        <label for="actividad-buscar-texto">Buscar usuario</label>
+        <input id="actividad-buscar-texto" type="search" placeholder="Nombre, email o ID…" autocomplete="off">
+        <div class="actividad-resultados" id="actividad-resultados" role="listbox" aria-label="Usuarios coincidentes"></div>
         <p class="panel-subtitle" id="actividad-encontrado" hidden></p>
         <label for="actividad-historial">Historial</label>
         <select id="actividad-historial">

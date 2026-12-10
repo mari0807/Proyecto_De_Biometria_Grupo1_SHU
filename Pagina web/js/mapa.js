@@ -5,10 +5,10 @@ const CENTRO_GANDIA = [38.9748, -0.1745];
 const ZOOM_INICIAL = 13;
 const ZOOM_UBICACION = 16;
 const DISTANCIA_RECENTRAR_M = 50;
-/** Suelo en px: a zoom de ciudad 40 m serían ~2 px y el halo desaparecería. */
-const RADIO_CALOR_MIN_PX = 14;
 const RADIO_MARCADOR_MIN_PX = 6;
 const RADIO_MARCADOR_MAX_PX = 28;
+/** El halo sigue metros reales (escalaMapa); sin suelo grande en px o al alejar cubre países. */
+const FACTOR_HALO_VISUAL = 1.8;
 
 const COLOR_POR_DEFECTO = {
   buena: "#70b83e",
@@ -56,13 +56,22 @@ const panel = document.querySelector("#zona-detalle");
 const puerta = document.querySelector("#mapa-acceso");
 const seccionMapa = document.querySelector("#mapa");
 const botonUbicacion = document.querySelector("#btn-ubicacion");
-const ubicacionEstado = document.querySelector("#ubicacion-estado");
 
 const sesion = logicaProxy.sesionActual();
 const mapa =
   contenedor && globalThis.L && sesion
     ? globalThis.L.map(contenedor, { scrollWheelZoom: true }).setView(CENTRO_GANDIA, ZOOM_INICIAL)
     : null;
+
+const ICONO_UBICACION =
+  globalThis.L?.icon({
+    iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png",
+    shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowSize: [41, 41],
+  }) ?? null;
 
 let capaCalor = null;
 let capaMarcadores = null;
@@ -73,7 +82,6 @@ let siguiendoUbicacion = false;
 
 if (!sesion) {
   seccionMapa?.classList.add("mapa-bloqueado");
-  if (ubicacionEstado) ubicacionEstado.textContent = "Inicia sesión para ver tu ubicación.";
 } else {
   seccionMapa?.classList.remove("mapa-bloqueado");
   puerta?.setAttribute("hidden", "");
@@ -107,13 +115,6 @@ function mostrarEstado(texto) {
   estado.textContent = texto || "";
 }
 
-function mostrarUbicacionEstado(texto, tipo = "") {
-  if (!ubicacionEstado) return;
-  ubicacionEstado.textContent = texto;
-  ubicacionEstado.classList.toggle("ubicacion-estado-aviso", tipo === "aviso");
-  ubicacionEstado.classList.toggle("ubicacion-estado-ok", tipo === "ok");
-}
-
 function centrarEnUbicacion() {
   if (!mapa || !posicionUbicacion) return;
   mapa.flyTo(posicionUbicacion, ZOOM_UBICACION, { duration: 0.6 });
@@ -126,30 +127,18 @@ function pintarUbicacion(posicion) {
     marcadorUbicacion.setLatLng(posicion);
     return;
   }
-  marcadorUbicacion = globalThis.L.circleMarker(posicion, {
-    radius: 9,
-    color: "#ffffff",
-    weight: 3,
-    fillColor: "#155b91",
-    fillOpacity: 1,
-    pane: "markerPane",
-  });
+  marcadorUbicacion = ICONO_UBICACION
+    ? globalThis.L.marker(posicion, { icon: ICONO_UBICACION, zIndexOffset: 1000 })
+    : globalThis.L.circleMarker(posicion, {
+        radius: 9,
+        color: "#ffffff",
+        weight: 3,
+        fillColor: "#d32f2f",
+        fillOpacity: 1,
+        pane: "markerPane",
+      });
   marcadorUbicacion.bindTooltip("Tu ubicación actual");
   marcadorUbicacion.addTo(mapa);
-}
-
-function mensajeUbicacion(error) {
-  if (!error) return "No se ha podido obtener tu ubicación.";
-  if (error.code === error.PERMISSION_DENIED) {
-    return "No aparece tu ubicación porque no has concedido permiso de geolocalización.";
-  }
-  if (error.code === error.POSITION_UNAVAILABLE) {
-    return "No se ha podido obtener tu ubicación. Revisa el GPS o la conexión.";
-  }
-  if (error.code === error.TIMEOUT) {
-    return "Tardó demasiado en obtenerse tu ubicación. Inténtalo de nuevo.";
-  }
-  return "No se ha podido obtener tu ubicación.";
 }
 
 function iniciarSeguimientoUbicacion() {
@@ -162,30 +151,20 @@ function iniciarSeguimientoUbicacion() {
       if (!mapa.getBounds().pad(-0.1).contains(punto)) {
         centrarEnUbicacion();
       }
-      mostrarUbicacionEstado(`Ubicación: ${punto[0].toFixed(5)}, ${punto[1].toFixed(5)}`, "ok");
     },
-    (error) => {
+    () => {
       siguiendoUbicacion = false;
-      mostrarUbicacionEstado(mensajeUbicacion(error), "aviso");
     },
     { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
   );
 }
 
 function solicitarUbicacion() {
-  if (!mapa) {
-    mostrarUbicacionEstado("Inicia sesión para ver tu ubicación.", "aviso");
-    return;
-  }
-  if (!navigator.geolocation) {
-    mostrarUbicacionEstado("Este navegador no admite geolocalización.", "aviso");
-    return;
-  }
+  if (!mapa || !navigator.geolocation) return;
   if (observadorUbicacion !== null) {
     if (posicionUbicacion) centrarEnUbicacion();
     return;
   }
-  mostrarUbicacionEstado("Obteniendo tu ubicación…");
   iniciarSeguimientoUbicacion();
 }
 
@@ -230,13 +209,13 @@ function radioMarcador(latitud, zoom) {
 }
 
 function radioCalor(latitud, zoom) {
-  const calculado = pixelesInterpolacion(latitud, zoom);
-  return Math.max(RADIO_CALOR_MIN_PX, calculado);
+  const calculado = pixelesInterpolacion(latitud, zoom) * FACTOR_HALO_VISUAL;
+  return Math.max(1, calculado);
 }
 
 const CapaCalor = globalThis.L
   ? globalThis.L.Layer.extend({
-      options: { paso: 4, potencia: 2, opacidad: 0.9 },
+      options: { opacidad: 0.72 },
 
       initialize(opciones) {
         globalThis.L.setOptions(this, opciones);
@@ -253,12 +232,12 @@ const CapaCalor = globalThis.L
         this._canvas = globalThis.L.DomUtil.create("canvas", "mapa-calor");
         this._ctx = this._canvas.getContext("2d");
         mapa.getPane("calor").appendChild(this._canvas);
-        mapa.on("moveend zoomend resize", this.redibujar, this);
+        mapa.on("moveend zoomend resize viewreset", this.redibujar, this);
         this.redibujar();
       },
 
       onRemove(mapa) {
-        mapa.off("moveend zoomend resize", this.redibujar, this);
+        mapa.off("moveend zoomend resize viewreset", this.redibujar, this);
         if (this._canvas) globalThis.L.DomUtil.remove(this._canvas);
       },
 
@@ -284,36 +263,23 @@ const CapaCalor = globalThis.L
         if (this._puntos.length === 0) return;
 
         const zoom = mapa.getZoom();
-        // Radio por punto en metros reales (40 m), convertido a px según lat/zoom.
-        const proyeccion = this._puntos.map((p) => {
+        const opacidad = this.options.opacidad;
+        // Halo suave por punto (luces de color según calidad).
+        for (const p of this._puntos) {
           const lat = Number(p.latitud);
-          const pt = mapa.latLngToContainerPoint([lat, Number(p.longitud)]);
-          return {
-            x: pt.x,
-            y: pt.y,
-            s: SEVERIDAD[p.categoria] ?? 0.5,
-            radio: radioCalor(lat, zoom),
-          };
-        });
-
-        const { paso, potencia, opacidad } = this.options;
-        for (let y = 0; y < canvas.height; y += paso) {
-          for (let x = 0; x < canvas.width; x += paso) {
-            let sumaPeso = 0;
-            let sumaSev = 0;
-            for (const q of proyeccion) {
-              const distancia = Math.hypot(x - q.x, y - q.y);
-              if (distancia >= q.radio) continue;
-              const peso = (1 - distancia / q.radio) ** potencia;
-              sumaPeso += peso;
-              sumaSev += peso * q.s;
-            }
-            if (sumaPeso <= 0) continue;
-            const [r, g, b] = colorSeveridad(sumaSev / sumaPeso);
-            const alfa = Math.min(1, sumaPeso) * opacidad;
-            ctx.fillStyle = `rgba(${r},${g},${b},${alfa.toFixed(3)})`;
-            ctx.fillRect(x - paso / 2, y - paso / 2, paso + 1, paso + 1);
-          }
+          const lon = Number(p.longitud);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+          const pt = mapa.latLngToContainerPoint([lat, lon]);
+          const radio = radioCalor(lat, zoom);
+          const [r, g, b] = colorSeveridad(SEVERIDAD[p.categoria] ?? 0.5);
+          const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, radio);
+          grad.addColorStop(0, `rgba(${r},${g},${b},${opacidad})`);
+          grad.addColorStop(0.35, `rgba(${r},${g},${b},${(opacidad * 0.45).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, radio, 0, Math.PI * 2);
+          ctx.fill();
         }
       },
     })

@@ -569,6 +569,7 @@ async function generar() {
    ? `Sin mediciones del ${desdeDia} al ${hastaDia} en esa zona.`
    : `Informe del ${desdeDia} al ${hastaDia}: ${mediciones.length} mediciones.`;
   mostrar(msg, msgOk, mediciones.length > 0);
+  resultado?.scrollIntoView({ behavior: "smooth", block: "start" });
  } catch (err) {
   const detalle = err && typeof err === "object" && "message" in err ? String(err.message) : "";
   mostrar(msg, detalle ? `No se ha podido generar el informe: ${detalle}` : "No se ha podido generar el informe.");
@@ -641,7 +642,7 @@ function construirPdf() {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(90, 109, 122);
-  doc.text(`Qu?Aire ? Generado el ${new Date().toLocaleString("es-ES")}`, margin, y);
+  doc.text(`QueAire - Generado el ${new Date().toLocaleString("es-ES")}`, margin, y);
   y += 7;
 
   // resumen
@@ -651,8 +652,8 @@ function construirPdf() {
     ["Periodo", rango],
     ["Mediciones", String(resumen.total ?? meds.length)],
     ["Valor medio", medio],
-    ["M?nimo", min],
-    ["M?ximo", max],
+    ["Minimo", min],
+    ["Maximo", max],
   ];
   const boxW = (pageW - margin * 2 - 6 * 3) / 7;
   boxes.forEach((b, i) => {
@@ -674,7 +675,7 @@ function construirPdf() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     doc.setTextColor(24, 58, 90);
-    doc.text("Evoluci?n de mediciones", margin, y);
+    doc.text("Evolucion de mediciones", margin, y);
     y += 4;
     if (chart) {
       const img = chart.toDataURL("image/png");
@@ -705,7 +706,7 @@ function construirPdf() {
     ]);
     doc.autoTable({
       startY: y,
-      head: [["Fecha y hora", "Sensor", "Usuario", "Contaminante", "Valor", "Calidad", "Ubicación", "Distancia"]],
+      head: [["Fecha y hora", "Sensor", "Usuario", "Contaminante", "Valor", "Calidad", "Ubicacion", "Distancia"]],
       body: body.length ? body : [["Sin mediciones.", "", "", "", "", "", "", ""]],
       margin: { left: margin, right: margin },
       styles: { fontSize: 7.5, cellPadding: 1.8, textColor: [31, 45, 58], lineColor: [219, 231, 238], lineWidth: 0.2 },

@@ -186,7 +186,10 @@ async function cargar() {
   }
 }
 
-btnAplicar?.addEventListener("click", () => cargar());
+btnAplicar?.addEventListener("click", async () => {
+  await cargar();
+  document.querySelector("#resumen")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 inputDia?.addEventListener("change", () => {
   const dia = diaSeleccionado();
   if (dia) establecerDia(dia);

@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="user.css">
-    <link rel="stylesheet" href="acceso.css?v=4">
+    <link rel="stylesheet" href="acceso.css?v=5">
     <link rel="stylesheet" href="interaccion.css">
     <link rel="stylesheet" href="notificaciones.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -70,17 +70,6 @@
             Explora la calidad del aire de tu entorno y descubre qué significan los datos.
           </p>
         </div>
-        <div class="location">
-          ⌖
-          <span>
-            <b>
-              Campus de Gandia · UPV
-            </b>
-            <small>
-              Gandia
-            </small>
-          </span>
-        </div>
       </section>
 
       <!-- ===== MAPA Y CALIDAD DEL AIRE ===== -->
@@ -96,16 +85,12 @@
               </h2>
             </div>
             <div class="map-actions">
-              <button type="button" class="ubicacion-btn" id="btn-ubicacion" aria-label="Centrar el mapa en mi ubicación">
-                ◎ Mi ubicación
+              <button type="button" class="ubicacion-btn" id="btn-ubicacion" aria-label="Centrarme en el mapa">
+                ◎ Centrarme en el mapa
               </button>
-              <span class="demo">
-                Capa de calor
-              </span>
             </div>
           </div>
           <div class="map" id="mapa-canvas" role="region" aria-label="Mapa interactivo con la calidad del aire por zona"></div>
-          <p class="ubicacion-estado" id="ubicacion-estado" role="status" aria-live="polite"></p>
           <p class="map-status" id="mapa-estado" role="status" aria-live="polite" hidden></p>
           <div class="map-foot">
             <span id="mapa-actualizacion">● Cargando datos…</span>
@@ -206,6 +191,10 @@
             <input id="login-email" name="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required>
             <label for="login-password">Contraseña</label>
             <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+            <label class="consent-row" for="login-mantener">
+              <input id="login-mantener" name="mantener" type="checkbox" value="1">
+              <span>Mantener sesión iniciada</span>
+            </label>
             <a class="auth-link" href="#recuperar">¿Se te olvidó la contraseña?</a>
             <button class="carrier-submit" type="submit">Iniciar sesión</button>
             <p class="form-message" id="login-message" hidden></p>

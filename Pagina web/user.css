@@ -280,14 +280,16 @@ h1 em {
 }
 
 .ubicacion-btn {
-  min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--green);
-  border-radius: 20px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 2px solid var(--green);
+  border-radius: 999px;
   background: #fff;
   color: var(--deep);
-  font: 700 10px "DM Sans",Arial,sans-serif;
+  font: 700 13px "DM Sans",Arial,sans-serif;
+  line-height: 1.2;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(21, 91, 145, 0.12);
 }
 
 .ubicacion-btn:hover {
@@ -906,9 +908,9 @@ h1 em {
     font-size: 8px;
   }
   .ubicacion-btn {
-    min-height: 28px;
-    padding: 0 8px;
-    font-size: 9px;
+    min-height: 38px;
+    padding: 7px 12px;
+    font-size: 12px;
   }
   .search {
     top: 9px;

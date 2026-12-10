@@ -111,9 +111,10 @@ formLogin?.addEventListener("submit", async (evento) => {
     mostrar(mensajeLogin, "Completa el correo y la contraseña.", false);
     return;
   }
+  const mantener = Boolean(datos.get("mantener"));
   const boton = formLogin.querySelector("button[type=submit]");
   boton.disabled = true;
-  const resultado = await logicaProxy.iniciarSesion(email, password);
+  const resultado = await logicaProxy.iniciarSesion(email, password, mantener);
   boton.disabled = false;
   if (resultado.obsoleta) return;
   if (!resultado.ok) {
