@@ -30,7 +30,7 @@ final class ApiRecorridos
             return $this->recorridos($autorizacion, $consulta);
         }
         if ($metodo === 'GET' && $ruta === '/api/recorridos/dias') {
-            return $this->dias($autorizacion);
+            return $this->dias($autorizacion, $consulta);
         }
 
         return [404, ['ok' => false, 'mensaje' => 'Ruta no encontrada.']];
@@ -50,9 +50,14 @@ final class ApiRecorridos
 
         $desde = $this->parametro($consulta, 'desde');
         $hasta = $this->parametro($consulta, 'hasta');
-        $resultado = $this->logica->recorridos($token, $desde, $hasta);
+        $idUsuario = $this->idUsuario($consulta);
+        $resultado = $this->logica->recorridos($token, $desde, $hasta, $idUsuario);
         if (!$resultado['ok']) {
-            $estado = $resultado['codigo'] === 'sesion_invalida' ? 401 : 400;
+            $estado = match ($resultado['codigo']) {
+                'sesion_invalida' => 401,
+                'sin_permiso' => 403,
+                default => 400,
+            };
             return [$estado, [
                 'ok' => false,
                 'mensaje' => $resultado['mensaje'],
@@ -78,9 +83,10 @@ final class ApiRecorridos
     }
 
     /**
+     * @param array<string, mixed> $consulta
      * @return array{0: int, 1: array<string, mixed>}
      */
-    private function dias(?string $autorizacion): array
+    private function dias(?string $autorizacion, array $consulta = []): array
     {
         $token = $this->token($autorizacion);
         $sesion = $this->logica->comprobarSesion($token);
@@ -88,9 +94,15 @@ final class ApiRecorridos
             return [401, ['ok' => false, 'mensaje' => 'La sesión no es válida.']];
         }
 
-        $resultado = $this->logica->diasRecorridos($token);
+        $idUsuario = $this->idUsuario($consulta);
+        $resultado = $this->logica->diasRecorridos($token, $idUsuario);
         if (!$resultado['ok']) {
-            return [401, ['ok' => false, 'mensaje' => 'La sesión no es válida.', 'dias' => []]];
+            $estado = match ($resultado['codigo']) {
+                'sesion_invalida' => 401,
+                'sin_permiso' => 403,
+                default => 400,
+            };
+            return [$estado, ['ok' => false, 'mensaje' => $resultado['mensaje'], 'dias' => []]];
         }
 
         return [200, [
@@ -108,6 +120,23 @@ final class ApiRecorridos
         $valor = $consulta[$clave] ?? $_GET[$clave] ?? null;
 
         return is_string($valor) ? $valor : null;
+    }
+
+    /**
+     * @param array<string, mixed> $consulta
+     */
+    private function idUsuario(array $consulta): ?int
+    {
+        $valor = $consulta['id_usuario'] ?? $_GET['id_usuario'] ?? null;
+        if (is_int($valor)) {
+            return $valor > 0 ? $valor : null;
+        }
+        if (!is_string($valor) && !is_numeric($valor)) {
+            return null;
+        }
+        $id = (int) $valor;
+
+        return $id > 0 ? $id : null;
     }
 
     private function token(?string $autorizacion): string

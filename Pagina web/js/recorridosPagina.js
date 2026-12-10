@@ -2,8 +2,15 @@ import { logicaProxy } from "./logicaProxy.js";
 import { actualizarLogoInicio } from "./perfilUi.js";
 
 const params = new URLSearchParams(location.search);
-const desde = params.get("desde") === "admin" ? "admin" : "user";
-const volverUrl = desde === "admin" ? "admin.html" : "user.html";
+// Misma pantalla que hizo Raúl.
+// - Usuario: sus propios recorridos (sin id_usuario).
+// - Admin (desde Actividad): mismos controles, datos del portador elegido.
+const idUsuarioAdmin = Number(params.get("id_usuario") || 0) || null;
+const modoAdmin = params.get("desde") === "admin" && idUsuarioAdmin;
+const nombrePortador = String(params.get("nombre") || "").trim();
+const desde = modoAdmin ? "admin" : "user";
+const volverUrl = modoAdmin ? "admin.html#actividad" : "user.html";
+const optsUsuario = modoAdmin ? { idUsuario: idUsuarioAdmin } : {};
 
 const estado = document.querySelector("#recorridos-estado");
 const mensajeFiltro = document.querySelector("#recorridos-mensaje");
@@ -250,7 +257,7 @@ async function cargar() {
   mostrar(estado, "Cargando recorrido…", true);
   vacio.hidden = true;
 
-  const resultado = await logicaProxy.obtenerRecorridos({ desde: dia, hasta: dia });
+  const resultado = await logicaProxy.obtenerRecorridos({ desde: dia, hasta: dia, ...optsUsuario });
   cargando = false;
   btnAplicar.disabled = false;
   if (!resultado.ok) {
@@ -305,12 +312,21 @@ btnMesSiguiente?.addEventListener("click", () => moverMes(1));
 
 const tokenLocal = logicaProxy.sesionActual()?.token || "";
 const sesion = await logicaProxy.comprobarSesion(tokenLocal);
-if (!sesion.ok && !sesion.red) {
+const rol = String(sesion.usuario?.rol || "").toLowerCase();
+
+// Admin sin usuario elegido → vuelve al selector de Actividad.
+if (rol === "admin" && !modoAdmin) {
+  location.replace("admin.html#actividad");
+} else if (params.get("desde") === "admin" && !idUsuarioAdmin) {
+  location.replace("admin.html#actividad");
+} else if (!sesion.ok && !sesion.red) {
   await logicaProxy.cerrarSesion(tokenLocal);
   location.replace("user.html");
 } else if (!sesion.ok && sesion.red) {
   document.body.hidden = false;
   mostrar(estado, sesion.mensaje || "No se ha podido conectar con el servidor.");
+} else if (modoAdmin && rol !== "admin") {
+  location.replace("user.html");
 } else {
   const usuario = { ...(sesion.usuario || logicaProxy.sesionActual() || {}) };
   document.querySelector("#volver-origen").href = volverUrl;
@@ -318,10 +334,25 @@ if (!sesion.ok && !sesion.red) {
   if (enlaceInicio) enlaceInicio.href = volverUrl;
   actualizarLogoInicio(usuario);
 
+  if (modoAdmin) {
+    const titulo = document.querySelector(".page-hero h1");
+    const sub = document.querySelector(".page-hero .sub");
+    const kicker = document.querySelector(".page-hero .kicker");
+    if (kicker) kicker.textContent = "ACTIVIDAD DE USUARIOS";
+    if (titulo) titulo.textContent = nombrePortador ? `Recorridos de ${nombrePortador}` : "Recorridos del usuario";
+    if (sub) {
+      sub.textContent = "Misma vista que Mis recorridos del portador: días, distancia, mapa y mediciones.";
+    }
+    document.title = `${titulo?.textContent || "Recorridos"} | QuAire`;
+    if (filtroAyuda) {
+      filtroAyuda.textContent = "Elige un día para ver el recorrido de este usuario.";
+    }
+  }
+
   crearMapa();
   document.body.hidden = false;
 
-  const resultadoDias = await logicaProxy.obtenerDiasRecorridos();
+  const resultadoDias = await logicaProxy.obtenerDiasRecorridos(optsUsuario);
   if (!resultadoDias.ok) {
     mostrar(estado, resultadoDias.mensaje || "No se han podido cargar los días de recorridos.");
   } else {
@@ -330,8 +361,12 @@ if (!sesion.ok && !sesion.red) {
   }
 
   if (!diasDisponibles.length) {
-    filtroAyuda.textContent = "Todavía no hay días con recorridos registrados.";
-    vacioTexto.textContent = "Todavía no hay recorridos registrados.";
+    filtroAyuda.textContent = modoAdmin
+      ? "Este usuario todavía no tiene días con recorridos."
+      : "Todavía no hay días con recorridos registrados.";
+    vacioTexto.textContent = modoAdmin
+      ? "Este usuario todavía no tiene recorridos registrados."
+      : "Todavía no hay recorridos registrados.";
     vacio.hidden = false;
     mesVisible = [new Date().getFullYear(), new Date().getMonth()];
     pintarCalendario();

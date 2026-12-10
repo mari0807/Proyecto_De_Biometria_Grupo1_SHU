@@ -80,4 +80,33 @@ interface RepositorioMediciones
      * }>
      */
     public function medicionesRecorridos(int $idUsuario, ?string $desde, ?string $hasta): array;
+
+    /**
+     * Sensor vinculado al usuario (el de ultima_comunicacion mas reciente).
+     *
+     * @return array{
+     *   id_nodo: int,
+     *   nombre: string,
+     *   estado: string,
+     *   ultima_comunicacion: ?string,
+     *   contaminante: string,
+     *   unidad: string
+     * }|null
+     */
+    public function sensorDelUsuario(int $idUsuario): ?array;
+
+    /**
+     * Listado de nodos para el panel admin (estado y ultima comunicacion).
+     *
+     * @return list<array{
+     *   id_nodo: int,
+     *   nombre: string,
+     *   estado: string,
+     *   ultima_comunicacion: ?string,
+     *   latitud: ?float,
+     *   longitud: ?float,
+     *   portador: string
+     * }>
+     */
+    public function listarEstadoNodos(): array;
 }

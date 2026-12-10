@@ -1,11 +1,12 @@
 import { abrirGestionUsuarios } from "./adminUsuarios.js";
 import { abrirGestionComunicaciones } from "./adminComunicaciones.js";
+import { abrirActividadUsuarios } from "./adminActividad.js";
+import { abrirEstadoNodos } from "./adminNodos.js";
 
 /**
  * Navegación del panel de administración.
  *
- * El menú lateral ya no usa anclas: cambia la vista activa (Resumen/Sensores)
- * o abre directamente la ventana de la sección, sin desplazar la página.
+ * Resumen es la vista base; el resto de secciones del menú abren su ventana.
  */
 
 const contenido = document.querySelector("main.content");
@@ -15,14 +16,13 @@ const modalKicker = document.querySelector("#seccion-kicker");
 const modalTexto = document.querySelector("#seccion-texto");
 const enlacesSidebar = [...document.querySelectorAll(".sidebar [data-seccion]")];
 
-const VISTAS = new Set(["resumen", "sensores"]);
+const VISTAS = new Set(["resumen"]);
 
 const MODALES = {
-  historial: {
-    kicker: "DATOS HISTÓRICOS",
-    titulo: "Histórico de mapas",
-    texto:
-      "Consulta mapas anteriores para informes, auditorías o seguimiento de medidas correctoras.",
+  informes: {
+    kicker: "POR ZONA Y FECHA",
+    titulo: "Informes por zona y fecha",
+    texto: "Consulta la calidad del aire filtrando por zonas y periodos.",
   },
   recompensas: {
     kicker: "GESTIÓN ECONÓMICA",
@@ -84,6 +84,13 @@ function irA(seccion) {
     mostrarVista(seccion);
     return;
   }
+  if (seccion === "sensores") {
+    if (contenido) contenido.dataset.vista = "resumen";
+    marcarVista("sensores");
+    scrollArriba();
+    abrirEstadoNodos();
+    return;
+  }
   if (seccion === "usuarios") {
     abrirGestionUsuarios();
     return;
@@ -96,6 +103,11 @@ function irA(seccion) {
         aviso.textContent = "Error al abrir. Recarga o sube adminComunicaciones.js";
       }
     });
+    return;
+  }
+  if (seccion === "actividad") {
+    cambiarHash("actividad");
+    Promise.resolve(abrirActividadUsuarios()).catch(() => {});
     return;
   }
   abrirModal(seccion);

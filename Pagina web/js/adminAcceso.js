@@ -2,6 +2,8 @@ import { logicaProxy } from "./logicaProxy.js";
 import { montarMenuPerfil, actualizarLogoInicio } from "./perfilUi.js";
 import { montarGestionUsuarios } from "./adminUsuarios.js";
 import "./adminComunicaciones.js";
+import { montarActividadUsuarios } from "./adminActividad.js";
+import { montarEstadoNodos } from "./adminNodos.js";
 import { montarPanelAdmin } from "./adminPanel.js";
 
 const menuPerfil = montarMenuPerfil({
@@ -22,6 +24,8 @@ if (!sesion.ok) {
   menuPerfil.pintar(sesion.usuario);
   actualizarLogoInicio(sesion.usuario);
   montarGestionUsuarios();
+  montarActividadUsuarios();
+  montarEstadoNodos();
   montarPanelAdmin();
   document.body.hidden = false;
 }

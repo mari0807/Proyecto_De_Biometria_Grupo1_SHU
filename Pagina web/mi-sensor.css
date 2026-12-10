@@ -1,0 +1,56 @@
+.sensor-card {
+  margin: 0 0 24px;
+}
+
+.sensor-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 20px 16px;
+}
+
+.sensor-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #e7f6ef;
+  color: #239673;
+}
+
+.sensor-pill.off {
+  background: #fff0f2;
+  color: #9c3040;
+}
+
+.sensor-pill.muted {
+  background: #eef3f6;
+  color: #667d8d;
+}
+
+.sensor-ultima {
+  margin: 0 20px 16px;
+  padding: 16px;
+  border: 1px solid #e8edf0;
+  border-radius: 12px;
+  background: #f8fbfd;
+}
+
+.sensor-ultima h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: #193c55;
+}
+
+.sensor-valor {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  color: #145a91;
+}
+
+.sensor-card .filtros-acciones {
+  margin: 0 20px 20px;
+}

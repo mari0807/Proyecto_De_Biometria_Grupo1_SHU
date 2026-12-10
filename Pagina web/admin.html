@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="admin.css?v=7">
+    <link rel="stylesheet" href="admin.css?v=8">
     <link rel="stylesheet" href="interaccion.css">
     <link rel="stylesheet" href="notificaciones.css">
   </head>
@@ -20,7 +20,6 @@
       </a>
       <div class="topbar-right">
         <a class="nav-switch" href="user.html">← Ver página ciudadana</a>
-        <a class="nav-switch" href="recorridos.html?desde=admin">Mis recorridos</a>
         <div class="profile-menu" id="profile-menu">
           <button type="button" class="profile" id="profile-toggle" aria-haspopup="menu" aria-expanded="false">
             <span class="avatar" id="profile-avatar">AQ</span>
@@ -28,8 +27,7 @@
           </button>
           <div class="profile-dropdown" id="profile-dropdown" role="menu" hidden>
             <button type="button" class="profile-item" data-accion="perfil" role="menuitem">Perfil</button>
-            <button type="button" class="profile-item" data-accion="recorridos" role="menuitem">Mis recorridos</button>
-            <button type="button" class="profile-item" data-accion="notificaciones" role="menuitem">Mis notificaciones</button>
+            <button type="button" class="profile-item" data-accion="notificaciones" role="menuitem">Avisos</button>
             <hr class="profile-separator" aria-hidden="true">
             <button type="button" class="profile-item danger" data-accion="cerrar-sesion" role="menuitem">Cerrar sesión</button>
           </div>
@@ -44,7 +42,8 @@
         <button type="button" class="side-link active" data-seccion="resumen" aria-current="page"><span class="side-icon">⌂</span>Resumen</button>
         <button type="button" class="side-link" data-seccion="sensores"><span class="side-icon">⌁</span>Sensores</button>
         <button type="button" class="side-link" data-seccion="usuarios"><span class="side-icon">♙</span>Usuarios</button>
-        <button type="button" class="side-link" data-seccion="historial"><span class="side-icon">◷</span>Histórico de mapas</button>
+        <button type="button" class="side-link" data-seccion="actividad"><span class="side-icon">◷</span>Actividad de usuarios</button>
+        <button type="button" class="side-link" data-seccion="informes"><span class="side-icon">▦</span>Informes por zona y fecha</button>
         <button type="button" class="side-link" data-seccion="comunicaciones"><span class="side-icon">✉</span>Comunicaciones</button>
         <button type="button" class="side-link" data-seccion="recompensas"><span class="side-icon">◇</span>Recompensas</button>
       </aside>
@@ -57,30 +56,15 @@
             <h1>Panel de control</h1>
             <p class="page-subtitle">Supervisa la red de sensores y gestiona la plataforma.</p>
           </div>
-          <span class="demo-badge"><i></i> Datos de demostración</span>
         </div>
-
-        <!-- ===== ESTADO DE NODOS ===== -->
-        <section class="panel table-panel" id="sensores">
-          <div class="panel-heading table-heading">
-            <div><p class="section-kicker">MONITORIZACIÓN</p><h2>Estado de los nodos</h2><p class="panel-subtitle">Información avanzada de la red. Los inactivos se ordenan por tiempo sin comunicar.</p></div>
-          </div>
-          <div class="table-scroll">
-            <table>
-              <thead><tr><th>NODO</th><th>UBICACIÓN</th><th>TIEMPO SIN COMUNICAR</th><th>ESTADO</th></tr></thead>
-              <tbody>
-                <tr><td><b class="node-id">QA-084</b></td><td>Grao · zona puerto</td><td class="danger-text">31 h</td><td><span class="pill offline"><i></i> Inactivo</span></td></tr>
-                <tr><td><b class="node-id">QA-031</b></td><td>Gandia · centro</td><td class="danger-text">27 h</td><td><span class="pill offline"><i></i> Inactivo</span></td></tr>
-                <tr><td><b class="node-id">QA-102</b></td><td>Grao · campus UPV</td><td>18 h</td><td><span class="pill offline"><i></i> Inactivo</span></td></tr>
-                <tr><td><b class="node-id">QA-117</b></td><td>Gandia · paseo</td><td>46 min</td><td><span class="pill active"><i></i> Activo</span></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="table-footer"><span>Ejemplo visual de estados de nodo. Valores ilustrativos.</span></div>
-        </section>
 
         <!-- ===== FUNCIONES EXPLÍCITAS PARA ADMINISTRACIÓN ===== -->
         <div class="management-grid">
+          <section class="panel management-card" id="sensores">
+            <div class="panel-heading"><div><p class="section-kicker">MONITORIZACIÓN</p><h2>Estado de los nodos</h2></div><span class="stat-icon blue">⌁</span></div>
+            <p class="management-copy">Consulta el estado de la red: ubicación, portador y tiempo sin comunicar.</p>
+            <button type="button" class="button button-outline full-button" id="btn-gestionar-sensores">Ver sensores <span>→</span></button>
+          </section>
           <section class="panel management-card" id="usuarios">
             <div class="panel-heading"><div><p class="section-kicker">CUENTAS</p><h2>Gestión de usuarios</h2></div><span class="stat-icon blue">♙</span></div>
             <p class="management-copy">Da de alta o de baja usuarios de la plataforma.</p>
@@ -91,10 +75,15 @@
             <p class="management-copy">Lee y responde a los usuarios, o escribe a todos o a uno concreto.</p>
             <button type="button" class="button button-outline full-button" id="btn-gestionar-comunicaciones">Abrir comunicaciones <span>→</span></button>
           </section>
-          <section class="panel management-card" id="historial">
-            <div class="panel-heading"><div><p class="section-kicker">DATOS HISTÓRICOS</p><h2>Histórico de mapas</h2></div><span class="stat-icon mint">◷</span></div>
-            <p class="management-copy">Accede a mapas anteriores para informes, auditorías o seguimiento de medidas correctoras.</p>
-            <button type="button" class="button button-outline full-button" data-seccion="historial">Consultar histórico <span>→</span></button>
+          <section class="panel management-card" id="actividad">
+            <div class="panel-heading"><div><p class="section-kicker">POR USUARIO</p><h2>Actividad de usuarios</h2></div><span class="stat-icon mint">◷</span></div>
+            <p class="management-copy">Consulta recorridos, mediciones y el estado del sensor de cada portador.</p>
+            <button type="button" class="button button-outline full-button" data-seccion="actividad">Ver actividad <span>→</span></button>
+          </section>
+          <section class="panel management-card" id="informes">
+            <div class="panel-heading"><div><p class="section-kicker">POR ZONA Y FECHA</p><h2>Informes por zona y fecha</h2></div><span class="stat-icon blue">▦</span></div>
+            <p class="management-copy">Consulta la calidad del aire filtrando por zonas y periodos.</p>
+            <button type="button" class="button button-outline full-button" data-seccion="informes">Abrir informes <span>→</span></button>
           </section>
           <section class="panel management-card" id="recompensas">
             <div class="panel-heading"><div><p class="section-kicker">GESTIÓN ECONÓMICA</p><h2>Cobros y recompensas</h2></div><span class="stat-icon pink">◇</span></div>
@@ -103,8 +92,42 @@
           </section>
         </div>
 
-        <footer class="admin-footer"><span>QuéAire · Panel de administración</span><span>Prototipo visual · Datos de demostración</span></footer>
+        <footer class="admin-footer"><span>QuéAire · Panel de administración</span></footer>
       </main>
+    </div>
+
+    <div class="admin-modal" id="modal-sensores" hidden>
+      <div class="admin-modal-backdrop" data-cerrar-sensores></div>
+      <div class="admin-modal-panel" role="dialog" aria-modal="true" aria-labelledby="sensores-titulo">
+        <header class="admin-modal-head">
+          <div>
+            <p class="section-kicker">MONITORIZACIÓN</p>
+            <h2 id="sensores-titulo">Estado de los nodos</h2>
+            <p class="panel-subtitle">Los inactivos se ordenan por tiempo sin comunicar.</p>
+          </div>
+          <div class="admin-modal-head-actions">
+            <button type="button" class="admin-modal-close" data-cerrar-sensores aria-label="Cerrar">×</button>
+          </div>
+        </header>
+        <p class="form-message" id="nodos-mensaje" hidden></p>
+        <div class="table-scroll admin-users-scroll">
+          <table class="admin-users-table">
+            <thead>
+              <tr>
+                <th>NODO</th>
+                <th>UBICACIÓN</th>
+                <th>PORTADOR</th>
+                <th>TIEMPO SIN COMUNICAR</th>
+                <th>ESTADO</th>
+              </tr>
+            </thead>
+            <tbody id="nodos-tbody">
+              <tr><td colspan="5">Cargando nodos…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer"><span id="nodos-footer">Cargando estado de la red…</span></div>
+      </div>
     </div>
 
     <div class="admin-modal" id="modal-usuarios" hidden>
@@ -280,6 +303,31 @@
       </div>
     </div>
 
+    <div class="admin-modal" id="modal-actividad" hidden>
+      <div class="admin-modal-backdrop" data-cerrar-actividad></div>
+      <div class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="actividad-titulo">
+        <button type="button" class="admin-modal-close" data-cerrar-actividad aria-label="Cerrar">×</button>
+        <p class="section-kicker">POR USUARIO</p>
+        <h2 id="actividad-titulo">Actividad de usuarios</h2>
+        <p class="panel-subtitle">Elige un portador y el historial que quieres consultar.</p>
+        <label for="actividad-usuario">Usuario</label>
+        <select id="actividad-usuario" required>
+          <option value="">Elige un usuario</option>
+        </select>
+        <label for="actividad-historial">Historial</label>
+        <select id="actividad-historial">
+          <option value="recorridos">Recorridos</option>
+          <option value="mediciones">Mediciones</option>
+          <option value="sensor">Estado del sensor</option>
+        </select>
+        <p class="form-message" id="actividad-mensaje" hidden></p>
+        <div class="admin-modal-actions">
+          <button type="button" class="button button-outline" data-cerrar-actividad>Cancelar</button>
+          <button type="button" class="button button-primary" id="actividad-abrir">Abrir</button>
+        </div>
+      </div>
+    </div>
+
     <div class="admin-modal" id="modal-seccion" hidden>
       <div class="admin-modal-backdrop" data-cerrar-seccion></div>
       <div class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="seccion-titulo">
@@ -287,9 +335,8 @@
         <p class="section-kicker" id="seccion-kicker"></p>
         <h2 id="seccion-titulo"></h2>
         <p class="panel-subtitle" id="seccion-texto"></p>
-        <p class="admin-note" id="seccion-aviso">Esta sección estará disponible próximamente en el prototipo.</p>
         <div class="admin-modal-actions">
-          <button type="button" class="button button-primary" data-cerrar-seccion>Entendido</button>
+          <button type="button" class="button button-primary" data-cerrar-seccion>Cerrar</button>
         </div>
       </div>
     </div>

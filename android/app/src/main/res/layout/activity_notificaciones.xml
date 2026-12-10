@@ -62,16 +62,6 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/avisos_incidencia"
-        style="@style/Widget.Material3.Button.OutlinedButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/espacio_grande"
-        android:layout_marginEnd="@dimen/espacio_grande"
-        android:layout_marginBottom="@dimen/espacio_pequeno"
-        android:text="@string/avisos_nueva_incidencia" />
-
     <ProgressBar
         android:id="@+id/avisos_cargando"
         android:layout_width="wrap_content"

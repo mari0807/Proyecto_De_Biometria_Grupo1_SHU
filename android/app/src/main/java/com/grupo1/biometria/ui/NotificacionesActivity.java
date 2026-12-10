@@ -2,7 +2,6 @@ package com.grupo1.biometria.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -15,8 +14,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 import com.grupo1.biometria.R;
 import com.grupo1.biometria.data.AuthRepository;
 import com.grupo1.biometria.data.AuthRepositoryProvider;
@@ -28,12 +25,14 @@ import com.grupo1.biometria.data.UrlServidor;
 import java.util.List;
 
 /**
- * Pantalla «Avisos» (H30): lista de notificaciones del usuario, borrado con
- * confirmación y formulario de dudas/incidencias.
+ * Pantalla «Avisos» (H30): bandeja de notificaciones del usuario y borrado
+ * con confirmación.
  *
- * El correo y los avisos automáticos los genera el **servidor** (igual que la
- * web); la app solo consume `GET /api/notificaciones`, `DELETE /api/notificaciones`
- * y `POST /api/incidencias`.
+ * Las dudas/incidencias se envían desde Soporte (Comunicaciones). Aquí solo
+ * se reciben avisos (mensaje nuevo, sensor, suscripción, etc.).
+ *
+ * Endpoints: `GET /api/notificaciones`, `POST /api/notificaciones/{id}/leida`,
+ * `DELETE /api/notificaciones`.
  */
 public class NotificacionesActivity extends AppCompatActivity {
 
@@ -87,7 +86,6 @@ public class NotificacionesActivity extends AppCompatActivity {
         });
 
         borrar.setOnClickListener(v -> confirmarBorrado());
-        findViewById(R.id.avisos_incidencia).setOnClickListener(v -> abrirIncidencia());
 
         cargar();
     }
@@ -199,74 +197,6 @@ public class NotificacionesActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(R.string.dialog_cancelar, null)
                 .show();
-    }
-
-    /**
-     * --------------------
-     * () --> dialogo de incidencia --> POST /api/incidencias
-     * --------------------
-     */
-    private void abrirIncidencia() {
-        View formulario = LayoutInflater.from(this).inflate(R.layout.dialog_incidencia, null);
-        TextInputLayout inputAsunto = formulario.findViewById(R.id.input_incidencia_asunto);
-        TextInputLayout inputMensaje = formulario.findViewById(R.id.input_incidencia_mensaje);
-        TextInputEditText asunto = formulario.findViewById(R.id.campo_incidencia_asunto);
-        TextInputEditText cuerpo = formulario.findViewById(R.id.campo_incidencia_mensaje);
-        TextView error = formulario.findViewById(R.id.incidencia_mensaje);
-
-        AlertDialog dialogo = new AlertDialog.Builder(this)
-                .setTitle(R.string.avisos_nueva_incidencia)
-                .setView(formulario)
-                .setNegativeButton(R.string.dialog_cancelar, null)
-                .setPositiveButton(R.string.avisos_enviar, null)
-                .create();
-
-        dialogo.setOnShowListener(ignorado -> {
-            android.widget.Button enviar = dialogo.getButton(AlertDialog.BUTTON_POSITIVE);
-            enviar.setOnClickListener(v -> {
-                String textoAsunto = asunto.getText() == null ? "" : asunto.getText().toString().trim();
-                String textoCuerpo = cuerpo.getText() == null ? "" : cuerpo.getText().toString().trim();
-                inputAsunto.setError(null);
-                inputMensaje.setError(null);
-                error.setVisibility(View.GONE);
-
-                if (textoAsunto.isEmpty()) {
-                    inputAsunto.setError(getString(R.string.error_campo_obligatorio));
-                    return;
-                }
-                if (textoCuerpo.isEmpty()) {
-                    inputMensaje.setError(getString(R.string.error_campo_obligatorio));
-                    return;
-                }
-
-                enviar.setEnabled(false);
-                cliente.crearIncidencia(textoAsunto, textoCuerpo, new ClienteNotificaciones.AccionCallback() {
-                    /** -------------------- mensaje: Text --> () -------------------- */
-                    @Override
-                    public void onExito(String texto) {
-                        dialogo.dismiss();
-                        Toast.makeText(NotificacionesActivity.this, texto, Toast.LENGTH_SHORT).show();
-                        cargar();
-                    }
-
-                    /** -------------------- texto, noAutorizado --> () -------------------- */
-                    @Override
-                    public void onError(String texto, boolean noAutorizado) {
-                        enviar.setEnabled(true);
-                        if (noAutorizado) {
-                            dialogo.dismiss();
-                            cerrarSesionLocal();
-                            irALogin();
-                            return;
-                        }
-                        error.setText(texto);
-                        error.setVisibility(View.VISIBLE);
-                    }
-                });
-            });
-        });
-
-        dialogo.show();
     }
 
     /** -------------------- () --> () -------------------- */

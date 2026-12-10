@@ -176,11 +176,11 @@
 
     <!-- H30: notificaciones -->
     <string name="avisos_titulo">Avisos</string>
-    <string name="avisos_subtitulo">Tus notificaciones y avisos del equipo</string>
-    <string name="avisos_vacio">No tienes avisos. Aquí aparecerán los mensajes del equipo y los avisos de tus sensores.</string>
+    <string name="avisos_subtitulo">Alertas de sensores, suscripción y mensajes nuevos en Soporte</string>
+    <string name="avisos_vacio">No tienes avisos. Aquí aparecerán, por ejemplo, un mensaje nuevo en Soporte o si se desconecta tu sensor.</string>
     <string name="avisos_borrar_todas">Borrar todas</string>
     <string name="avisos_nueva_incidencia">Enviar duda o incidencia</string>
-    <string name="avisos_incidencia_ayuda">Cuéntanos qué ocurre y el equipo de soporte lo revisará. Te responderemos con un aviso.</string>
+    <string name="avisos_incidencia_ayuda">Cuéntanos qué ocurre y el equipo de soporte lo revisará.</string>
     <string name="avisos_asunto">Asunto</string>
     <string name="avisos_mensaje">Mensaje</string>
     <string name="avisos_enviar">Enviar</string>

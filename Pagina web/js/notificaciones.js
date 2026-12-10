@@ -1,15 +1,14 @@
 import { logicaProxy } from "./logicaProxy.js";
 
 /**
- * Avisos dentro de la web (H30), iguales que la pantalla «Avisos» de la app.
+ * Avisos dentro de la web (H30): bandeja de notificaciones del usuario.
  *
- * Usa los mismos endpoints que el móvil:
+ * Las dudas/incidencias se envían desde Comunicaciones; aquí solo se reciben
+ * avisos (mensaje nuevo, sensor, suscripción, etc.).
+ *
  *   GET    /api/notificaciones
  *   POST   /api/notificaciones/{id}/leida
  *   DELETE /api/notificaciones
- *
- * El menú de perfil ya tiene el botón «Mis notificaciones» (estaba
- * deshabilitado): aquí se habilita, se le pone el contador y se abre el panel.
  */
 
 const ID_MODAL = "notif-modal";
@@ -53,8 +52,8 @@ function construir() {
     <div class="notif-panel" role="dialog" aria-modal="true" aria-labelledby="notif-titulo">
       <header class="notif-head">
         <div>
-          <p class="notif-kicker">Avisos</p>
-          <h2 id="notif-titulo">Mis notificaciones</h2>
+          <h2 id="notif-titulo">Avisos</h2>
+          <p class="notif-subtitulo">Alertas de sensores, suscripción y mensajes nuevos en Comunicaciones</p>
         </div>
         <button type="button" class="notif-close" data-cerrar-notif aria-label="Cerrar">×</button>
       </header>
@@ -65,7 +64,7 @@ function construir() {
       <p class="notif-error" id="notif-error" hidden></p>
       <ul class="notif-lista" id="notif-lista"></ul>
       <p class="notif-vacio" id="notif-vacio" hidden>
-        No tienes avisos. Aquí aparecerán los mensajes del equipo y los avisos de tus sensores.
+        No tienes avisos. Aquí aparecerán, por ejemplo, un mensaje nuevo en Comunicaciones o si se desconecta tu sensor.
       </p>
     </div>
   `;
@@ -134,17 +133,18 @@ async function cargar() {
     return;
   }
 
-  pintarLista(resultado.notificaciones);
+  pintarLista(resultado.notificaciones, resultado.sin_leer);
   actualizarContador(resultado.sin_leer);
 }
 
-function pintarLista(notificaciones) {
+function pintarLista(notificaciones, sinLeer) {
   const lista = notificaciones || [];
   panelVacio.hidden = lista.length > 0;
   botonBorrar.disabled = lista.length === 0;
-  panelResumen.textContent = lista.length === 0
-    ? "Sin avisos"
-    : `${contarSinLeer(lista)} sin leer · ${lista.length} en total`;
+  const pendientes = typeof sinLeer === "number" ? sinLeer : contarSinLeer(lista);
+  panelResumen.textContent = pendientes > 0
+    ? `${pendientes} sin leer`
+    : "Todo leído";
 
   panelLista.innerHTML = lista
     .map((aviso) => {
@@ -189,7 +189,7 @@ async function marcarLeida(idNotificacion) {
 }
 
 async function borrarTodas() {
-  if (!window.confirm("¿Borrar todas las notificaciones? Dejarán de aparecer en la lista.")) {
+  if (!window.confirm("¿Borrar todas las notificaciones?\n\nDejarán de aparecer en la lista. Esta acción no se puede deshacer.")) {
     return;
   }
   botonBorrar.disabled = true;
@@ -205,7 +205,7 @@ async function borrarTodas() {
 function actualizarContador(sinLeer) {
   document.querySelectorAll('[data-accion="notificaciones"]').forEach((boton) => {
     const total = Number(sinLeer);
-    boton.innerHTML = "Mis notificaciones";
+    boton.textContent = "Avisos";
     if (total > 0) {
       const insignia = document.createElement("span");
       insignia.className = "notif-badge";
@@ -233,11 +233,10 @@ export function montarNotificaciones() {
   botones.forEach((boton) => {
     boton.disabled = false;
     boton.hidden = false;
+    boton.textContent = "Avisos";
     boton.addEventListener("click", abrir);
   });
 
-  // El contador se refresca al abrir el menú de perfil (cubre el caso de
-  // iniciar sesión sin recargar) y cada minuto mientras la pestaña está visible.
   const toggle = document.getElementById("profile-toggle");
   if (toggle) {
     toggle.addEventListener("click", refrescarContador);

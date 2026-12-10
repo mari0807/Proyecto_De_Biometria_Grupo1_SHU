@@ -1325,6 +1325,167 @@ final class Logica
 
     /**
      * --------------------
+     * token: Text --> estadoNodos() --> (ok, mensaje, nodos)
+     * --------------------
+     * Panel admin: listado real de nodos con tiempo sin comunicar.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, nodos: list<array<string, mixed>>}
+     */
+    public function estadoNodos(string $token): array
+    {
+        $admin = $this->exigirAdmin($token);
+        if ($admin !== null) {
+            return [
+                'ok' => false,
+                'codigo' => $admin->codigo,
+                'mensaje' => $admin->mensaje,
+                'nodos' => [],
+            ];
+        }
+
+        $ahora = time();
+        $filas = [];
+        foreach ($this->repositorioMediciones()->listarEstadoNodos() as $nodo) {
+            $segundos = $this->segundosSinComunicar($nodo['ultima_comunicacion'] ?? null, $ahora);
+            $estadoBd = strtolower((string) ($nodo['estado'] ?? ''));
+            $enLinea = $segundos !== null && $segundos <= 3600 && $estadoBd === 'activo';
+            if ($estadoBd === 'mantenimiento') {
+                $estadoUi = 'mantenimiento';
+            } elseif ($enLinea) {
+                $estadoUi = 'activo';
+            } else {
+                $estadoUi = 'inactivo';
+            }
+
+            $lat = $nodo['latitud'] ?? null;
+            $lon = $nodo['longitud'] ?? null;
+            $ubicacion = ($lat !== null && $lon !== null)
+                ? number_format((float) $lat, 4, '.', '') . ', ' . number_format((float) $lon, 4, '.', '')
+                : 'Sin ubicación';
+
+            $filas[] = [
+                'id_nodo' => (int) $nodo['id_nodo'],
+                'nombre' => (string) $nodo['nombre'],
+                'ubicacion' => $ubicacion,
+                'portador' => (string) ($nodo['portador'] ?? ''),
+                'segundos_sin_comunicar' => $segundos,
+                'tiempo_sin_comunicar' => $this->textoTiempoSinComunicar($segundos),
+                'alerta' => $segundos === null || $segundos >= 86400,
+                'estado' => $estadoUi,
+            ];
+        }
+
+        usort(
+            $filas,
+            static function (array $a, array $b): int {
+                $aActivo = $a['estado'] === 'activo' ? 1 : 0;
+                $bActivo = $b['estado'] === 'activo' ? 1 : 0;
+                if ($aActivo !== $bActivo) {
+                    return $aActivo <=> $bActivo;
+                }
+                $sa = $a['segundos_sin_comunicar'];
+                $sb = $b['segundos_sin_comunicar'];
+                if ($sa === null && $sb === null) {
+                    return $a['id_nodo'] <=> $b['id_nodo'];
+                }
+                if ($sa === null) {
+                    return -1;
+                }
+                if ($sb === null) {
+                    return 1;
+                }
+                if ($sa === $sb) {
+                    return $a['id_nodo'] <=> $b['id_nodo'];
+                }
+
+                return $sb <=> $sa;
+            }
+        );
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => $filas === []
+                ? 'No hay nodos registrados.'
+                : 'Estado de los nodos cargado.',
+            'nodos' => $filas,
+        ];
+    }
+
+    /**
+     * --------------------
+     * token: Text, id_usuario: N? --> miSensor() --> (ok, mensaje, sensor)
+     * --------------------
+     * H18. Un admin puede consultar el sensor de otro usuario con id_usuario.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, sensor: array<string, mixed>|null}
+     */
+    public function miSensor(string $token, ?int $idUsuarioObjetivo = null): array
+    {
+        $objetivo = $this->resolverUsuarioRecorridos($token, $idUsuarioObjetivo);
+        if (!$objetivo['ok']) {
+            return [
+                'ok' => false,
+                'codigo' => $objetivo['codigo'],
+                'mensaje' => $objetivo['mensaje'],
+                'sensor' => null,
+            ];
+        }
+
+        $repo = $this->repositorioMediciones();
+        $nodo = $repo->sensorDelUsuario($objetivo['id_usuario']);
+        if ($nodo === null) {
+            $sesion = $this->comprobarSesion($token);
+            $esOtro = $idUsuarioObjetivo !== null
+                && $idUsuarioObjetivo > 0
+                && $idUsuarioObjetivo !== (int) ($sesion->usuario['id_usuario'] ?? 0);
+
+            return [
+                'ok' => true,
+                'codigo' => 'ok',
+                'mensaje' => $esOtro
+                    ? 'Este usuario no tiene ningún sensor vinculado.'
+                    : 'No tienes ningún sensor vinculado.',
+                'sensor' => null,
+            ];
+        }
+
+        $ultima = $repo->ultimaMedicion((int) $nodo['id_nodo']);
+        $enchufado = $this->sensorEnchufado(
+            (string) ($nodo['estado'] ?? ''),
+            $nodo['ultima_comunicacion'] ?? null
+        );
+
+        $ultimaMedicion = null;
+        if ($ultima !== null) {
+            $ultimaMedicion = [
+                'valor' => $ultima['valor'],
+                'unidad' => $nodo['unidad'],
+                'contaminante' => $nodo['contaminante'],
+                'fecha_hora' => $ultima['fecha_hora'],
+                'categoria' => $ultima['categoria'],
+                'color' => $ultima['color'],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => $enchufado
+                ? 'Sensor consultado correctamente.'
+                : 'El sensor no está enviando datos.',
+            'sensor' => [
+                'id_nodo' => (int) $nodo['id_nodo'],
+                'nombre' => (string) $nodo['nombre'],
+                'vinculado' => true,
+                'enchufado' => $enchufado,
+                'ultima_medicion' => $ultimaMedicion,
+            ],
+        ];
+    }
+
+    /**
+     * --------------------
      * --> puntos() --> (ok: B, codigo: Text, mensaje: Text, puntos: *)
      * --------------------
      *
@@ -1389,48 +1550,48 @@ final class Logica
 
     /**
      * --------------------
-     * token: Text --> diasRecorridos() --> (ok, mensaje, dias)
+     * token: Text, id_usuario: N? --> diasRecorridos() --> (ok, mensaje, dias)
      * --------------------
+     * Un admin puede pedir los días de otro usuario con id_usuario.
      *
      * @return array{ok: bool, codigo: string, mensaje: string, dias: list<string>}
      */
-    public function diasRecorridos(string $token): array
+    public function diasRecorridos(string $token, ?int $idUsuarioObjetivo = null): array
     {
-        $sesion = $this->comprobarSesion($token);
-        if (!$sesion->ok) {
+        $objetivo = $this->resolverUsuarioRecorridos($token, $idUsuarioObjetivo);
+        if (!$objetivo['ok']) {
             return [
                 'ok' => false,
-                'codigo' => $sesion->codigo,
-                'mensaje' => $sesion->mensaje,
+                'codigo' => $objetivo['codigo'],
+                'mensaje' => $objetivo['mensaje'],
                 'dias' => [],
             ];
         }
-
-        $idUsuario = (int) ($sesion->usuario['id_usuario'] ?? 0);
 
         return [
             'ok' => true,
             'codigo' => 'ok',
             'mensaje' => 'Días con recorridos cargados.',
-            'dias' => $this->repositorioMediciones()->diasRecorridos($idUsuario),
+            'dias' => $this->repositorioMediciones()->diasRecorridos($objetivo['id_usuario']),
         ];
     }
 
     /**
      * --------------------
-     * token: Text, desde: Text?, hasta: Text? --> recorridos() --> (ok, mensaje, dias, desde, hasta, distancia_total_m, tramos, mediciones)
+     * token: Text, desde: Text?, hasta: Text?, id_usuario: N? --> recorridos() --> (ok, mensaje, dias, desde, hasta, distancia_total_m, tramos, mediciones)
      * --------------------
+     * Un admin puede consultar los recorridos de otro usuario con id_usuario.
      *
      * @return array{ok: bool, codigo: string, mensaje: string, dias: list<string>, desde: ?string, hasta: ?string, distancia_total_m: float, tramos: list<array{id:int,puntos:list<array<string,mixed>>,distancia_m:float}>, mediciones: list<array<string,mixed>>}
      */
-    public function recorridos(string $token, ?string $desde = null, ?string $hasta = null): array
+    public function recorridos(string $token, ?string $desde = null, ?string $hasta = null, ?int $idUsuarioObjetivo = null): array
     {
-        $sesion = $this->comprobarSesion($token);
-        if (!$sesion->ok) {
+        $objetivo = $this->resolverUsuarioRecorridos($token, $idUsuarioObjetivo);
+        if (!$objetivo['ok']) {
             return [
                 'ok' => false,
-                'codigo' => $sesion->codigo,
-                'mensaje' => $sesion->mensaje,
+                'codigo' => $objetivo['codigo'],
+                'mensaje' => $objetivo['mensaje'],
                 'dias' => [],
                 'desde' => null,
                 'hasta' => null,
@@ -1440,7 +1601,7 @@ final class Logica
             ];
         }
 
-        $idUsuario = (int) ($sesion->usuario['id_usuario'] ?? 0);
+        $idUsuario = $objetivo['id_usuario'];
         $repo = $this->repositorioMediciones();
         $dias = $repo->diasRecorridos($idUsuario);
 
@@ -1494,6 +1655,115 @@ final class Logica
             'distancia_total_m' => 0.0,
             'tramos' => [],
             'mediciones' => [],
+        ];
+    }
+
+    private function segundosSinComunicar(?string $ultimaComunicacion, ?int $ahora = null): ?int
+    {
+        if ($ultimaComunicacion === null || trim($ultimaComunicacion) === '') {
+            return null;
+        }
+        $marca = strtotime($ultimaComunicacion . ' UTC');
+        if ($marca === false) {
+            $marca = strtotime($ultimaComunicacion);
+        }
+        if ($marca === false) {
+            return null;
+        }
+        $ref = $ahora ?? time();
+
+        return max(0, $ref - $marca);
+    }
+
+    private function textoTiempoSinComunicar(?int $segundos): string
+    {
+        if ($segundos === null) {
+            return 'Sin datos';
+        }
+        if ($segundos < 60) {
+            return $segundos . ' s';
+        }
+        if ($segundos < 3600) {
+            return (int) floor($segundos / 60) . ' min';
+        }
+        if ($segundos < 86400) {
+            return (int) floor($segundos / 3600) . ' h';
+        }
+
+        return (int) floor($segundos / 86400) . ' d';
+    }
+
+    /** Regla H18: activo y ultima_comunicacion en los últimos 3 minutos. */
+    private function sensorEnchufado(string $estado, ?string $ultimaComunicacion): bool
+    {
+        if (strtolower($estado) !== 'activo' || $ultimaComunicacion === null || trim($ultimaComunicacion) === '') {
+            return false;
+        }
+        $marca = strtotime($ultimaComunicacion . ' UTC');
+        if ($marca === false) {
+            $marca = strtotime($ultimaComunicacion);
+        }
+        if ($marca === false) {
+            return false;
+        }
+
+        return (time() - $marca) <= 180;
+    }
+
+    /**
+     * --------------------
+     * token, id_usuario? --> resolverUsuarioRecorridos() --> (ok, codigo, mensaje, id_usuario)
+     * --------------------
+     * Sin id (o el propio): cualquier sesión válida. Con id de otro: solo admin.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, id_usuario: int}
+     */
+    private function resolverUsuarioRecorridos(string $token, ?int $idUsuarioObjetivo): array
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return [
+                'ok' => false,
+                'codigo' => $sesion->codigo,
+                'mensaje' => $sesion->mensaje,
+                'id_usuario' => 0,
+            ];
+        }
+
+        $idYo = (int) ($sesion->usuario['id_usuario'] ?? 0);
+        if ($idUsuarioObjetivo === null || $idUsuarioObjetivo <= 0 || $idUsuarioObjetivo === $idYo) {
+            return [
+                'ok' => true,
+                'codigo' => 'ok',
+                'mensaje' => '',
+                'id_usuario' => $idYo,
+            ];
+        }
+
+        if (($sesion->usuario['rol'] ?? '') !== 'admin') {
+            return [
+                'ok' => false,
+                'codigo' => 'sin_permiso',
+                'mensaje' => 'Solo un administrador puede consultar la actividad de otro usuario.',
+                'id_usuario' => 0,
+            ];
+        }
+
+        $fila = $this->repositorio->buscarPorId($idUsuarioObjetivo);
+        if ($fila === null) {
+            return [
+                'ok' => false,
+                'codigo' => 'datos_invalidos',
+                'mensaje' => 'Ese usuario no existe.',
+                'id_usuario' => 0,
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => '',
+            'id_usuario' => $idUsuarioObjetivo,
         ];
     }
 

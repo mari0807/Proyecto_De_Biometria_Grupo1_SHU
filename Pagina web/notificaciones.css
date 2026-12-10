@@ -44,19 +44,16 @@
   padding: 20px 22px 12px;
 }
 
-.notif-kicker {
-  margin: 0 0 2px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #198db1;
-  text-transform: uppercase;
-}
-
 .notif-head h2 {
   margin: 0;
   font-size: 20px;
   color: #193c55;
+}
+
+.notif-subtitulo {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #667d8d;
 }
 
 .notif-close {
@@ -112,6 +109,22 @@
 .notif-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.notif-btn.outline {
+  width: 100%;
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+
+.notif-btn.primary {
+  background: #145a91;
+  border-color: #145a91;
+  color: #ffffff;
+}
+
+.notif-btn.primary:hover {
+  background: #0f4a78;
 }
 
 .notif-lista {

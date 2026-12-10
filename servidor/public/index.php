@@ -9,6 +9,8 @@ use QueAire\BusinessLogic\Logica;
 use QueAire\Communication\ApiAuth;
 use QueAire\Communication\ApiComunicaciones;
 use QueAire\Communication\ApiMapa;
+use QueAire\Communication\ApiMiSensor;
+use QueAire\Communication\ApiNodos;
 use QueAire\Communication\ApiRecorridos;
 use QueAire\Database\ComunicacionRepositorio;
 use QueAire\Database\Conexion;
@@ -35,6 +37,8 @@ require dirname(__DIR__) . '/src/business_logic/Logica.php';
 require dirname(__DIR__) . '/src/communication/ApiAuth.php';
 require dirname(__DIR__) . '/src/communication/ApiMapa.php';
 require dirname(__DIR__) . '/src/communication/ApiRecorridos.php';
+require dirname(__DIR__) . '/src/communication/ApiMiSensor.php';
+require dirname(__DIR__) . '/src/communication/ApiNodos.php';
 require dirname(__DIR__) . '/src/communication/ApiComunicaciones.php';
 
 $rutaArchivo = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
@@ -121,6 +125,8 @@ $logica = new Logica(
 $api = new ApiAuth($logica);
 $apiMapa = new ApiMapa($logica);
 $apiRecorridos = new ApiRecorridos($logica);
+$apiMiSensor = new ApiMiSensor($logica);
+$apiNodos = new ApiNodos($logica);
 $apiComunicaciones = new ApiComunicaciones($logica);
 
 $ruta = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
@@ -153,6 +159,20 @@ if (str_starts_with($ruta, '/api/mapa')) {
     );
 } elseif (str_starts_with($ruta, '/api/recorridos')) {
     [$estado, $respuesta] = $apiRecorridos->manejar(
+        $metodo,
+        $ruta,
+        is_array($cuerpo) ? $cuerpo : null,
+        $autorizacion
+    );
+} elseif (str_starts_with($ruta, '/api/mi-sensor')) {
+    [$estado, $respuesta] = $apiMiSensor->manejar(
+        $metodo,
+        $ruta,
+        is_array($cuerpo) ? $cuerpo : null,
+        $autorizacion
+    );
+} elseif (str_starts_with($ruta, '/api/nodos')) {
+    [$estado, $respuesta] = $apiNodos->manejar(
         $metodo,
         $ruta,
         is_array($cuerpo) ? $cuerpo : null,

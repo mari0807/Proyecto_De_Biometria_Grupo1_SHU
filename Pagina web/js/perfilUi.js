@@ -125,6 +125,14 @@ export function montarMenuPerfil({ onCerrarSesion }) {
       location.assign(urlRecorridos());
       return;
     }
+    if (accion === "mediciones") {
+      location.assign("mediciones.html?desde=user");
+      return;
+    }
+    if (accion === "mi-sensor") {
+      location.assign("mi-sensor.html?desde=user");
+      return;
+    }
     if (accion === "comunicaciones") {
       location.assign("comunicaciones.html");
       return;

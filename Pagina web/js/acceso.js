@@ -25,8 +25,6 @@ const mensajeRegistro = document.querySelector("#register-message");
 const mensajeRecuperar = document.querySelector("#recuperar-message");
 const authGuest = document.querySelector("#auth-guest");
 const volverPanel = document.querySelector("#volver-panel");
-const linkMisRecorridos = document.querySelector("#link-mis-recorridos");
-
 function abrirTerminos() {
   if (modalTerminos) modalTerminos.hidden = false;
 }
@@ -91,7 +89,6 @@ function pintarSesion(usuario) {
   const hay = Boolean(usuario);
   if (authGuest) authGuest.hidden = hay;
   if (volverPanel) volverPanel.hidden = !hay || usuario.rol !== "admin";
-  if (linkMisRecorridos) linkMisRecorridos.hidden = !hay;
   menuPerfil.pintar(hay ? usuario : null);
   actualizarLogoInicio(hay ? usuario : null);
 }

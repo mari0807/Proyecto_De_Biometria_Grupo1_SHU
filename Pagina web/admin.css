@@ -27,7 +27,7 @@ button { cursor: pointer; }
 .brand { display: flex; align-items: center; }
 .brand img { display: block; width: 165px; height: auto; }
 .topbar-right { display: flex; align-items: center; gap: 27px; }
-.pill i,.demo-badge i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+.pill i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
 .nav-switch {
   padding: 10px 15px;
   border: 1px solid var(--blue);
@@ -53,11 +53,6 @@ button { cursor: pointer; }
 .side-link.active .side-icon { color: var(--blue); }
 button.side-link { border: 0; background: transparent; font-family: inherit; text-align: left; }
 
-/* El menú lateral cambia de vista; no desplaza la página */
-.content[data-vista="sensores"] .page-heading,
-.content[data-vista="sensores"] .management-grid { display: none; }
-.content[data-vista="sensores"] .table-panel { margin-bottom: 0; }
-
 /*------------------------------------------*/
 /* CONTENIDO PRINCIPAL */
 /*------------------------------------------*/
@@ -68,8 +63,6 @@ button.side-link { border: 0; background: transparent; font-family: inherit; tex
 h1,h2,p { margin-top: 0; }
 h1 { margin-bottom: 4px; font: 800 clamp(24px,2.5vw,31px)/1.2 "Manrope",Arial,sans-serif; letter-spacing: -.8px; }
 .page-subtitle { margin: 0; color: var(--muted); font-size: 12px; }
-.demo-badge { display: flex; align-items: center; gap: 6px; color: #82929d; font-size: 10px; white-space: nowrap; }
-.demo-badge i { width: 7px; height: 7px; background: var(--moderate); }
 .button { min-height: 37px; padding: 0 13px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid transparent; border-radius: 7px; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .button-outline { color: #4f6b7c; background: #fff; border-color: var(--line); }
 .button-outline:hover { color: var(--deep); border-color: #a8cbd9; }

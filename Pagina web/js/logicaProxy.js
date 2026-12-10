@@ -507,6 +507,26 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
       }
     },
 
+    async crearIncidencia(asunto, mensaje) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      try {
+        const datos = await pedir("/api/incidencias", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${sesion.token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ asunto, mensaje }),
+        });
+        return { ok: Boolean(datos.ok), mensaje: datos.mensaje || "" };
+      } catch {
+        return { ok: false, mensaje: "No se ha podido enviar la incidencia." };
+      }
+    },
+
     async listarHilos() {
       const sesion = leer();
       if (!sesion) {
@@ -678,14 +698,17 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
      * --------------------
      * Días con recorridos: exige sesión (Bearer).
      */
-    async obtenerDiasRecorridos() {
+    async obtenerDiasRecorridos({ idUsuario } = {}) {
       const sesion = leer();
       if (!sesion) {
         return { ok: false, mensaje: "No hay sesión.", dias: [] };
       }
+      const params = new URLSearchParams();
+      if (idUsuario) params.set("id_usuario", String(idUsuario));
+      const sufijo = params.toString() ? `?${params.toString()}` : "";
       let datos;
       try {
-        datos = await pedir("/api/recorridos/dias", {
+        datos = await pedir(`/api/recorridos/dias${sufijo}`, {
           headers: { Authorization: `Bearer ${sesion.token}` },
         });
       } catch {
@@ -700,11 +723,12 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
 
     /**
      * --------------------
-     * desde: Text, hasta: Text --> obtenerRecorridos() --> { ok, mensaje, dias, desde, hasta, distancia_total_m, tramos, mediciones }
+     * desde: Text, hasta: Text, idUsuario: N? --> obtenerRecorridos() --> { ok, mensaje, dias, desde, hasta, distancia_total_m, tramos, mediciones }
      * --------------------
      * Recorridos de un rango: exige sesión (Bearer).
+     * Un admin puede pasar idUsuario para ver la actividad de un portador.
      */
-    async obtenerRecorridos({ desde, hasta } = {}) {
+    async obtenerRecorridos({ desde, hasta, idUsuario } = {}) {
       const sesion = leer();
       if (!sesion) {
         return {
@@ -721,6 +745,7 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
       const params = new URLSearchParams();
       if (desde) params.set("desde", desde);
       if (hasta) params.set("hasta", hasta);
+      if (idUsuario) params.set("id_usuario", String(idUsuario));
       const sufijo = params.toString() ? `?${params.toString()}` : "";
       let datos;
       try {
@@ -748,6 +773,54 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
         distancia_total_m: Number(datos.distancia_total_m) || 0,
         tramos: Array.isArray(datos.tramos) ? datos.tramos : [],
         mediciones: Array.isArray(datos.mediciones) ? datos.mediciones : [],
+      };
+    },
+
+    /**
+     * --------------------
+     * idUsuario: N? --> obtenerMiSensor() --> { ok, mensaje, sensor }
+     * --------------------
+     */
+    async listarNodos() {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", nodos: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/nodos", {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se han podido cargar los nodos.", nodos: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        nodos: Array.isArray(datos.nodos) ? datos.nodos : [],
+      };
+    },
+
+    async obtenerMiSensor({ idUsuario } = {}) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", sensor: null };
+      }
+      const params = new URLSearchParams();
+      if (idUsuario) params.set("id_usuario", String(idUsuario));
+      const sufijo = params.toString() ? `?${params.toString()}` : "";
+      let datos;
+      try {
+        datos = await pedir(`/api/mi-sensor${sufijo}`, {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido consultar el sensor.", sensor: null };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        sensor: datos.sensor ?? null,
       };
     },
   };

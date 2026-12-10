@@ -139,16 +139,6 @@
             android:layout_marginStart="@dimen/espacio"
             android:layout_marginTop="@dimen/espacio"
             android:text="@string/btn_mi_sensor" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_recorridos"
-            style="@style/Widget.Material3.Button.ElevatedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="@dimen/espacio"
-            android:layout_marginEnd="@dimen/espacio"
-            android:text="@string/btn_recorridos" />
     </FrameLayout>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView

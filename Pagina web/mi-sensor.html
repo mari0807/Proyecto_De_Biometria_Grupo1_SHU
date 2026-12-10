@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Estado del sensor personal en QuAire.">
+    <title>Estado de mi sensor | QuAire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="perfil.css">
+    <link rel="stylesheet" href="interaccion.css">
+    <link rel="stylesheet" href="mi-sensor.css">
+  </head>
+  <body hidden>
+    <header class="topbar">
+      <a class="brand" id="volver-inicio" href="user.html" aria-label="QuAire">
+        <img src="logo.png" alt="QuAire">
+      </a>
+      <a class="btn-volver" id="volver-origen" href="user.html">← Volver</a>
+    </header>
+
+    <main class="page">
+      <header class="page-hero">
+        <p class="kicker">SENSOR</p>
+        <h1>Estado de mi sensor</h1>
+        <p class="sub">Consulta si tu sensor está vinculado, enchufado y la última medición recibida.</p>
+      </header>
+
+      <div class="page-body">
+        <p class="form-message" id="sensor-estado" hidden></p>
+        <div class="empty-state" id="sensor-vacio" hidden>
+          <h3>Sin sensor vinculado</h3>
+          <p id="sensor-vacio-texto">No tienes ningún sensor vinculado a tu cuenta.</p>
+        </div>
+
+        <section class="block sensor-card" id="sensor-contenido" hidden>
+          <div class="block-heading">
+            <h2 id="sensor-nombre">Sensor</h2>
+            <p class="cuenta-ayuda" id="sensor-vinculo">Vinculado</p>
+          </div>
+          <div class="sensor-badges">
+            <span class="sensor-pill" id="sensor-enchufado">—</span>
+            <span class="sensor-pill muted" id="sensor-midiendo">—</span>
+          </div>
+          <div class="sensor-ultima" id="sensor-ultima">
+            <h3>Última medición</h3>
+            <p class="sensor-valor" id="sensor-valor">—</p>
+            <p class="cuenta-ayuda" id="sensor-detalle">—</p>
+            <p class="cuenta-ayuda" id="sensor-fecha">—</p>
+          </div>
+          <p class="form-message" id="sensor-sin-medicion" hidden>Todavía no hay mediciones de este sensor.</p>
+          <div class="filtros-acciones">
+            <button type="button" class="btn primary" id="btn-actualizar-sensor">Actualizar</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="js/miSensorPagina.js"></script>
+  </body>
+</html>

@@ -100,6 +100,32 @@ afirmar($invalidoEstado === 400, 'H26 rechaza fechas inválidas');
 [$noRuta, ] = $api->manejar('GET', '/api/recorridos/otro', null, 'Bearer ' . $tokenAna);
 afirmar($noRuta === 404, 'H26 no inventa rutas adicionales');
 
+[$sinPermiso, $cuerpoSinPermiso] = $api->manejar(
+    'GET',
+    '/api/recorridos?id_usuario=2',
+    null,
+    'Bearer ' . $tokenAna
+);
+afirmar($sinPermiso === 403, 'un usuario no puede ver recorridos de otro');
+afirmar(($cuerpoSinPermiso['ok'] ?? true) === false, 'sin permiso no marca ok');
+
+$repoUsuarios->usuarios[1]['rol'] = 'admin';
+$tokenAdmin = (string) $logica->iniciarSesion('ana@correo.com', 'Test1234!')->token;
+[$adminEstado, $adminCuerpo] = $api->manejar(
+    'GET',
+    '/api/recorridos?id_usuario=2',
+    null,
+    'Bearer ' . $tokenAdmin
+);
+afirmar($adminEstado === 200 && count($adminCuerpo['mediciones']) === 1, 'admin ve recorridos de otro usuario');
+[$adminDiasEstado, $adminDias] = $api->manejar(
+    'GET',
+    '/api/recorridos/dias?id_usuario=2',
+    null,
+    'Bearer ' . $tokenAdmin
+);
+afirmar($adminDiasEstado === 200 && $adminDias['dias'] === ['2026-11-19'], 'admin ve días de otro usuario');
+
 $codigoLogica = (string) file_get_contents(dirname(__DIR__) . '/src/business_logic/Logica.php');
 $comunicacion = (string) file_get_contents(dirname(__DIR__) . '/src/communication/ApiRecorridos.php');
 afirmar(!preg_match('/\bPDO\b|SELECT |INSERT |UPDATE /', $comunicacion), 'la comunicacion de recorridos no escribe SQL');

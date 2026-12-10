@@ -215,4 +215,79 @@ final class MedicionRepositorio implements RepositorioMediciones
 
         return $puntos;
     }
+
+    public function sensorDelUsuario(int $idUsuario): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT n.id_nodo, n.nombre, n.estado, n.ultima_comunicacion,
+                    c.nombre AS contaminante, c.unidad_medida AS unidad
+             FROM NODO_SENSOR n
+             JOIN CONTAMINANTE c ON c.id_contaminante = n.id_contaminante
+             WHERE n.id_usuario = ? AND n.activo = TRUE
+             ORDER BY (n.ultima_comunicacion IS NULL) ASC,
+                      n.ultima_comunicacion DESC,
+                      n.id_nodo DESC
+             LIMIT 1'
+        );
+        $stmt->execute([$idUsuario]);
+        $fila = $stmt->fetch();
+        if ($fila === false) {
+            return null;
+        }
+
+        return [
+            'id_nodo' => (int) $fila['id_nodo'],
+            'nombre' => (string) ($fila['nombre'] ?? ''),
+            'estado' => (string) ($fila['estado'] ?? ''),
+            'ultima_comunicacion' => $fila['ultima_comunicacion'] === null
+                ? null
+                : (string) $fila['ultima_comunicacion'],
+            'contaminante' => (string) $fila['contaminante'],
+            'unidad' => (string) $fila['unidad'],
+        ];
+    }
+
+    public function listarEstadoNodos(): array
+    {
+        $stmt = $this->pdo->query(
+            'SELECT n.id_nodo, n.nombre, n.estado, n.ultima_comunicacion,
+                    m.latitud, m.longitud,
+                    u.nombre AS portador_nombre, u.apellidos AS portador_apellidos, u.email AS portador_email
+             FROM NODO_SENSOR n
+             LEFT JOIN USUARIO u ON u.id_usuario = n.id_usuario
+             LEFT JOIN MEDICION m ON m.id_nodo = n.id_nodo
+               AND m.fecha_hora = (
+                     SELECT MAX(m2.fecha_hora)
+                     FROM MEDICION m2
+                     WHERE m2.id_nodo = n.id_nodo)
+             WHERE n.activo = TRUE
+             ORDER BY n.id_nodo ASC'
+        );
+        $filas = $stmt === false ? [] : $stmt->fetchAll();
+
+        $nodos = [];
+        foreach ($filas as $fila) {
+            $nombre = trim((string) ($fila['portador_nombre'] ?? ''));
+            $apellidos = trim((string) ($fila['portador_apellidos'] ?? ''));
+            $email = trim((string) ($fila['portador_email'] ?? ''));
+            $portador = trim($nombre . ' ' . $apellidos);
+            if ($portador === '') {
+                $portador = $email !== '' ? $email : 'Sin portador';
+            }
+
+            $nodos[] = [
+                'id_nodo' => (int) $fila['id_nodo'],
+                'nombre' => (string) ($fila['nombre'] ?? ''),
+                'estado' => (string) ($fila['estado'] ?? ''),
+                'ultima_comunicacion' => $fila['ultima_comunicacion'] === null
+                    ? null
+                    : (string) $fila['ultima_comunicacion'],
+                'latitud' => $fila['latitud'] === null ? null : (float) $fila['latitud'],
+                'longitud' => $fila['longitud'] === null ? null : (float) $fila['longitud'],
+                'portador' => $portador,
+            ];
+        }
+
+        return $nodos;
+    }
 }

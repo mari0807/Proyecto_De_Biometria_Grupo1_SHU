@@ -3,12 +3,8 @@
 > **AVISO IMPORTANTE**
 >
 > Este documento describe el contrato que espera la app Android para mostrar el estado del sensor del usuario.
-> La implementación de la app ya consume este contrato, pero **el endpoint todavía no existe en el backend**.
-> La tarea de backend/integración debe **revisar este documento antes de implementarlo** y confirmar la ruta,
-> los nombres de los campos y la regla de `enchufado`.
->
-> Si el backend final usa otra ruta o nombres, solo hay que adaptar
-> `ClienteSensor` y `SensorJson` en Android; la pantalla no debería cambiar.
+> El endpoint `GET /api/mi-sensor` está implementado en el backend (y admite
+> `id_usuario` solo para administradores). Android y la web consumen el mismo contrato.
 
 ## Alcance
 

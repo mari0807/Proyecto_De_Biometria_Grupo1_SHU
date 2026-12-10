@@ -16,7 +16,14 @@ document.querySelector("#volver-origen").href = volverUrl;
 const btnVolverCuenta = document.querySelector("#btn-volver-cuenta");
 if (btnVolverCuenta) btnVolverCuenta.href = volverUrl;
 const btnMisRecorridos = document.querySelector("#btn-mis-recorridos");
-if (btnMisRecorridos) btnMisRecorridos.href = `recorridos.html?desde=${desde}`;
+if (btnMisRecorridos) {
+  // El admin no tiene «Mis recorridos»: los de cada portador van en Actividad de usuarios.
+  if (desde === "admin") {
+    btnMisRecorridos.hidden = true;
+  } else {
+    btnMisRecorridos.href = "recorridos.html?desde=user";
+  }
+}
 
 const preview = document.querySelector("#perfil-preview");
 const mensajePagina = document.querySelector("#perfil-message");
@@ -339,6 +346,9 @@ if (!sesion.ok) {
   location.replace("user.html");
 } else {
   usuario = { ...sesion.usuario };
+  if (btnMisRecorridos && String(usuario.rol || "").toLowerCase() === "admin") {
+    btnMisRecorridos.hidden = true;
+  }
   actualizarLogoInicio(usuario);
   pintar();
   document.body.hidden = false;

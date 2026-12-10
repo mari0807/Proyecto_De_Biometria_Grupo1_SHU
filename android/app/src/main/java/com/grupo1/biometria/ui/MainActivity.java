@@ -170,9 +170,6 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
         MaterialButton botonSensor = findViewById(R.id.btn_mi_sensor);
         botonSensor.setOnClickListener(v -> startActivity(new Intent(this, MiSensorActivity.class)));
 
-        MaterialButton botonRecorridos = findViewById(R.id.btn_recorridos);
-        botonRecorridos.setOnClickListener(v -> startActivity(new Intent(this, RecorridosActivity.class)));
-
         cargarPuntos();
 
         // Si ya hay permiso, se empieza a escuchar sin pedir nada al usuario.

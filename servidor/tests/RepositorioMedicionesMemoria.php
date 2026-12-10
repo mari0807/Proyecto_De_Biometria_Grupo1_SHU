@@ -7,7 +7,7 @@ use QueAire\Database\RepositorioMediciones;
 final class RepositorioMedicionesMemoria implements RepositorioMediciones
 {
     /**
-     * @var array<int, array{id_nodo: int, nombre: string, estado: string, contaminante: string, unidad: string, latitud: ?float, longitud: ?float, activo: bool}>
+     * @var array<int, array{id_nodo: int, nombre: string, estado: string, contaminante: string, unidad: string, latitud: ?float, longitud: ?float, activo: bool, id_usuario?: int, ultima_comunicacion?: ?string}>
      */
     public array $nodos = [];
 
@@ -157,6 +157,70 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
             $propias,
             array_keys($propias)
         );
+    }
+
+    public function sensorDelUsuario(int $idUsuario): ?array
+    {
+        $candidatos = [];
+        foreach ($this->nodos as $nodo) {
+            if (!$nodo['activo'] || (int) ($nodo['id_usuario'] ?? 0) !== $idUsuario) {
+                continue;
+            }
+            $candidatos[] = $nodo;
+        }
+        if ($candidatos === []) {
+            return null;
+        }
+        usort(
+            $candidatos,
+            static function (array $a, array $b): int {
+                $ca = $a['ultima_comunicacion'] ?? null;
+                $cb = $b['ultima_comunicacion'] ?? null;
+                if ($ca === null && $cb === null) {
+                    return $b['id_nodo'] <=> $a['id_nodo'];
+                }
+                if ($ca === null) {
+                    return 1;
+                }
+                if ($cb === null) {
+                    return -1;
+                }
+                $cmp = strcmp((string) $cb, (string) $ca);
+                return $cmp !== 0 ? $cmp : ($b['id_nodo'] <=> $a['id_nodo']);
+            }
+        );
+        $nodo = $candidatos[0];
+
+        return [
+            'id_nodo' => $nodo['id_nodo'],
+            'nombre' => $nodo['nombre'],
+            'estado' => $nodo['estado'],
+            'ultima_comunicacion' => $nodo['ultima_comunicacion'] ?? null,
+            'contaminante' => $nodo['contaminante'],
+            'unidad' => $nodo['unidad'],
+        ];
+    }
+
+    public function listarEstadoNodos(): array
+    {
+        $salida = [];
+        foreach ($this->nodos as $nodo) {
+            if (!$nodo['activo']) {
+                continue;
+            }
+            $ubicacion = $this->ultimaUbicacion($nodo['id_nodo']);
+            $salida[] = [
+                'id_nodo' => $nodo['id_nodo'],
+                'nombre' => $nodo['nombre'],
+                'estado' => $nodo['estado'],
+                'ultima_comunicacion' => $nodo['ultima_comunicacion'] ?? null,
+                'latitud' => $ubicacion['latitud'],
+                'longitud' => $ubicacion['longitud'],
+                'portador' => 'Usuario ' . (int) ($nodo['id_usuario'] ?? 0),
+            ];
+        }
+
+        return $salida;
     }
 
     /**
