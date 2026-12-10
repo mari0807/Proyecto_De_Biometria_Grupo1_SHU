@@ -102,6 +102,8 @@ public class AdminActivity extends AppCompatActivity {
         lista.setAdapter(adaptador);
 
         findViewById(R.id.btn_nuevo_usuario).setOnClickListener(v -> abrirAlta());
+        findViewById(R.id.btn_informes).setOnClickListener(v ->
+                startActivity(new Intent(this, InformesActivity.class)));
         findViewById(R.id.btn_admin_reintentar).setOnClickListener(v -> cargarUsuarios());
 
         // Mismo token y servidor que el login (campo «Servidor»).

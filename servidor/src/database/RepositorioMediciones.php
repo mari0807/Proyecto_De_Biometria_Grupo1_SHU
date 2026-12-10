@@ -119,4 +119,31 @@ interface RepositorioMediciones
      * }>
      */
     public function listarEstadoNodos(): array;
+
+    /**
+     * Mediciones dentro de un radio (km) alrededor de un punto y en un rango de fechas.
+     *
+     * @return list<array{
+     *   id_medicion: int,
+     *   id_nodo: int,
+     *   nombre_nodo: string,
+     *   contaminante: string,
+     *   unidad: string,
+     *   valor: float,
+     *   categoria: string,
+     *   color: string,
+     *   fecha_hora: string,
+     *   latitud: float,
+     *   longitud: float,
+     *   distancia_m: float
+     * }>
+     */
+    public function medicionesInforme(
+        float $latitud,
+        float $longitud,
+        float $radioKm,
+        ?string $desde,
+        ?string $hasta,
+        int $limite
+    ): array;
 }

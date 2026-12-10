@@ -5,7 +5,7 @@ import "./adminIncidencias.js";
 import "./adminComunicaciones.js";
 import { montarActividadUsuarios } from "./adminActividad.js";
 import { montarEstadoNodos } from "./adminNodos.js";
-import { montarPanelAdmin } from "./adminPanel.js";
+import { montarPanelAdmin } from "./adminPanel.js?v=7";
 
 const menuPerfil = montarMenuPerfil({
   onCerrarSesion: async () => {
