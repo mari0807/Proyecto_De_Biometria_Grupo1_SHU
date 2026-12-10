@@ -193,6 +193,8 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
 
         return [
             'id_nodo' => $nodo['id_nodo'],
+            'uuid' => (string) ($nodo['uuid'] ?? ''),
+            'major' => (int) ($nodo['major'] ?? 0),
             'nombre' => $nodo['nombre'],
             'estado' => $nodo['estado'],
             'ultima_comunicacion' => $nodo['ultima_comunicacion'] ?? null,

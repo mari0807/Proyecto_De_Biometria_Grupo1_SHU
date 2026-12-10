@@ -219,7 +219,7 @@ final class MedicionRepositorio implements RepositorioMediciones
     public function sensorDelUsuario(int $idUsuario): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT n.id_nodo, n.nombre, n.estado, n.ultima_comunicacion,
+            'SELECT n.id_nodo, n.uuid, n.major, n.nombre, n.estado, n.ultima_comunicacion,
                     c.nombre AS contaminante, c.unidad_medida AS unidad
              FROM NODO_SENSOR n
              JOIN CONTAMINANTE c ON c.id_contaminante = n.id_contaminante
@@ -237,6 +237,8 @@ final class MedicionRepositorio implements RepositorioMediciones
 
         return [
             'id_nodo' => (int) $fila['id_nodo'],
+            'uuid' => (string) $fila['uuid'],
+            'major' => (int) $fila['major'],
             'nombre' => (string) ($fila['nombre'] ?? ''),
             'estado' => (string) ($fila['estado'] ?? ''),
             'ultima_comunicacion' => $fila['ultima_comunicacion'] === null

@@ -1618,6 +1618,8 @@ final class Logica
                 : 'El sensor no está enviando datos.',
             'sensor' => [
                 'id_nodo' => (int) $nodo['id_nodo'],
+                'uuid' => (string) ($nodo['uuid'] ?? ''),
+                'major' => (int) ($nodo['major'] ?? 0),
                 'nombre' => (string) $nodo['nombre'],
                 'vinculado' => true,
                 'enchufado' => $enchufado,
