@@ -446,6 +446,64 @@ export function crearLogicaProxy({ fetchImpl, almacenamiento, apiBase, ahora = (
       return salida;
     },
 
+    async listarNotificaciones() {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", notificaciones: [], sin_leer: 0 };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/notificaciones", {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return {
+          ok: false,
+          mensaje: "No se han podido cargar los avisos.",
+          notificaciones: [],
+          sin_leer: 0,
+        };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        notificaciones: Array.isArray(datos.notificaciones) ? datos.notificaciones : [],
+        sin_leer: Number(datos.sin_leer) || 0,
+      };
+    },
+
+    async marcarNotificacionLeida(idNotificacion) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      try {
+        const datos = await pedir(`/api/notificaciones/${idNotificacion}/leida`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+        return { ok: Boolean(datos.ok), mensaje: datos.mensaje || "" };
+      } catch {
+        return { ok: false, mensaje: "No se ha podido marcar el aviso." };
+      }
+    },
+
+    async borrarNotificaciones() {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      try {
+        const datos = await pedir("/api/notificaciones", {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+        return { ok: Boolean(datos.ok), mensaje: datos.mensaje || "" };
+      } catch {
+        return { ok: false, mensaje: "No se han podido borrar los avisos." };
+      }
+    },
+
     async listarHilos() {
       const sesion = leer();
       if (!sesion) {
@@ -618,6 +676,13 @@ function apiBasePorDefecto() {
   try {
     const host = globalThis.location?.hostname ?? "";
     if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return globalThis.location.origin;
+    }
+    // Servida por un servidor local (XAMPP): se usa la API de ese mismo
+    // servidor, para que la web y la app compartan la misma BD en desarrollo.
+    // Abierta como fichero (file://) no hay servidor: se usa Plesk.
+    const protocolo = globalThis.location?.protocol ?? "";
+    if (host && (protocolo === "http:" || protocolo === "https:")) {
       return globalThis.location.origin;
     }
   } catch (_) {

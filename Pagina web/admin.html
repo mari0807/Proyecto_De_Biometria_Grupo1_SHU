@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="admin.css?v=7">
     <link rel="stylesheet" href="interaccion.css">
+    <link rel="stylesheet" href="notificaciones.css">
   </head>
   <body hidden>
     <!-- ===== CABECERA ===== -->
@@ -26,7 +27,7 @@
           </button>
           <div class="profile-dropdown" id="profile-dropdown" role="menu" hidden>
             <button type="button" class="profile-item" data-accion="perfil" role="menuitem">Perfil</button>
-            <button type="button" class="profile-item" data-accion="notificaciones" role="menuitem" disabled>Mis notificaciones</button>
+            <button type="button" class="profile-item" data-accion="notificaciones" role="menuitem">Mis notificaciones</button>
             <hr class="profile-separator" aria-hidden="true">
             <button type="button" class="profile-item danger" data-accion="cerrar-sesion" role="menuitem">Cerrar sesión</button>
           </div>
@@ -292,5 +293,6 @@
     </div>
 
     <script type="module" src="js/adminAcceso.js?v=8"></script>
+    <script type="module" src="js/notificaciones.js"></script>
   </body>
 </html>
