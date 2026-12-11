@@ -78,6 +78,31 @@ public final class LeyendaView extends LinearLayout {
             addView(fila);
             muestras.put(categoria, circulo);
         }
+
+        LinearLayout filaOficial = new LinearLayout(getContext());
+        filaOficial.setOrientation(LinearLayout.HORIZONTAL);
+        filaOficial.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        GradientDrawable anillo = new GradientDrawable();
+        anillo.setShape(GradientDrawable.OVAL);
+        anillo.setColor(Color.WHITE);
+        anillo.setStroke(dp(2), Color.parseColor("#6C3BBF"));
+        View muestraOficial = new View(getContext());
+        muestraOficial.setBackground(anillo);
+        muestraOficial.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+
+        TextView etiquetaOficial = new TextView(getContext());
+        etiquetaOficial.setText(R.string.leyenda_estacion_oficial);
+        etiquetaOficial.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        etiquetaOficial.setTextColor(getResources().getColor(R.color.ink));
+        LinearLayout.LayoutParams parametrosOficial = new LinearLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        parametrosOficial.setMargins(dp(6), dp(4), 0, 0);
+        etiquetaOficial.setLayoutParams(parametrosOficial);
+
+        filaOficial.addView(muestraOficial);
+        filaOficial.addView(etiquetaOficial);
+        addView(filaOficial);
     }
 
     /** -------------------- dp: N --> pixeles: N -------------------- */
