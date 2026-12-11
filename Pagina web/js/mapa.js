@@ -1,5 +1,5 @@
 import { logicaProxy } from "./logicaProxy.js";
-import { distanciaMetros, pixelesInterpolacion, pixelesReferencia } from "./escalaMapa.js";
+import { distanciaMetros, pixelesInterpolacion, pixelesReferencia } from "./escalaMapa.js?v=2";
 
 const CENTRO_GANDIA = [38.9748, -0.1745];
 const ZOOM_INICIAL = 13;
@@ -8,8 +8,7 @@ const DISTANCIA_RECENTRAR_M = 50;
 const RADIO_MARCADOR_MIN_PX = 6;
 const RADIO_MARCADOR_MAX_PX = 28;
 /** El halo sigue metros reales (escalaMapa); sin suelo grande en px o al alejar cubre países. */
-const FACTOR_HALO_VISUAL = 2.6;
-const RADIO_CALOR_MIN_PX = 10;
+const RADIO_CALOR_MIN_PX = 1;
 
 const COLOR_POR_DEFECTO = {
   buena: "#70b83e",
@@ -214,8 +213,8 @@ function radioMarcador(latitud, zoom) {
 }
 
 function radioCalor(latitud, zoom) {
-  const calculado = pixelesInterpolacion(latitud, zoom) * FACTOR_HALO_VISUAL;
-  return Math.max(RADIO_CALOR_MIN_PX, calculado);
+  // 50 m reales: al alejar el zoom el halo se reduce con el territorio.
+  return Math.max(RADIO_CALOR_MIN_PX, pixelesInterpolacion(latitud, zoom));
 }
 
 const CapaCalor = globalThis.L
@@ -487,3 +486,4 @@ async function iniciar() {
 
 botonUbicacion?.addEventListener("click", solicitarUbicacion);
 iniciar();
+
