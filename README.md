@@ -37,6 +37,12 @@ Panel Plesk: `https://rsanrod1.upv.edu.es:8443/` (solo administración).
 | `arduino/` | Firmware del nodo sensor (BLE) |
 | `Agentes_IA/` | Contexto de los agentes de desarrollo |
 
+## Documentación
+
+- `doc/H8_Requisitos.md` — problema, público, alcance, requisitos y trazabilidad.
+- `doc/H4_Calibracion.md` — suavizado EMA y valores bruto/calibrado.
+- `doc/H18_Android_MiSensor.md` — estado y vinculación del sensor en Android.
+
 ## Flujo del sistema
 
 ```
