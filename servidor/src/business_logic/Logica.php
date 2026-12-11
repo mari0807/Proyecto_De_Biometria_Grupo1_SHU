@@ -2282,7 +2282,13 @@ final class Logica
      */
     public function puntos(): array
     {
-        $puntos = $this->repositorioMediciones()->puntosMapa();
+        $repo = $this->repositorioMediciones();
+        $puntos = $repo->puntosMapa();
+        foreach ($puntos as &$punto) {
+            $punto['origen'] = 'portador';
+        }
+        unset($punto);
+        $puntos = array_merge($puntos, $repo->puntosOficiales());
 
         return [
             'ok' => true,
@@ -2291,6 +2297,49 @@ final class Logica
                 ? 'No hay mediciones disponibles.'
                 : 'Puntos del mapa cargados.',
             'puntos' => $puntos,
+        ];
+    }
+
+    /**
+     * --------------------
+     * id_estacion: N --> detalleEstacionOficial() --> (ok, codigo, mensaje, zona)
+     * --------------------
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, zona: array<string, mixed>|null}
+     */
+    public function detalleEstacionOficial(int $idEstacion): array
+    {
+        $detalle = $this->repositorioMediciones()
+            ->detalleEstacionOficial($idEstacion, $this->historialMaximo);
+        if ($detalle === null) {
+            return [
+                'ok' => false,
+                'codigo' => 'no_encontrado',
+                'mensaje' => 'No se ha encontrado la estación oficial.',
+                'zona' => null,
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => $detalle['actual'] === null
+                ? 'La estación no tiene mediciones disponibles.'
+                : 'Detalle de la estación oficial cargado.',
+            'zona' => [
+                'origen' => 'oficial',
+                'id_estacion' => $detalle['id_estacion'],
+                'id_nodo' => 0,
+                'nombre' => $detalle['nombre'],
+                'fuente' => $detalle['fuente'],
+                'estado' => 'oficial',
+                'contaminante' => $detalle['contaminante'],
+                'unidad' => $detalle['unidad'],
+                'latitud' => $detalle['latitud'],
+                'longitud' => $detalle['longitud'],
+                'actual' => $detalle['actual'],
+                'historial' => $detalle['historial'],
+            ],
         ];
     }
 

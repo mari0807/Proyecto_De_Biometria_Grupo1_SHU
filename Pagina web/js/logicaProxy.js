@@ -742,6 +742,31 @@ export function crearLogicaProxy({
 
     /**
      * --------------------
+     * id_estacion: N --> obtenerDetalleEstacion() --> { ok, mensaje, zona }
+     * --------------------
+     */
+    async obtenerDetalleEstacion(idEstacion) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", zona: null };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/mapa/estacion/${idEstacion}`, {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido cargar la estación.", zona: null };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        zona: datos.zona || null,
+      };
+    },
+
+    /**
+     * --------------------
      * obtenerDiasRecorridos() --> { ok, mensaje, dias }
      * --------------------
      * Días con recorridos: exige sesión (Bearer).

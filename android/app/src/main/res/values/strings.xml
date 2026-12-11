@@ -99,6 +99,9 @@
     <string name="detalle_actualizar">Actualizar</string>
     <string name="detalle_principal">Contaminante principal</string>
     <string name="detalle_titulo_zona">%1$s · %2$s</string>
+    <string name="detalle_origen_oficial">Estación oficial</string>
+    <string name="detalle_origen_oficial_fuente">Estación oficial · %1$s</string>
+    <string name="detalle_origen_portador">Sensor portador</string>
     <string name="detalle_ubicacion">Ubicación: %1$s</string>
     <string name="detalle_estado">Estado: %1$s</string>
     <string name="detalle_medicion">Medición: %1$s</string>

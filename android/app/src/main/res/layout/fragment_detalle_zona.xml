@@ -38,6 +38,16 @@
         android:textStyle="bold"
         tools:text="NO2 · 38.97620, -0.16690" />
 
+    <TextView
+        android:id="@+id/detalle_origen"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="@color/muted"
+        android:textSize="11sp"
+        android:visibility="gone"
+        tools:text="Estación oficial · Generalitat Valenciana" />
+
     <!-- Calidad actual y estado del nodo -->
     <LinearLayout
         android:layout_width="match_parent"

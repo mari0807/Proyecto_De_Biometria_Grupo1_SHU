@@ -196,6 +196,29 @@ interface RepositorioMediciones
     public function eliminarMedicion(int $idMedicion): bool;
 
     /**
+     * Última medición de cada estación oficial activa.
+     *
+     * @return list<array{
+     *   id_estacion: int, nombre: string, fuente: string,
+     *   latitud: float, longitud: float, contaminante: string, unidad: string,
+     *   valor: float, categoria: string, color: string, fecha_hora: string
+     * }>
+     */
+    public function puntosOficiales(): array;
+
+    /**
+     * Detalle de una estación oficial (última medición + histórico).
+     *
+     * @return array{
+     *   id_estacion: int, nombre: string, fuente: string,
+     *   latitud: float, longitud: float, contaminante: string, unidad: string,
+     *   actual: array{valor: float, categoria: string, color: string, fecha_hora: string}|null,
+     *   historial: list<array{fecha_hora: string, valor: float, categoria: string, color: string}>
+     * }|null
+     */
+    public function detalleEstacionOficial(int $idEstacion, int $limite): ?array;
+
+    /**
      * Listado de nodos para el panel admin (estado y ultima comunicacion).
      *
      * @return list<array{

@@ -44,6 +44,63 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         return $puntos;
     }
 
+    /**
+     * @var array<int, array{id_estacion: int, nombre: string, fuente: string,
+     *   latitud: float, longitud: float, contaminante: string, unidad: string,
+     *   valor: float, categoria: string, color: string, fecha_hora: string,
+     *   historial: list<array{fecha_hora: string, valor: float, categoria: string, color: string}>}>
+     */
+    public array $oficiales = [];
+
+    public function puntosOficiales(): array
+    {
+        $puntos = [];
+        foreach ($this->oficiales as $estacion) {
+            $puntos[] = [
+                'origen' => 'oficial',
+                'id_estacion' => (int) $estacion['id_estacion'],
+                'nombre' => (string) $estacion['nombre'],
+                'fuente' => (string) ($estacion['fuente'] ?? ''),
+                'latitud' => (float) $estacion['latitud'],
+                'longitud' => (float) $estacion['longitud'],
+                'contaminante' => (string) $estacion['contaminante'],
+                'unidad' => (string) $estacion['unidad'],
+                'valor' => (float) $estacion['valor'],
+                'categoria' => (string) ($estacion['categoria'] ?? 'sin_datos'),
+                'color' => (string) ($estacion['color'] ?? ''),
+                'fecha_hora' => (string) $estacion['fecha_hora'],
+            ];
+        }
+
+        return $puntos;
+    }
+
+    public function detalleEstacionOficial(int $idEstacion, int $limite): ?array
+    {
+        $estacion = $this->oficiales[$idEstacion] ?? null;
+        if ($estacion === null) {
+            return null;
+        }
+        $historial = array_slice($estacion['historial'] ?? [], -max(1, $limite));
+
+        return [
+            'id_estacion' => (int) $estacion['id_estacion'],
+            'nombre' => (string) $estacion['nombre'],
+            'fuente' => (string) ($estacion['fuente'] ?? ''),
+            'latitud' => (float) $estacion['latitud'],
+            'longitud' => (float) $estacion['longitud'],
+            'contaminante' => (string) $estacion['contaminante'],
+            'unidad' => (string) $estacion['unidad'],
+            'actual' => [
+                'valor' => (float) $estacion['valor'],
+                'categoria' => (string) ($estacion['categoria'] ?? 'sin_datos'),
+                'color' => (string) ($estacion['color'] ?? ''),
+                'fecha_hora' => (string) $estacion['fecha_hora'],
+            ],
+            'historial' => array_values($historial),
+        ];
+    }
+
     public function buscarNodo(int $idNodo): ?array
     {
         $nodo = $this->nodos[$idNodo] ?? null;

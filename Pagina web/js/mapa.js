@@ -191,12 +191,16 @@ function pintarLeyenda(puntos) {
   leyenda.onAdd = () => {
     const div = globalThis.L.DomUtil.create("div", "map-legend");
     div.setAttribute("aria-label", "Leyenda de calidad del aire");
-    div.innerHTML = Object.keys(ETIQUETA_CATEGORIA)
-      .map(
-        (categoria) =>
-          `<span><i style="background:${colores[categoria] || COLOR_POR_DEFECTO.sin_datos}"></i>${ETIQUETA_CATEGORIA[categoria]}</span>`
-      )
-      .join("");
+    div.innerHTML =
+      Object.keys(ETIQUETA_CATEGORIA)
+        .map(
+          (categoria) =>
+            `<span><i style="background:${colores[categoria] || COLOR_POR_DEFECTO.sin_datos}"></i>${ETIQUETA_CATEGORIA[categoria]}</span>`
+        )
+        .join("") +
+      (puntos.some((punto) => punto.origen === "oficial")
+        ? '<span class="legend-oficial"><i></i>Estación oficial</span>'
+        : "");
     globalThis.L.DomEvent.disableClickPropagation(div);
     return div;
   };
@@ -300,18 +304,25 @@ function pintarPuntos(puntos) {
   for (const punto of puntos) {
     const latitud = Number(punto.latitud);
     const longitud = Number(punto.longitud);
+    const oficial = punto.origen === "oficial";
     const marcador = globalThis.L.circleMarker([latitud, longitud], {
-      radius: radioMarcador(latitud, mapa.getZoom()),
-      color: "#ffffff",
-      weight: 3,
+      radius: radioMarcador(latitud, mapa.getZoom()) * (oficial ? 1.2 : 1),
+      color: oficial ? "#6c3bbf" : "#ffffff",
+      weight: oficial ? 4 : 3,
+      dashArray: oficial ? "3 2" : null,
       fillColor: punto.color || COLOR_POR_DEFECTO.sin_datos,
       fillOpacity: 1,
     });
     marcador._latitudPunto = latitud;
+    marcador._oficial = oficial;
     marcador.bindTooltip(
-      `<b>${escapar(punto.nombre)}</b><br>${escapar(punto.contaminante)}: ${escapar(punto.valor)} ${escapar(punto.unidad)}`
+      `<b>${escapar(punto.nombre)}</b><br>` +
+        `<small>${oficial ? "Estación oficial" : "Sensor portador"}</small><br>` +
+        `${escapar(punto.contaminante)}: ${escapar(punto.valor)} ${escapar(punto.unidad)}`
     );
-    marcador.on("click", () => cargarZona(punto.id_nodo));
+    marcador.on("click", () =>
+      oficial ? cargarEstacion(punto.id_estacion) : cargarZona(punto.id_nodo)
+    );
     marcador.addTo(capaMarcadores);
   }
 }
@@ -321,7 +332,7 @@ function ajustarTamanoMarcadores() {
   const zoom = mapa.getZoom();
   capaMarcadores.eachLayer((marcador) => {
     const lat = Number(marcador._latitudPunto ?? marcador.getLatLng()?.lat ?? CENTRO_GANDIA[0]);
-    marcador.setRadius(radioMarcador(lat, zoom));
+    marcador.setRadius(radioMarcador(lat, zoom) * (marcador._oficial ? 1.2 : 1));
   });
 }
 
@@ -395,8 +406,13 @@ function pintarZona(zona) {
   const bloqueGrafica =
     actual && zona.historial.length >= 2 ? graficaEvolucion(zona.historial, zona.unidad) : "";
 
+  const origen =
+    zona.origen === "oficial"
+      ? `Estación oficial${zona.fuente ? ` · ${zona.fuente}` : ""}`
+      : "Sensor portador";
+
   panel.innerHTML = `
-    <small>${escapar(zona.nombre)}</small>
+    <small>${escapar(zona.nombre)} · ${escapar(origen)}</small>
     <h2>${escapar(zona.contaminante)} · ${escapar(ubicacion)}</h2>
     ${bloqueActual}
     ${bloqueGrafica}`;
@@ -406,6 +422,15 @@ async function cargarZona(idNodo) {
   const resultado = await logicaProxy.obtenerDetalleZona(idNodo);
   if (!resultado.ok) {
     mostrarEstado(resultado.mensaje || "No se ha podido cargar la zona.");
+    return;
+  }
+  pintarZona(resultado.zona);
+}
+
+async function cargarEstacion(idEstacion) {
+  const resultado = await logicaProxy.obtenerDetalleEstacion(idEstacion);
+  if (!resultado.ok) {
+    mostrarEstado(resultado.mensaje || "No se ha podido cargar la estación.");
     return;
   }
   pintarZona(resultado.zona);

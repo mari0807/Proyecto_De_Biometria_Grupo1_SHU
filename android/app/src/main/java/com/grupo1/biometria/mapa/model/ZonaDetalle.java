@@ -17,6 +17,9 @@ public final class ZonaDetalle implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private final int idNodo;
+    private final String origen;
+    private final int idEstacion;
+    private final String fuente;
     private final String nombre;
     private final String estado;
     private final String contaminante;
@@ -29,7 +32,18 @@ public final class ZonaDetalle implements Serializable {
     /** -------------------- datos API --> ZonaDetalle -------------------- */
     public ZonaDetalle(int idNodo, String nombre, String estado, String contaminante, String unidad,
                        double latitud, double longitud, Medicion actual, List<Medicion> historial) {
+        this(idNodo, "portador", 0, "", nombre, estado, contaminante, unidad,
+                latitud, longitud, actual, historial);
+    }
+
+    /** Variante H1: estación oficial. */
+    public ZonaDetalle(int idNodo, String origen, int idEstacion, String fuente, String nombre,
+                       String estado, String contaminante, String unidad,
+                       double latitud, double longitud, Medicion actual, List<Medicion> historial) {
         this.idNodo = idNodo;
+        this.origen = origen == null ? "portador" : origen;
+        this.idEstacion = idEstacion;
+        this.fuente = fuente == null ? "" : fuente;
         this.nombre = nombre;
         this.estado = estado;
         this.contaminante = contaminante;
@@ -42,6 +56,22 @@ public final class ZonaDetalle implements Serializable {
 
     public int getIdNodo() {
         return idNodo;
+    }
+
+    public String getOrigen() {
+        return origen;
+    }
+
+    public boolean esOficial() {
+        return "oficial".equalsIgnoreCase(origen);
+    }
+
+    public int getIdEstacion() {
+        return idEstacion;
+    }
+
+    public String getFuente() {
+        return fuente;
     }
 
     public String getNombre() {

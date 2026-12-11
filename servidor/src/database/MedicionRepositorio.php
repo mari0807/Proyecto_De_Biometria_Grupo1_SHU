@@ -58,6 +58,131 @@ final class MedicionRepositorio implements RepositorioMediciones
         return $puntos;
     }
 
+    public function puntosOficiales(): array
+    {
+        $stmt = $this->pdo->query(
+            'SELECT e.id_estacion, e.nombre, e.fuente, e.latitud, e.longitud,
+                    m.valor, m.fecha_hora,
+                    c.nombre AS contaminante, c.unidad_medida AS unidad,
+                    u.categoria, u.color
+             FROM ESTACION_OFICIAL e
+             JOIN MEDICION_OFICIAL m ON m.id_medicion_oficial = (
+                   SELECT m2.id_medicion_oficial
+                   FROM MEDICION_OFICIAL m2
+                   WHERE m2.id_estacion = e.id_estacion
+                   ORDER BY m2.fecha_hora DESC, m2.id_medicion_oficial DESC
+                   LIMIT 1)
+             JOIN CONTAMINANTE c ON c.id_contaminante = m.id_contaminante
+             LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
+               AND m.valor >= u.valor_desde
+               AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
+             WHERE e.activa = TRUE
+             ORDER BY e.id_estacion ASC'
+        );
+        $filas = $stmt === false ? [] : $stmt->fetchAll();
+
+        $puntos = [];
+        foreach ($filas as $fila) {
+            $puntos[] = [
+                'origen' => 'oficial',
+                'id_estacion' => (int) $fila['id_estacion'],
+                'nombre' => (string) ($fila['nombre'] ?? ''),
+                'fuente' => (string) ($fila['fuente'] ?? ''),
+                'latitud' => (float) $fila['latitud'],
+                'longitud' => (float) $fila['longitud'],
+                'contaminante' => (string) $fila['contaminante'],
+                'unidad' => (string) $fila['unidad'],
+                'valor' => (float) $fila['valor'],
+                'categoria' => (string) ($fila['categoria'] ?? self::SIN_DATOS),
+                'color' => (string) ($fila['color'] ?? self::COLOR_SIN_DATOS),
+                'fecha_hora' => (string) $fila['fecha_hora'],
+            ];
+        }
+
+        return $puntos;
+    }
+
+    public function detalleEstacionOficial(int $idEstacion, int $limite): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id_estacion, nombre, fuente, latitud, longitud
+             FROM ESTACION_OFICIAL
+             WHERE id_estacion = ? AND activa = TRUE
+             LIMIT 1'
+        );
+        $stmt->execute([$idEstacion]);
+        $estacion = $stmt->fetch();
+        if ($estacion === false) {
+            return null;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT m.valor, m.fecha_hora, m.id_contaminante,
+                    c.nombre AS contaminante, c.unidad_medida AS unidad,
+                    u.categoria, u.color
+             FROM MEDICION_OFICIAL m
+             JOIN CONTAMINANTE c ON c.id_contaminante = m.id_contaminante
+             LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
+               AND m.valor >= u.valor_desde
+               AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
+             WHERE m.id_estacion = ?
+             ORDER BY m.fecha_hora DESC, m.id_medicion_oficial DESC
+             LIMIT 1'
+        );
+        $stmt->execute([$idEstacion]);
+        $ultima = $stmt->fetch();
+
+        $actual = null;
+        $historial = [];
+        $contaminante = '';
+        $unidad = '';
+        if ($ultima !== false) {
+            $contaminante = (string) $ultima['contaminante'];
+            $unidad = (string) $ultima['unidad'];
+            $actual = [
+                'valor' => (float) $ultima['valor'],
+                'categoria' => (string) ($ultima['categoria'] ?? self::SIN_DATOS),
+                'color' => (string) ($ultima['color'] ?? self::COLOR_SIN_DATOS),
+                'fecha_hora' => (string) $ultima['fecha_hora'],
+            ];
+
+            $limite = max(1, min($limite, 500));
+            $stmt = $this->pdo->prepare(
+                'SELECT m.fecha_hora, m.valor,
+                        u.categoria, u.color
+                 FROM MEDICION_OFICIAL m
+                 LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
+                   AND m.valor >= u.valor_desde
+                   AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
+                 WHERE m.id_estacion = ? AND m.id_contaminante = ?
+                 ORDER BY m.fecha_hora DESC, m.id_medicion_oficial DESC
+                 LIMIT ' . $limite
+            );
+            $stmt->execute([$idEstacion, (int) $ultima['id_contaminante']]);
+            $historial = [];
+            foreach (array_reverse($stmt->fetchAll()) as $fila) {
+                $historial[] = [
+                    'fecha_hora' => (string) $fila['fecha_hora'],
+                    'valor' => (float) $fila['valor'],
+                    'categoria' => (string) ($fila['categoria'] ?? self::SIN_DATOS),
+                    'color' => (string) ($fila['color'] ?? self::COLOR_SIN_DATOS),
+                ];
+            }
+        }
+
+        return [
+            'id_estacion' => (int) $estacion['id_estacion'],
+            'nombre' => (string) $estacion['nombre'],
+            'fuente' => (string) ($estacion['fuente'] ?? ''),
+            'latitud' => (float) $estacion['latitud'],
+            'longitud' => (float) $estacion['longitud'],
+            'contaminante' => $contaminante,
+            'unidad' => $unidad,
+            'actual' => $actual,
+            'historial' => $historial,
+        ];
+    }
+
     public function buscarNodo(int $idNodo): ?array
     {
         $stmt = $this->pdo->prepare(

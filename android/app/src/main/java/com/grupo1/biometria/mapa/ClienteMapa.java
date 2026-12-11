@@ -83,6 +83,16 @@ public final class ClienteMapa {
         }, callback::onError);
     }
 
+    /** -------------------- idEstacion:N, callback --> GET /api/mapa/estacion/{id} -------------------- */
+    public void estacion(int idEstacion, ZonaCallback callback) {
+        ejecutar(() -> {
+            String texto = peticion("GET", urlBase + "/api/mapa/estacion/" + idEstacion, null);
+            validarRespuesta(texto, "No se ha podido cargar la estación.");
+            ZonaDetalle zona = MapaJson.zona(texto);
+            principal.post(() -> callback.onExito(zona));
+        }, callback::onError);
+    }
+
     /** -------------------- () --> () -------------------- */
     public void cerrar() {
         executor.shutdownNow();
