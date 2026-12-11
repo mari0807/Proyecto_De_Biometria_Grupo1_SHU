@@ -131,6 +131,31 @@
             android:visibility="gone"
             tools:text="Resumen" />
 
+        <LinearLayout
+            android:id="@+id/informe_contaminante_wrap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/informes_contaminante"
+                android:textColor="@color/ink"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/informe_contaminante"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:spinnerMode="dropdown" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/informe_titulo_grafico"
             android:layout_width="wrap_content"

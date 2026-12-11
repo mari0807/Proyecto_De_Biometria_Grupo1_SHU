@@ -334,6 +334,8 @@
     <string name="informes_desde_hora">Desde (AAAA-MM-DD HH:MM)</string>
     <string name="informes_hasta_hora">Hasta (AAAA-MM-DD HH:MM)</string>
     <string name="informes_grafico">Evoluci?n de mediciones</string>
+    <string name="informes_contaminante">Contaminante</string>
+    <string name="informes_grafico_fmt">Evolucion · %1$s (%2$s)</string>
     <string name="informes_listado">Listado de mediciones</string>
     <string name="informes_exportar_pdf">Exportar PDF</string>
     <string name="informes_pdf_incluir_lista">Incluir lista</string>
