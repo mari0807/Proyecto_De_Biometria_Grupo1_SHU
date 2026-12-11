@@ -107,6 +107,22 @@ function renderInforme({ ajustarVista = false } = {}) {
  pintarTabla(mediciones);
  pintarGrafico(mediciones);
  pintarPuntosMedicion(mediciones, { ajustarVista });
+ actualizarMensajeInforme();
+}
+
+function actualizarMensajeInforme() {
+ if (!ultimo) return;
+ const f = ultimo.filtros || {};
+ const nombre = selectContaminante?.value || "";
+ const total = (ultimo.mediciones || []).length;
+ const rango = (f.desde || f.hasta) ? `del ${f.desde || "?"} al ${f.hasta || "?"}` : "del periodo seleccionado";
+ mostrar(
+  msg,
+  total
+   ? `Informe ${rango}: ${total} mediciones de ${nombre}.`
+   : `Sin mediciones ${rango} de ${nombre}.`,
+  total > 0
+ );
 }
 
 function escapar(texto) {
@@ -636,12 +652,6 @@ async function generar() {
   if (resultado) resultado.hidden = false;
   actualizarSelectorContaminantes(todas, preferido);
   renderInforme({ ajustarVista: true });
-  const mediciones = ultimo.mediciones;
-  const contaminante = selectContaminante?.value || "";
-  const msgOk = todas.length === 0
-   ? `Sin mediciones del ${desdeDia} al ${hastaDia} en esa zona.`
-   : `Informe del ${desdeDia} al ${hastaDia}: ${mediciones.length} mediciones de ${contaminante}.`;
-  mostrar(msg, msgOk, mediciones.length > 0);
   resultado?.scrollIntoView({ behavior: "smooth", block: "start" });
  } catch (err) {
   const detalle = err && typeof err === "object" && "message" in err ? String(err.message) : "";
