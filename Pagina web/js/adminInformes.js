@@ -26,6 +26,7 @@ const tbody = document.querySelector("#informe-tbody");
 const totalEl = document.querySelector("#informe-total");
 const chart = document.querySelector("#informe-chart");
 const chartVacio = document.querySelector("#informe-chart-vacio");
+const selectContaminante = document.querySelector("#informe-contaminante");
 const chkLista = document.querySelector("#informe-pdf-lista");
 const chkDiagrama = document.querySelector("#informe-pdf-diagrama");
 
@@ -34,7 +35,7 @@ let marcador = null;
 let circulo = null;
 let capaMediciones = null;
 let punto = null; // {lat, lon}
-let ultimo = null; // {filtros, resumen, mediciones}
+let ultimo = null; // {filtros, todas, resumen, mediciones}
 let buscarTimer = null;
 let buscarSeq = 0;
 let previewTimer = null;
@@ -46,6 +47,66 @@ function mostrar(el, texto, ok = false) {
  if (!texto) return;
  el.className = `form-message ${ok ? "ok" : "error"}`;
  el.textContent = texto;
+}
+
+function contaminantesDisponibles(mediciones) {
+ const vistos = new Map();
+ (mediciones || []).forEach((m) => {
+  const nombre = String(m.contaminante || "").trim();
+  if (!nombre) return;
+  if (!vistos.has(nombre)) {
+   vistos.set(nombre, String(m.unidad || "").trim());
+  }
+ });
+ return [...vistos.entries()].map(([nombre, unidad]) => ({ nombre, unidad }));
+}
+
+function actualizarSelectorContaminantes(mediciones, preferido = "") {
+ if (!selectContaminante) return;
+ const opciones = contaminantesDisponibles(mediciones);
+ const anterior = preferido || selectContaminante.value;
+ selectContaminante.innerHTML = opciones
+  .map((c) => `<option value="${escapar(c.nombre)}">${escapar(c.nombre)}${c.unidad ? ` (${escapar(c.unidad)})` : ""}</option>`)
+  .join("");
+ const elegido = opciones.some((c) => c.nombre === anterior)
+  ? anterior
+  : (opciones[0]?.nombre || "");
+ selectContaminante.value = elegido;
+ selectContaminante.disabled = opciones.length === 0;
+}
+
+function medicionesFiltradas() {
+ if (!ultimo) return [];
+ const nombre = selectContaminante?.value || "";
+ return (ultimo.todas || []).filter((m) => String(m.contaminante || "") === nombre);
+}
+
+function resumenMediciones(mediciones) {
+ const valores = (mediciones || [])
+  .map((m) => Number(m.valor))
+  .filter((v) => Number.isFinite(v));
+ return {
+  total: mediciones.length,
+  sensores: new Set(mediciones.map((m) => m.id_nodo)).size,
+  usuarios: new Set(mediciones.map((m) => m.id_usuario).filter((id) => id != null)).size,
+  valor_medio: valores.length
+   ? Math.round((valores.reduce((a, b) => a + b, 0) / valores.length) * 100) / 100
+   : null,
+  valor_min: valores.length ? Math.min(...valores) : null,
+  valor_max: valores.length ? Math.max(...valores) : null,
+ };
+}
+
+function renderInforme({ ajustarVista = false } = {}) {
+ if (!ultimo) return;
+ const mediciones = medicionesFiltradas();
+ const resumen = resumenMediciones(mediciones);
+ ultimo.mediciones = mediciones;
+ ultimo.resumen = resumen;
+ pintarResumen(resumen, ultimo.filtros, mediciones);
+ pintarTabla(mediciones);
+ pintarGrafico(mediciones);
+ pintarPuntosMedicion(mediciones, { ajustarVista });
 }
 
 function escapar(texto) {
@@ -367,15 +428,17 @@ function colorCategoria(color, cat) {
  return map[cat] || "#95A5A6";
 }
 
-function pintarResumen(resumen, filtros) {
+function pintarResumen(resumen, filtros, mediciones = []) {
  if (!resumenEl) return;
  if (!resumen) { resumenEl.innerHTML = ""; return; }
  const rango = filtros?.desde || filtros?.hasta
   ? `${filtros?.desde || "?"} → ${filtros?.hasta || "?"}`
   : "Sin límite de fechas";
- const medio = resumen.valor_medio === null || resumen.valor_medio === undefined ? "-" : Number(resumen.valor_medio).toFixed(2);
- const min = resumen.valor_min === null || resumen.valor_min === undefined ? "-" : Number(resumen.valor_min).toFixed(2);
- const max = resumen.valor_max === null || resumen.valor_max === undefined ? "-" : Number(resumen.valor_max).toFixed(2);
+ const unidad = String(mediciones[0]?.unidad || "").trim();
+ const sufijo = unidad ? ` ${unidad}` : "";
+ const medio = resumen.valor_medio === null || resumen.valor_medio === undefined ? "-" : `${Number(resumen.valor_medio).toFixed(2)}${sufijo}`;
+ const min = resumen.valor_min === null || resumen.valor_min === undefined ? "-" : `${Number(resumen.valor_min).toFixed(2)}${sufijo}`;
+ const max = resumen.valor_max === null || resumen.valor_max === undefined ? "-" : `${Number(resumen.valor_max).toFixed(2)}${sufijo}`;
  resumenEl.innerHTML = `
   <div class="informe-stat"><span class="informe-stat-label">Mediciones</span><strong class="informe-stat-value">${resumen.total ?? 0}</strong></div>
   <div class="informe-stat"><span class="informe-stat-label">Sensores</span><strong class="informe-stat-value">${resumen.sensores ?? "-"}</strong></div>
@@ -423,26 +486,12 @@ async function borrarMedicion(idMedicion) {
  mostrar(msg, resultado.mensaje || "Medición eliminada.", true);
  if (!ultimo) return;
 
- const mediciones = (ultimo.mediciones || []).filter(
+ const preferido = selectContaminante?.value || "";
+ ultimo.todas = (ultimo.todas || []).filter(
   (m) => Number(m.id_medicion) !== idMedicion
  );
- const valores = mediciones.map((m) => Number(m.valor)).filter((v) => Number.isFinite(v));
- const resumen = {
-  ...(ultimo.resumen || {}),
-  total: mediciones.length,
-  valor_medio: valores.length ? valores.reduce((a, b) => a + b, 0) / valores.length : null,
-  valor_min: valores.length ? Math.min(...valores) : null,
-  valor_max: valores.length ? Math.max(...valores) : null,
-  sensores: new Set(mediciones.map((m) => m.id_nodo)).size,
-  usuarios: new Set(mediciones.map((m) => m.id_usuario).filter((id) => id != null)).size,
- };
- ultimo.mediciones = mediciones;
- ultimo.resumen = resumen;
-
- pintarTabla(mediciones);
- pintarResumen(resumen, ultimo.filtros);
- pintarGrafico(mediciones);
- pintarPuntosMedicion(mediciones, { ajustarVista: false });
+ actualizarSelectorContaminantes(ultimo.todas, preferido);
+ renderInforme();
 }
 
 function pintarGrafico(mediciones) {
@@ -465,9 +514,16 @@ function pintarGrafico(mediciones) {
  }
  if (chartVacio) chartVacio.hidden = true;
 
- const pad = { l: 52, r: 20, t: 20, b: 40 };
+ const pad = { l: 52, r: 20, t: 24, b: 40 };
  const iw = W - pad.l - pad.r;
  const ih = H - pad.t - pad.b;
+ const contaminante = String(datos[0]?.contaminante || "").trim();
+ const unidad = String(datos[0]?.unidad || "").trim();
+ if (contaminante) {
+  ctx.fillStyle = "#365264";
+  ctx.font = "bold 12px DM Sans, sans-serif";
+  ctx.fillText(`${contaminante}${unidad ? ` (${unidad})` : ""}`, pad.l, 14);
+ }
  const valores = datos.map((d) => Number(d.valor));
  let min = Math.min(...valores);
  let max = Math.max(...valores);
@@ -533,13 +589,6 @@ function pintarGrafico(mediciones) {
   ctx.stroke();
  });
 
- // unidad
- const unidad = datos.find((d) => d.unidad)?.unidad || "";
- if (unidad) {
-  ctx.fillStyle = "#5b6d79";
-  ctx.font = "12px DM Sans, sans-serif";
-  ctx.fillText(unidad, pad.l + 6, pad.t + 12);
- }
 }
 
 async function generar() {
@@ -577,31 +626,21 @@ async function generar() {
    return;
   }
   // Seguridad: solo mediciones cuyo día cae dentro del rango elegido.
-  const mediciones = (r.mediciones || []).filter((m) => {
+  const todas = (r.mediciones || []).filter((m) => {
    const dia = String(m.fecha_hora || "").slice(0, 10);
    return dia >= desdeDia && dia <= hastaDia;
   });
   const filtros = { ...(r.filtros || {}), desde: desdeDia, hasta: hastaDia, desde_hora: desde, hasta_hora: hasta };
-  const valores = mediciones.map((m) => Number(m.valor)).filter((v) => Number.isFinite(v));
-  const nodos = new Set(mediciones.map((m) => m.id_nodo));
-  const usuarios = new Set(mediciones.map((m) => m.id_usuario).filter((id) => id != null));
-  const resumen = {
-   total: mediciones.length,
-   sensores: nodos.size,
-   usuarios: usuarios.size,
-   valor_medio: valores.length ? Math.round((valores.reduce((a, b) => a + b, 0) / valores.length) * 100) / 100 : null,
-   valor_min: valores.length ? Math.min(...valores) : null,
-   valor_max: valores.length ? Math.max(...valores) : null,
-  };
-  ultimo = { filtros, resumen, mediciones };
+  const preferido = selectContaminante?.value || "";
+  ultimo = { filtros, todas, resumen: null, mediciones: [] };
   if (resultado) resultado.hidden = false;
-  pintarResumen(resumen, filtros);
-  pintarTabla(mediciones);
-  pintarGrafico(mediciones);
-  pintarPuntosMedicion(mediciones, { ajustarVista: true });
-  const msgOk = mediciones.length === 0
+  actualizarSelectorContaminantes(todas, preferido);
+  renderInforme({ ajustarVista: true });
+  const mediciones = ultimo.mediciones;
+  const contaminante = selectContaminante?.value || "";
+  const msgOk = todas.length === 0
    ? `Sin mediciones del ${desdeDia} al ${hastaDia} en esa zona.`
-   : `Informe del ${desdeDia} al ${hastaDia}: ${mediciones.length} mediciones.`;
+   : `Informe del ${desdeDia} al ${hastaDia}: ${mediciones.length} mediciones de ${contaminante}.`;
   mostrar(msg, msgOk, mediciones.length > 0);
   resultado?.scrollIntoView({ behavior: "smooth", block: "start" });
  } catch (err) {
@@ -645,6 +684,9 @@ function construirPdf() {
   const medio = resumen.valor_medio == null ? "-" : Number(resumen.valor_medio).toFixed(2);
   const min = resumen.valor_min == null ? "-" : Number(resumen.valor_min).toFixed(2);
   const max = resumen.valor_max == null ? "-" : Number(resumen.valor_max).toFixed(2);
+  const cont = String(meds[0]?.contaminante || "").trim();
+  const unidad = String(meds[0]?.unidad || "").trim();
+  const etiquetaContaminante = cont ? `${cont}${unidad ? ` (${unidad})` : ""}` : "Sin contaminante";
 
   const jsPDF = window.jspdf?.jsPDF;
   if (!jsPDF) {
@@ -655,8 +697,8 @@ function construirPdf() {
     const chartImg = (incluirDiagrama && chart) ? chart.toDataURL("image/png") : "";
     win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe mediciones</title>
     <style>body{font-family:Arial,sans-serif;margin:24px;color:#1f2d3a}h1{color:#183a5a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #dbe7ee;padding:6px;text-align:left}th{background:#f2f8fb}.chart{max-width:100%;border:1px solid #dbe7ee}</style></head>
-    <body><h1>Informe de mediciones por zona y fecha</h1><p>Centro: ${escapar(centro)} | Radio: ${escapar(radio)} | Periodo: ${escapar(rango)}</p><p>Total: ${resumen.total ?? meds.length} | Sensores: ${resumen.sensores ?? "-"} | Usuarios: ${resumen.usuarios ?? "-"} | Media: ${medio} | Min: ${min} | Max: ${max}</p>
-    ${incluirDiagrama && chartImg ? `<h2>Evolución</h2><img class="chart" src="${chartImg}">` : ""}
+    <body><h1>Informe de mediciones por zona y fecha</h1><p>Centro: ${escapar(centro)} | Radio: ${escapar(radio)} | Periodo: ${escapar(rango)} | Contaminante: ${escapar(etiquetaContaminante)}</p><p>Total: ${resumen.total ?? meds.length} | Sensores: ${resumen.sensores ?? "-"} | Usuarios: ${resumen.usuarios ?? "-"} | Media: ${medio} | Min: ${min} | Max: ${max}</p>
+    ${incluirDiagrama && chartImg ? `<h2>Evolución · ${escapar(etiquetaContaminante)}</h2><img class="chart" src="${chartImg}">` : ""}
     ${incluirLista ? `<h2>Listado</h2><table><thead><tr><th>Fecha y hora</th><th>Sensor</th><th>Usuario</th><th>Contaminante</th><th>Valor</th><th>Calidad</th><th>Ubicación</th><th>Distancia</th></tr></thead><tbody>${filas}</tbody></table>` : ""}
     </body></html>`);
     win.document.close(); win.focus(); setTimeout(()=>win.print(),350);
@@ -676,7 +718,7 @@ function construirPdf() {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(90, 109, 122);
-  doc.text(`QueAire - Generado el ${new Date().toLocaleString("es-ES")}`, margin, y);
+  doc.text(`QueAire - Generado el ${new Date().toLocaleString("es-ES")} - ${etiquetaContaminante}`, margin, y);
   y += 7;
 
   // resumen
@@ -709,7 +751,7 @@ function construirPdf() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     doc.setTextColor(24, 58, 90);
-    doc.text("Evolucion de mediciones", margin, y);
+    doc.text(`Evolucion - ${etiquetaContaminante}`, margin, y);
     y += 4;
     if (chart) {
       const img = chart.toDataURL("image/png");
@@ -803,6 +845,7 @@ function iniciar() {
  desdeInput?.addEventListener("input", onFecha);
  hastaInput?.addEventListener("input", onFecha);
  btnGenerar?.addEventListener("click", () => { void generar(); });
+ selectContaminante?.addEventListener("change", () => renderInforme());
  btnPdf?.addEventListener("click", construirPdf);
  buscarBtn?.addEventListener("click", () => { void buscarUbicacion(buscarInput?.value); });
  buscarInput?.addEventListener("keydown", (e) => {

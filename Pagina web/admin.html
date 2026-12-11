@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <link rel="stylesheet" href="admin.css?v=17">
+    <link rel="stylesheet" href="admin.css?v=18">
     <link rel="stylesheet" href="interaccion.css">
     <link rel="stylesheet" href="notificaciones.css">
   </head>
@@ -500,6 +500,10 @@
             <div class="informe-bloque">
               <div class="panel-heading">
                 <div><p class="section-kicker">EVOLUCIÓN</p><h3 class="informe-subtitulo">Diagrama de calidad del aire en la zona</h3></div>
+                <div class="informe-selector-contaminante">
+                  <label for="informe-contaminante">Contaminante</label>
+                  <select id="informe-contaminante"></select>
+                </div>
               </div>
               <div class="informe-chart-wrap">
                 <canvas id="informe-chart" class="informe-chart" height="280"></canvas>
@@ -591,7 +595,8 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script type="module" src="js/adminAcceso.js?v=16"></script>
+    <script type="module" src="js/adminAcceso.js?v=17"></script>
     <script type="module" src="js/notificaciones.js"></script>
   </body>
 </html>
+

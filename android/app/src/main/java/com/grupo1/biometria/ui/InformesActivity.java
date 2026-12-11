@@ -9,10 +9,13 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -37,9 +40,12 @@ import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Overlay;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * --------------------
@@ -58,6 +64,8 @@ public class InformesActivity extends AppCompatActivity {
     private EditText campoHasta;
     private TextView estado;
     private TextView resumen;
+    private LinearLayout contaminanteWrap;
+    private Spinner selectorContaminante;
     private TextView tituloGrafico;
     private GraficoInformeView grafico;
     private TextView tituloLista;
@@ -66,6 +74,9 @@ public class InformesActivity extends AppCompatActivity {
 
     private ClienteInformes cliente;
     private SeleccionOverlay seleccionOverlay;
+    private List<MedicionInforme> medicionesTodas = new ArrayList<>();
+    private InformeResultado ultimoInforme;
+    private boolean actualizandoContaminante;
 
     private double puntoLat = 38.9667;
     private double puntoLon = -0.1833;
@@ -92,10 +103,24 @@ public class InformesActivity extends AppCompatActivity {
         campoHasta = findViewById(R.id.informe_hasta);
         estado = findViewById(R.id.informe_estado);
         resumen = findViewById(R.id.informe_resumen);
+        contaminanteWrap = findViewById(R.id.informe_contaminante_wrap);
+        selectorContaminante = findViewById(R.id.informe_contaminante);
         tituloGrafico = findViewById(R.id.informe_titulo_grafico);
         grafico = findViewById(R.id.informe_grafico);
         tituloLista = findViewById(R.id.informe_titulo_lista);
         lista = findViewById(R.id.informe_lista);
+        selectorContaminante.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (!actualizandoContaminante) {
+                    renderInforme();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
         btnGenerar = findViewById(R.id.btn_generar_informe);
 
         // Configurar mapa osmdroid
@@ -173,6 +198,9 @@ public class InformesActivity extends AppCompatActivity {
 
         btnGenerar.setEnabled(false);
         mostrarEstado("Generando informe...");
+        ultimoInforme = null;
+        medicionesTodas = new ArrayList<>();
+        contaminanteWrap.setVisibility(View.GONE);
         resumen.setVisibility(View.GONE);
         tituloGrafico.setVisibility(View.GONE);
         grafico.setVisibility(View.GONE);
@@ -189,9 +217,12 @@ public class InformesActivity extends AppCompatActivity {
                     return;
                 }
                 mostrarEstado(r.mensaje);
-                mostrarResumen(r);
-                mostrarGrafico(r.mediciones);
-                mostrarLista(r.mediciones);
+                ultimoInforme = r;
+                medicionesTodas = r.mediciones == null
+                        ? new ArrayList<>()
+                        : new ArrayList<>(r.mediciones);
+                poblarContaminantes();
+                renderInforme();
             }
 
             @Override
@@ -207,19 +238,94 @@ public class InformesActivity extends AppCompatActivity {
         });
     }
 
+    private void poblarContaminantes() {
+        Set<String> nombres = new LinkedHashSet<>();
+        for (MedicionInforme m : medicionesTodas) {
+            if (m != null && m.contaminante != null && !m.contaminante.trim().isEmpty()) {
+                nombres.add(m.contaminante.trim());
+            }
+        }
+        String anterior = selectorContaminante.getSelectedItem() == null
+                ? ""
+                : String.valueOf(selectorContaminante.getSelectedItem());
+        actualizandoContaminante = true;
+        ArrayAdapter<String> adaptador = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                new ArrayList<>(nombres)
+        );
+        adaptador.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        selectorContaminante.setAdapter(adaptador);
+        int indice = 0;
+        if (nombres.contains(anterior)) {
+            indice = new ArrayList<>(nombres).indexOf(anterior);
+        }
+        selectorContaminante.setSelection(indice);
+        actualizandoContaminante = false;
+        contaminanteWrap.setVisibility(nombres.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void renderInforme() {
+        if (ultimoInforme == null) {
+            return;
+        }
+        String contaminante = selectorContaminante.getSelectedItem() == null
+                ? ""
+                : String.valueOf(selectorContaminante.getSelectedItem());
+        List<MedicionInforme> filtradas = new ArrayList<>();
+        for (MedicionInforme m : medicionesTodas) {
+            if (m != null && contaminante.equals(m.contaminante)) {
+                filtradas.add(m);
+            }
+        }
+
+        double suma = 0.0;
+        double minimo = Double.MAX_VALUE;
+        double maximo = -Double.MAX_VALUE;
+        for (MedicionInforme m : filtradas) {
+            suma += m.valor;
+            minimo = Math.min(minimo, m.valor);
+            maximo = Math.max(maximo, m.valor);
+        }
+        Double medio = filtradas.isEmpty() ? null : suma / filtradas.size();
+        Double min = filtradas.isEmpty() ? null : minimo;
+        Double max = filtradas.isEmpty() ? null : maximo;
+        InformeResultado resultado = new InformeResultado(
+                true,
+                ultimoInforme.mensaje,
+                filtradas.size(),
+                medio,
+                min,
+                max,
+                filtradas
+        );
+        mostrarResumen(resultado);
+        mostrarGrafico(filtradas, contaminante);
+        mostrarLista(filtradas);
+    }
+
     private void mostrarResumen(InformeResultado r) {
         String medio = r.valorMedio == null ? "-" : String.format(Locale.getDefault(), "%.2f", r.valorMedio);
         String min = r.valorMin == null ? "-" : String.format(Locale.getDefault(), "%.2f", r.valorMin);
         String max = r.valorMax == null ? "-" : String.format(Locale.getDefault(), "%.2f", r.valorMax);
-        resumen.setText(getString(R.string.informes_resumen_fmt, r.total, medio, min, max));
+        String unidad = r.mediciones == null || r.mediciones.isEmpty()
+                ? ""
+                : String.valueOf(r.mediciones.get(0).unidad == null ? "" : r.mediciones.get(0).unidad);
+        String texto = getString(R.string.informes_resumen_fmt, r.total, medio, min, max);
+        if (!unidad.trim().isEmpty()) {
+            texto = texto + " · " + unidad;
+        }
+        resumen.setText(texto);
         resumen.setVisibility(View.VISIBLE);
     }
 
-    private void mostrarGrafico(List<MedicionInforme> mediciones) {
+    private void mostrarGrafico(List<MedicionInforme> mediciones, String contaminante) {
         if (mediciones == null || mediciones.isEmpty()) {
             tituloGrafico.setVisibility(View.GONE);
             grafico.setVisibility(View.GONE);
         } else {
+            String unidad = mediciones.get(0).unidad == null ? "" : mediciones.get(0).unidad;
+            tituloGrafico.setText(getString(R.string.informes_grafico_fmt, contaminante, unidad));
             tituloGrafico.setVisibility(View.VISIBLE);
             grafico.setVisibility(View.VISIBLE);
             grafico.setDatos(mediciones);
