@@ -60,6 +60,7 @@ public final class SeguimientoSensorService extends Service {
 
     private static final String CANAL = "seguimiento_sensor";
     private static final int NOTIFICACION_ID = 4101;
+    private static volatile boolean enEjecucion;
     private static final long ESCANEO_MS = 10000L;
     private static final long PAUSA_MS = 5000L;
     private static final long ENVIO_MS = 5000L;
@@ -115,7 +116,7 @@ public final class SeguimientoSensorService extends Service {
     };
 
     public static boolean estaActivo(Context contexto) {
-        return preferencias(contexto).getBoolean(CLAVE_ACTIVO, false);
+        return enEjecucion && preferencias(contexto).getBoolean(CLAVE_ACTIVO, false);
     }
 
     public static void iniciar(Context contexto, String uuid, int major, String nombre) {
@@ -125,6 +126,7 @@ public final class SeguimientoSensorService extends Service {
                 .putInt(CLAVE_MAJOR, major)
                 .putString(CLAVE_NOMBRE, nombre)
                 .apply();
+        enEjecucion = true;
         Intent intent = new Intent(contexto, SeguimientoSensorService.class)
                 .setAction(ACCION_INICIAR)
                 .putExtra(EXTRA_UUID, uuid)
@@ -134,6 +136,7 @@ public final class SeguimientoSensorService extends Service {
     }
 
     public static void detener(Context contexto) {
+        enEjecucion = false;
         preferencias(contexto).edit().putBoolean(CLAVE_ACTIVO, false).apply();
         contexto.stopService(new Intent(contexto, SeguimientoSensorService.class));
     }
@@ -206,6 +209,7 @@ public final class SeguimientoSensorService extends Service {
 
         if (!iniciado) {
             iniciado = true;
+            enEjecucion = true;
             iniciarForeground();
             principal.post(tareaEnvio);
             iniciarEscaner();
@@ -438,6 +442,7 @@ public final class SeguimientoSensorService extends Service {
         }
         preferencias(this).edit().putBoolean(CLAVE_ACTIVO, false).apply();
         iniciado = false;
+        enEjecucion = false;
         stopForeground(STOP_FOREGROUND_REMOVE);
         if (avisarSesion) {
             Notification aviso = new NotificationCompat.Builder(this, CANAL)
