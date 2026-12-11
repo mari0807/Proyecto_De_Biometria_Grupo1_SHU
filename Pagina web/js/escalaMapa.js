@@ -1,8 +1,8 @@
 const RADIO_TIERRA_M = 6378137;
 /** Marcador del nodo: 30 m reales (alineado con PuntosOverlay Android). */
 const METROS_REFERENCIA = 30;
-/** Halo de interpolación / calor: 40 m reales (rango H15 20-50 m). */
-const METROS_INTERPOLACION = 40;
+/** Halo de interpolación / calor: 50 m reales (rango H15 20-50 m). */
+const METROS_INTERPOLACION = 50;
 const TAMANO_TESELA = 256;
 
 /** metros, latitud, zoom --> pixeles (Web Mercator) */

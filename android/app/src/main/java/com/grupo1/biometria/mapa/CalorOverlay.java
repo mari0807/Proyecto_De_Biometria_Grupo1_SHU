@@ -19,34 +19,23 @@ import java.util.List;
 /**
  * --------------------
  * CD: CalorOverlay = ( puntos: [ PuntoMapa ] --> capa: Overlay )
- * CC: H15-T3. El halo de cada nodo parte de un radio real de {@link #RADIO_METROS}
- *     (20-50 m de referencia) y se amplía con un factor visual para que los
- *     datos se lean mejor a zoom de ciudad. Se convierte a píxeles según el
- *     zoom con {@link Escala}, con un mínimo en dp para no desaparecer.
+ * CC: H15-T3. El halo de cada nodo representa un radio real de
+ *     {@link #RADIO_METROS} sobre el terreno y se convierte a píxeles según el
+ *     zoom con {@link Escala}. No hay tamaño fijo: al alejar el mapa el halo
+ *     se reduce igual que la distancia real.
  * GR: La lista se copia al asignarla; el dibujo ocurre solo en el hilo de la UI.
  * --------------------
  */
 public final class CalorOverlay extends Overlay {
 
     /** Radio de influencia de cada nodo, en metros reales (H15-T3: 20-50 m). */
-    public static final double RADIO_METROS = 40.0;
+    public static final double RADIO_METROS = 50.0;
 
-    /** Ampliación visual del halo para que los datos se lean a zoom de ciudad. */
-    static final float FACTOR_HALO_VISUAL = 2.4f;
-
-    /**
-     * Suelo en dp: a zoom de ciudad 40 m ocupan ~2 px y el halo desaparecería.
-     * A partir de zoom alto el radio ya respeta {@link #RADIO_METROS}.
-     */
-    private static final float RADIO_MINIMO_DP = 22f;
-
-    private final float densidad;
     private final Paint pintura = new Paint();
     private List<PuntoMapa> puntos = new ArrayList<>();
 
     /** -------------------- contexto --> CalorOverlay -------------------- */
     public CalorOverlay(Context contexto) {
-        densidad = contexto.getResources().getDisplayMetrics().density;
         pintura.setAntiAlias(true);
     }
 
@@ -57,16 +46,14 @@ public final class CalorOverlay extends Overlay {
 
     /**
      * --------------------
-     * lat: R, zoom: R, densidad: R --> radio: R
+     * lat: R, zoom: R --> radio: R
      * --------------------
      *
-     * Radio en p├¡xeles que representan {@link #RADIO_METROS} metros reales a la
-     * latitud y zoom actuales. Se acota por abajo para no desaparecer.
+     * Radio en píxeles que representan {@link #RADIO_METROS} metros reales a la
+     * latitud y zoom actuales. Escala siempre con el zoom: no hay suelo fijo.
      */
-    public static float radioPixeles(double latitud, double zoom, float densidad) {
-        float calculado = Escala.metrosAPixeles(latitud, zoom, RADIO_METROS)
-                * FACTOR_HALO_VISUAL;
-        return Math.max(calculado, RADIO_MINIMO_DP * densidad);
+    public static float radioPixeles(double latitud, double zoom) {
+        return Escala.metrosAPixeles(latitud, zoom, RADIO_METROS);
     }
 
     /** -------------------- canvas, mapa, sombra --> () -------------------- */
@@ -85,7 +72,7 @@ public final class CalorOverlay extends Overlay {
             int azul = Color.blue(color);
             int alfa = (int) Math.round(255 * Paleta.intensidad(punto.getCategoria()));
 
-            float radio = radioPixeles(punto.getLatitud(), zoom, densidad);
+            float radio = radioPixeles(punto.getLatitud(), zoom);
             RadialGradient degradado = new RadialGradient(
                     pixel.x, pixel.y, radio,
                     new int[]{
