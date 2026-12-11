@@ -71,7 +71,7 @@ public class MapaJsonTest {
                 + "\"valor\":610,\"categoria\":\"buena\",\"color\":\"\","
                 + "\"fecha_hora\":\"2026-11-19 16:00:00\"}]}";
 
-        assertEquals("#2ECC71", MapaJson.puntos(json).get(0).getColor());
+        assertEquals("#1E8449", MapaJson.puntos(json).get(0).getColor());
     }
 
     @Test

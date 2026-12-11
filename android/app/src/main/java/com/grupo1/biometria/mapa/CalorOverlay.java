@@ -28,8 +28,8 @@ import java.util.List;
  */
 public final class CalorOverlay extends Overlay {
 
-    /** Radio de influencia de cada nodo, en metros reales (H15-T3: 20-50 m). */
-    public static final double RADIO_METROS = 50.0;
+    /** Radio de influencia visual del nodo, en metros reales. */
+    public static final double RADIO_METROS = 500.0;
 
     private final Paint pintura = new Paint();
     private List<PuntoMapa> puntos = new ArrayList<>();

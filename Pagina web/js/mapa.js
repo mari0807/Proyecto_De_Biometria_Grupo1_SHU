@@ -1,5 +1,5 @@
 import { logicaProxy } from "./logicaProxy.js";
-import { distanciaMetros, pixelesInterpolacion, pixelesReferencia } from "./escalaMapa.js?v=2";
+import { distanciaMetros, pixelesInterpolacion, pixelesReferencia } from "./escalaMapa.js?v=4";
 
 const CENTRO_GANDIA = [38.9748, -0.1745];
 const ZOOM_INICIAL = 13;
@@ -11,7 +11,7 @@ const RADIO_MARCADOR_MAX_PX = 28;
 const RADIO_CALOR_MIN_PX = 1;
 
 const COLOR_POR_DEFECTO = {
-  buena: "#70b83e",
+  buena: "#1E8449",
   moderada: "#edae35",
   mala: "#e26571",
   muy_mala: "#c0392b",
@@ -29,7 +29,7 @@ const ETIQUETA_CATEGORIA = {
 const SEVERIDAD = { buena: 0, moderada: 0.5, mala: 0.75, muy_mala: 1 };
 
 const ESCALA_CALOR = [
-  { s: 0, rgb: [112, 184, 62] },
+  { s: 0, rgb: [30, 132, 73] },
   { s: 0.5, rgb: [237, 174, 53] },
   { s: 0.75, rgb: [230, 126, 34] },
   { s: 1, rgb: [192, 57, 43] },
@@ -486,4 +486,6 @@ async function iniciar() {
 
 botonUbicacion?.addEventListener("click", solicitarUbicacion);
 iniciar();
+
+
 

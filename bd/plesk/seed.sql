@@ -59,19 +59,19 @@ ON DUPLICATE KEY UPDATE
 -- 4) UMBRALES DE CALIDAD (4 categorias por contaminante)
 -- ----------------------------------------------------------------------------
 INSERT INTO UMBRAL (id_contaminante, categoria, valor_desde, valor_hasta, color) VALUES
-  (1, 'buena',       0.000, 1000.000, '#2ECC71'),
+  (1, 'buena',       0.000, 1000.000, '#1E8449'),
   (1, 'moderada', 1000.000, 1500.000, '#F1C40F'),
   (1, 'mala',     1500.000, 2000.000, '#E67E22'),
   (1, 'muy_mala', 2000.000,     NULL, '#E74C3C'),
-  (2, 'buena',       0.000,   15.000, '#2ECC71'),
+  (2, 'buena',       0.000,   15.000, '#1E8449'),
   (2, 'moderada',   15.000,   35.000, '#F1C40F'),
   (2, 'mala',       35.000,   75.000, '#E67E22'),
   (2, 'muy_mala',   75.000,     NULL, '#E74C3C'),
-  (3, 'buena',       0.000,   40.000, '#2ECC71'),
+  (3, 'buena',       0.000,   40.000, '#1E8449'),
   (3, 'moderada',   40.000,  100.000, '#F1C40F'),
   (3, 'mala',      100.000,  200.000, '#E67E22'),
   (3, 'muy_mala',  200.000,     NULL, '#E74C3C'),
-  (4, 'buena',       0.000,   50.000, '#2ECC71'),
+  (4, 'buena',       0.000,   50.000, '#1E8449'),
   (4, 'moderada',   50.000,  100.000, '#F1C40F'),
   (4, 'mala',      100.000,  150.000, '#E67E22'),
   (4, 'muy_mala',  150.000,     NULL, '#E74C3C')
@@ -137,9 +137,9 @@ WHERE nums.n BETWEEN 1 AND 100
 INSERT INTO NODO_SENSOR
   (id_nodo, uuid, major, nombre, id_contaminante, id_usuario, estado, ultima_comunicacion, activo) VALUES
   (1, '00000000-0000-0000-0000-000000000001', 1, 'Campus UPV',      1, @id_cliente, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
-  (2, '00000000-0000-0000-0000-000000000002', 2, 'Port de Gandia',  3, @id_cliente, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
-  (3, '00000000-0000-0000-0000-000000000003', 3, 'Av. del Port',    2, @id_cliente, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
-  (4, '00000000-0000-0000-0000-000000000004', 4, 'Centre del Grau', 4, @id_cliente, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
+  (2, '00000000-0000-0000-0000-000000000002', 2, 'Port de Gandia',  3, @id_tecnico, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
+  (3, '00000000-0000-0000-0000-000000000003', 3, 'Av. del Port',    2, @id_tecnico, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
+  (4, '00000000-0000-0000-0000-000000000004', 4, 'Centre del Grau', 4, @id_tecnico, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 2 HOUR), TRUE),
   (8, '00000000-0000-0000-0000-000000000008', 8, 'Sensor tecnico',  1, @id_tecnico, 'activo', DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 HOUR), TRUE)
 ON DUPLICATE KEY UPDATE
   nombre              = VALUES(nombre),
@@ -294,3 +294,5 @@ SELECT h.id_hilo, u.id_usuario,
   FROM COMUNICACION_HILO h
   JOIN USUARIO u ON u.email = 'admin@email.com'
  WHERE h.asunto = 'Duda con las mediciones del Port de Gandia';
+
+
