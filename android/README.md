@@ -1,9 +1,10 @@
 # App Android — Proyecto de Biometría (Grupo 1)
 
-Aplicación móvil del proyecto **QueAire**: **inicio de sesión** y **registro**
-contra el backend real del repositorio (`servidor/`) y, tras autenticarse, el
-**mapa de calidad del aire** (H16, portado de la primera app del grupo), con
-cierre de sesión.
+> Documentación general del proyecto: [`../README.md`](../README.md).
+
+Aplicación móvil del proyecto **QueAire**: inicio de sesión, registro, mapa,
+sensor BLE, recorridos, avisos, incidencias y panel de administración contra el
+backend del repositorio (`servidor/`).
 
 | Tarjeta Trello | Pantalla | Fichero principal |
 |---|---|---|
@@ -43,13 +44,16 @@ El backend del grupo está en Plesk UPV.
 URL pública: `https://rsanrod1.upv.edu.es`  
 API: `https://rsanrod1.upv.edu.es/api/`
 
-### Configurar el servidor en la app
+### Servidor de la app
 
-En la pantalla de inicio de sesión, campo **Servidor**:
+La URL está fijada en `app/build.gradle`:
 
-`https://rsanrod1.upv.edu.es`
+```gradle
+def apiBase = "https://rsanrod1.upv.edu.es"
+```
 
-(sin `/api` al final). La app lo recuerda; no hace falta recompilar.
+El login **no** tiene campo “Servidor”. Si necesitas un backend local, cambia
+esa línea y recompila.
 
 ## Usuarios de prueba
 
@@ -129,7 +133,7 @@ Implementado según `servidor/src/communication/ApiAuth.php`:
 
 - **Política de contraseña** (idéntica a `password.js`): 8–72 caracteres,
   mayúscula, minúscula, número y signo especial.
-- **Sesión:** el backend emite un JWT con TTL de 10 minutos. La app guarda
+- **Sesión:** el backend emite un JWT con caducidad efectiva de 12 horas. La app guarda
   `token + usuario` (solo en memoria, salvo que la casilla «Mantener sesión
   iniciada» esté marcada, en cuyo caso va a SharedPreferences), comprueba la
   caducidad localmente con `JwtUtil` y la valida contra el servidor con
@@ -182,7 +186,7 @@ tanto al entrar por login como al restaurar una sesión con «Mantener sesión
 iniciada». `MainActivity` y `AdminActivity` se protegen entre sí para que un
 usuario con el rol equivocado no pueda ver el panel ajeno.
 
-## Tests (70)
+## Tests
 
 | Fichero | Cubre |
 |---|---|
@@ -215,8 +219,7 @@ Prueba cruzada realizada (usuarios de prueba creados en la BD):
 También se comprobó el diálogo de recuperación de la app contra la sección
 `#recuperar` de `user.html` (mismo texto y mismo correo de soporte).
 
-## Pendiente
+## Limitaciones conocidas
 
-- **H17** (perfil) y demás pantallas del tablero.
-- `servidor/src/business_logic/Token.php` emite tokens con TTL corto (600 s);
-  si se amplía, solo hay que revalidar el comportamiento de `SesionManager`.
+Consulta la sección **Alcance y limitaciones** del
+[`README.md` principal](../README.md).
