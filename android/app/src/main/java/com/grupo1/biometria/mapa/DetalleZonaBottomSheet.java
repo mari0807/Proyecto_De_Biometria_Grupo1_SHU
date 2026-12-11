@@ -115,6 +115,7 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
             fecha.setText(getString(R.string.detalle_medicion, Formato.fecha(actual.getFechaHora())));
         }
 
+        grafica.setUnidad(zona.getUnidad());
         grafica.setHistorial(zona.getHistorial());
         boolean hayGrafica = zona.getHistorial().size() >= 2;
         grafica.setVisibility(hayGrafica ? View.VISIBLE : View.GONE);

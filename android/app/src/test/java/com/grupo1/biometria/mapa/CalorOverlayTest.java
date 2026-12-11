@@ -6,8 +6,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * H15-T3: el halo del mapa de calor debe medir metros reales sobre el terreno
- * (40 m) y no un tamaño fijo en píxeles.
+ * H15-T3: el halo del mapa de calor parte de metros reales sobre el terreno
+ * (40 m) y aplica un factor visual para que se lea a zoom de ciudad.
  */
 public class CalorOverlayTest {
 
@@ -22,10 +22,11 @@ public class CalorOverlayTest {
     }
 
     @Test
-    public void elRadioCorrespondeA40MetrosCuandoNoSeAcota() {
+    public void elRadioAplicaElFactorVisualCuandoNoSeAcota() {
         // A zoom 18 la conversión supera el mínimo, así que debe coincidir
-        // exactamente con 40 m reales en píxeles.
-        float esperado = Escala.metrosAPixeles(LAT, 18, CalorOverlay.RADIO_METROS);
+        // con 40 m reales en píxeles multiplicados por el factor visual.
+        float esperado = Escala.metrosAPixeles(LAT, 18, CalorOverlay.RADIO_METROS)
+                * CalorOverlay.FACTOR_HALO_VISUAL;
         assertEquals(esperado, CalorOverlay.radioPixeles(LAT, 18, DENSIDAD), 0.01f);
     }
 

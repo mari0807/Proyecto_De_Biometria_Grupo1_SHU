@@ -18,9 +18,9 @@ import java.util.List;
 /**
  * --------------------
  * CD: PuntosOverlay = ( puntos: [ PuntoMapa ], tap: PuntoMapa --> () )
- * CC: Marcadores de 30 m reales según zoom/latitud; el borde y el área de toque
- *     siguen siendo independientes de la escala del territorio para que se
- *     puedan pulsar. Antes el radio era 8 dp fijos.
+ * CC: Marcadores de 30 m reales según zoom/latitud, con un radio mínimo en dp
+ *     para que sigan visibles a zoom de ciudad. El borde y el área de toque
+ *     son independientes de la escala del territorio.
  * GR: Copia defensiva de la lista; el listener se invierte solo en la UI.
  * --------------------
  */
@@ -30,6 +30,7 @@ public final class PuntosOverlay extends Overlay {
     }
 
     private final float areaToque;
+    private final float radioMinimo;
     private final Paint relleno = new Paint();
     private final Paint borde = new Paint();
     private final Paint bordeOficial = new Paint();
@@ -42,6 +43,7 @@ public final class PuntosOverlay extends Overlay {
     public PuntosOverlay(Context contexto, OnPuntoListener listener) {
         float densidad = contexto.getResources().getDisplayMetrics().density;
         areaToque = 14f * densidad;
+        radioMinimo = 6f * densidad;
         this.listener = listener;
 
         relleno.setAntiAlias(true);
@@ -76,7 +78,10 @@ public final class PuntosOverlay extends Overlay {
         for (PuntoMapa punto : puntos) {
             GeoPoint geo = new GeoPoint(punto.getLatitud(), punto.getLongitud());
             android.graphics.Point pixel = mapa.getProjection().toPixels(geo, null);
-            float radio = Escala.metrosAPixeles(geo.getLatitude(), zoom, 30d);
+            float radio = Math.max(
+                    Escala.metrosAPixeles(geo.getLatitude(), zoom, 30d),
+                    radioMinimo
+            );
             relleno.setColor(colorSeguro(punto.getColor()));
             canvas.drawCircle(pixel.x, pixel.y, radio, relleno);
             if (punto.esOficial()) {

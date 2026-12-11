@@ -674,14 +674,38 @@ h1 em {
   background: repeating-linear-gradient(to bottom,transparent 0,transparent 30px,#eff3f5 31px);
 }
 
+.chart-cuerpo {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 5px;
+}
+
+.chart-eje-y {
+  display: flex;
+  flex: 0 0 34px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px 0 8px;
+  color: #a2b0b8;
+  font-size: 8px;
+  text-align: right;
+}
+
+.chart-lienzo {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .chart svg {
   flex: 1 1 auto;
   width: 100%;
-  height: auto;
+  height: 100%;
   min-height: 0;
 }
 
-.chart>div {
+.chart-fechas {
   display: flex;
   flex: 0 0 auto;
   justify-content: space-between;
