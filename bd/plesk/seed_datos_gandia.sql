@@ -182,6 +182,12 @@ UPDATE NODO_SENSOR n
    '00000000-0000-4000-d000-000000000302',
    '00000000-0000-4000-d000-000000000303',
    '00000000-0000-4000-d000-000000000304',
-   '00000000-0000-4000-d000-000000000305',
-   '00000000-0000-4000-d000-000000000306'
+   '00000000-0000-4000-d000-000000000305'
  );
+
+-- La ruta es un nodo de demostración del recorrido, no el sensor activo del
+-- portador: se deja sin última comunicación para que «Mi sensor» siga mostrando
+-- el nodo real del usuario.
+UPDATE NODO_SENSOR
+   SET ultima_comunicacion = NULL
+ WHERE uuid = '00000000-0000-4000-d000-000000000306';
