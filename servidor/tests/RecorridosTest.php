@@ -94,6 +94,28 @@ afirmar($rangoCuerpo['dias'] === ['2026-11-19'], 'H26 mantiene los días disponi
 [$otroEstado, $otroCuerpo] = $api->manejar('GET', '/api/recorridos', null, 'Bearer ' . $tokenBegona);
 afirmar($otroEstado === 200 && count($otroCuerpo['mediciones']) === 1, 'H26 muestra solo los recorridos del usuario autenticado');
 
+// Un usuario con dos sensores distintos debe ver dos tramos, no una línea
+// que salta de uno a otro.
+$mediciones->nodos[3] = [
+    'id_nodo' => 3, 'nombre' => 'Sensor Ana 2', 'estado' => 'activo',
+    'contaminante' => 'CO2', 'unidad' => 'ppm', 'latitud' => 38.996500,
+    'longitud' => -0.166000, 'id_usuario' => 1, 'activo' => true,
+];
+$mediciones->mediciones[] = $base + [
+    'id_nodo' => 3, 'fecha_hora' => '2026-11-19 08:20:00',
+    'latitud' => 38.996500, 'longitud' => -0.166000,
+];
+[$dosEstado, $dosCuerpo] = $api->manejar('GET', '/api/recorridos', null, 'Bearer ' . $tokenAna);
+afirmar(
+    $dosEstado === 200 && count($dosCuerpo['tramos']) === 2,
+    'H26 separa en tramos los sensores distintos del mismo usuario'
+);
+afirmar(
+    isset($dosCuerpo['tramos'][0]['id_nodo'], $dosCuerpo['tramos'][1]['id_nodo'])
+    && $dosCuerpo['tramos'][0]['id_nodo'] !== $dosCuerpo['tramos'][1]['id_nodo'],
+    'H26 cada tramo identifica su nodo'
+);
+
 [$invalidoEstado, ] = $api->manejar('GET', '/api/recorridos?desde=2026-99-99', null, 'Bearer ' . $tokenAna);
 afirmar($invalidoEstado === 400, 'H26 rechaza fechas inválidas');
 

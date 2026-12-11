@@ -23,6 +23,8 @@ final class Logica
     private const HISTORIAL_MAXIMO = 48;
     private const CONFIRMACION_TTL_DEFECTO = 86400;
     private const EMA_ALPHA = 0.3;
+    private const RECORRIDO_MAX_HUECO_S = 10800;      // 3 h entre lecturas
+    private const RECORRIDO_MAX_VELOCIDAD_M_S = 8.34; // 30 km/h
 
     /** @var callable(): int */
     private $reloj;
@@ -2473,8 +2475,11 @@ final class Logica
             )
         ));
         $tramos = $this->agruparTramos($mediciones);
-        // Distancia del recorrido del día: suma entre mediciones consecutivas válidas.
-        $distancia = $this->distanciaRecorrido($mediciones);
+        // Distancia total: solo dentro de cada tramo/nodo, nunca entre nodos.
+        $distancia = 0.0;
+        foreach ($tramos as $tramo) {
+            $distancia += (float) $tramo['distancia_m'];
+        }
 
         return [
             'ok' => true,
@@ -2712,27 +2717,91 @@ final class Logica
     }
 
     /**
+     * Agrupa por nodo y parte el recorrido cuando hay un hueco de tiempo o una
+     * velocidad imposible. Así no se une, por ejemplo, el paseo de dos sensores
+     * distintos en una sola línea recta.
+     *
      * @param list<array{id_medicion:int,id_nodo:int,nombre_nodo:string,valor:float,fecha_hora:string,latitud:float,longitud:float,contaminante:string,unidad:string,categoria:string,color:string}> $mediciones
-     * @return list<array{id:int,puntos:list<array<string,mixed>>,distancia_m:float}>
+     * @return list<array{id:int,id_nodo:int,nombre_nodo:string,puntos:list<array<string,mixed>>,distancia_m:float}>
      */
     private function agruparTramos(array $mediciones): array
     {
-        // Un tramo continuo por día/consulta: no se parte por huecos de tiempo.
         if ($mediciones === []) {
             return [];
         }
 
-        return [$this->cerrarTramo(1, $mediciones)];
+        $porNodo = [];
+        foreach ($mediciones as $medicion) {
+            $porNodo[(int) $medicion['id_nodo']][] = $medicion;
+        }
+        ksort($porNodo);
+
+        $tramos = [];
+        foreach ($porNodo as $idNodo => $puntos) {
+            usort(
+                $puntos,
+                static fn (array $a, array $b): int =>
+                    strcmp((string) $a['fecha_hora'], (string) $b['fecha_hora'])
+            );
+
+            $actual = [];
+            $anterior = null;
+            foreach ($puntos as $punto) {
+                if ($anterior !== null && !$this->esContinuo($anterior, $punto)) {
+                    $tramos[] = $this->cerrarTramo(count($tramos) + 1, $idNodo, $actual);
+                    $actual = [];
+                }
+                $actual[] = $punto;
+                $anterior = $punto;
+            }
+            if ($actual !== []) {
+                $tramos[] = $this->cerrarTramo(count($tramos) + 1, $idNodo, $actual);
+            }
+        }
+
+        return $tramos;
+    }
+
+    /**
+     * @param array{fecha_hora:string,latitud:float|int|string,longitud:float|int|string} $a
+     * @param array{fecha_hora:string,latitud:float|int|string,longitud:float|int|string} $b
+     */
+    private function esContinuo(array $a, array $b): bool
+    {
+        $inicio = strtotime((string) $a['fecha_hora'] . ' UTC');
+        $fin = strtotime((string) $b['fecha_hora'] . ' UTC');
+        if ($inicio === false || $fin === false || $fin < $inicio) {
+            return false;
+        }
+        $segundos = $fin - $inicio;
+        if ($segundos > self::RECORRIDO_MAX_HUECO_S) {
+            return false;
+        }
+        if ($segundos === 0) {
+            return true;
+        }
+        $metros = $this->haversine(
+            (float) $a['latitud'],
+            (float) $a['longitud'],
+            (float) $b['latitud'],
+            (float) $b['longitud']
+        );
+
+        return ($metros / $segundos) <= self::RECORRIDO_MAX_VELOCIDAD_M_S;
     }
 
     /**
      * @param list<array{id_medicion:int,id_nodo:int,nombre_nodo:string,valor:float,fecha_hora:string,latitud:float,longitud:float,contaminante:string,unidad:string,categoria:string,color:string}> $puntos
-     * @return array{id:int,puntos:list<array<string,mixed>>,distancia_m:float}
+     * @return array{id:int,id_nodo:int,nombre_nodo:string,puntos:list<array<string,mixed>>,distancia_m:float}
      */
-    private function cerrarTramo(int $id, array $puntos): array
+    private function cerrarTramo(int $id, int $idNodo, array $puntos): array
     {
+        $primero = $puntos[0] ?? [];
+
         return [
             'id' => $id,
+            'id_nodo' => $idNodo,
+            'nombre_nodo' => (string) ($primero['nombre_nodo'] ?? ''),
             'puntos' => $puntos,
             'distancia_m' => round($this->distanciaRecorrido($puntos), 2),
         ];
