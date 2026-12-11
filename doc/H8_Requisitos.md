@@ -248,7 +248,7 @@ Tablas y migraciones relevantes:
 | H3 — Historial y recorridos | RF-25 | Hecho |
 | H4 — Calibración | RF-22 | Hecho |
 | H5 — Medir automáticamente | RF-16, RF-20 | Hecho |
-| H6 — Carcasa del sensor | RF-17 | Documentado |
+| H6 — Carcasa del sensor | RF-17 | Hecho (carcasa física validada por el equipo) |
 | H8 — Requisitos | Este documento | Hecho |
 | H9–H11 — Registro, login y recuperación | RF-01, RF-03, RF-04, RF-07 | Hecho |
 | H12–H17 — Mapas y detalle de zona | RF-08, RF-09, RF-11, RF-12, RF-14 | Hecho |
@@ -275,6 +275,9 @@ Cada requisito se valida con al menos una de estas vías:
   cuenta.
 - **Pruebas en producción** (`https://rsanrod1.upv.edu.es`): web, API y base de datos
   Plesk, incluidas estaciones oficiales y notificaciones.
+- **Validación física de la carcasa** (H6): el equipo comprueba que el conjunto sensor +
+  batería + módulo queda protegido, resiste lluvia ligera y golpes, y permite el paso de
+  aire.
 - **Revisión documental** de este documento y de `doc/H4_Calibracion.md`,
   `doc/H18_Android_MiSensor.md` y la documentación del Sprint 1.
 
