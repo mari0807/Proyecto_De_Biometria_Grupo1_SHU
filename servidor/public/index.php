@@ -116,7 +116,8 @@ if ($urlBase === '') {
 $logica = new Logica(
     new UsuarioRepositorio($pdo),
     $config['auth_secreto'],
-    $config['token_ttl'],
+    // H2/H5: el servicio BLE necesita sesiones largas; mínimo 12 h.
+    max(43200, (int) $config['token_ttl']),
     null,
     new MedicionRepositorio($pdo),
     48,
