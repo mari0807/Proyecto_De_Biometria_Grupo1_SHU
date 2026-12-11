@@ -126,6 +126,55 @@ final class NotificacionRepositorio
         return $stmt->rowCount();
     }
 
+    /**
+     * --------------------
+     * id_usuario, id_nodo, desde? --> existeAvisoSensorDesde() --> B
+     * --------------------
+     * H30: evita repetir el aviso de desconexión del mismo sensor.
+     * Cuenta también los avisos ya borrados/leídos: solo se crea uno por
+     * desconexión (desde la última comunicación del nodo).
+     */
+    public function existeAvisoSensorDesde(int $idUsuario, int $idNodo, ?string $desde): bool
+    {
+        try {
+            $sql = "SELECT COUNT(*) FROM NOTIFICACION
+                     WHERE id_usuario = ? AND tipo = 'sensor' AND id_referencia = ?";
+            $parametros = [$idUsuario, $idNodo];
+            if ($desde !== null && trim($desde) !== '') {
+                $sql .= ' AND fecha_creacion >= ?';
+                $parametros[] = $desde;
+            }
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute($parametros);
+
+            return (int) $stmt->fetchColumn() > 0;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * --------------------
+     * id_usuario, id_nodo --> resolverAvisosSensor() --> afectadas: N
+     * --------------------
+     * H30: al reconectar el sensor, sus avisos de desconexión dejan de mostrarse.
+     */
+    public function resolverAvisosSensor(int $idUsuario, int $idNodo): int
+    {
+        try {
+            $stmt = $this->pdo->prepare(
+                "UPDATE NOTIFICACION SET activa = FALSE
+                  WHERE id_usuario = ? AND tipo = 'sensor'
+                    AND id_referencia = ? AND activa = TRUE"
+            );
+            $stmt->execute([$idUsuario, $idNodo]);
+
+            return $stmt->rowCount();
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
     /** -------------------- id_usuario --> contarSinLeer() --> total: N -------------------- */
     public function contarSinLeer(int $idUsuario): int
     {

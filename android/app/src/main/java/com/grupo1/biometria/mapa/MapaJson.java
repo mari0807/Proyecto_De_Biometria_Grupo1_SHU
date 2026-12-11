@@ -51,6 +51,8 @@ public final class MapaJson {
             JSONObject item = array.getJSONObject(i);
             puntos.add(new PuntoMapa(
                     item.optInt("id_nodo"),
+                    item.optString("origen", "portador"),
+                    item.optInt("id_estacion", 0),
                     item.optString("nombre", ""),
                     item.optDouble("latitud", 0),
                     item.optDouble("longitud", 0),
@@ -84,6 +86,9 @@ public final class MapaJson {
 
         return new ZonaDetalle(
                 obj.optInt("id_nodo"),
+                obj.optString("origen", "portador"),
+                obj.optInt("id_estacion", 0),
+                obj.optString("fuente", ""),
                 obj.optString("nombre", ""),
                 obj.optString("estado", ""),
                 obj.optString("contaminante", ""),

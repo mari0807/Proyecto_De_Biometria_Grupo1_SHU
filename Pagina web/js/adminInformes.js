@@ -389,7 +389,7 @@ function pintarResumen(resumen, filtros) {
 function pintarTabla(mediciones) {
  if (!tbody) return;
  if (!mediciones || mediciones.length === 0) {
-  tbody.innerHTML = '<tr><td colspan="8">No hay mediciones de ningún sensor en esa zona y periodo.</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="9">No hay mediciones de ningún sensor en esa zona y periodo.</td></tr>';
   if (totalEl) totalEl.textContent = "0 mediciones";
   return;
  }
@@ -407,8 +407,42 @@ function pintarTabla(mediciones) {
     <td><span class="informe-calidad"><i style="background:${escapar(color)}"></i>${escapar(cat)}</span></td>
     <td class="informe-coord-cell">${escapar(formatearCoord(m.latitud, m.longitud))}</td>
     <td>${Number(m.distancia_m).toFixed(0)} m</td>
+    <td><button type="button" class="row-action danger" data-borrar-medicion="${escapar(m.id_medicion)}">Borrar</button></td>
    </tr>`;
  }).join("");
+}
+
+async function borrarMedicion(idMedicion) {
+ if (!Number.isInteger(idMedicion) || idMedicion < 1) return;
+
+ const resultado = await logicaProxy.eliminarMedicionAdmin(idMedicion);
+ if (!resultado.ok) {
+  mostrar(msg, resultado.mensaje || "No se ha podido borrar la medición.", false);
+  return;
+ }
+ mostrar(msg, resultado.mensaje || "Medición eliminada.", true);
+ if (!ultimo) return;
+
+ const mediciones = (ultimo.mediciones || []).filter(
+  (m) => Number(m.id_medicion) !== idMedicion
+ );
+ const valores = mediciones.map((m) => Number(m.valor)).filter((v) => Number.isFinite(v));
+ const resumen = {
+  ...(ultimo.resumen || {}),
+  total: mediciones.length,
+  valor_medio: valores.length ? valores.reduce((a, b) => a + b, 0) / valores.length : null,
+  valor_min: valores.length ? Math.min(...valores) : null,
+  valor_max: valores.length ? Math.max(...valores) : null,
+  sensores: new Set(mediciones.map((m) => m.id_nodo)).size,
+  usuarios: new Set(mediciones.map((m) => m.id_usuario).filter((id) => id != null)).size,
+ };
+ ultimo.mediciones = mediciones;
+ ultimo.resumen = resumen;
+
+ pintarTabla(mediciones);
+ pintarResumen(resumen, ultimo.filtros);
+ pintarGrafico(mediciones);
+ pintarPuntosMedicion(mediciones, { ajustarVista: false });
 }
 
 function pintarGrafico(mediciones) {
@@ -749,6 +783,14 @@ function iniciar() {
  if (desdeInput && !desdeInput.value) desdeInput.value = haceDiasLocalIso(30);
  if (hastaInput && !hastaInput.value) hastaInput.value = hoyLocalIso();
  limitarFechasAHoy();
+
+ tbody?.addEventListener("click", (evento) => {
+  const boton = evento.target.closest("[data-borrar-medicion]");
+  if (!boton) return;
+  const idMedicion = Number(boton.dataset.borrarMedicion);
+  if (!window.confirm("¿Borrar esta medición? No se puede deshacer.")) return;
+  void borrarMedicion(idMedicion);
+ });
 
  radioInput?.addEventListener("input", () => syncRadio("range"));
  radioNum?.addEventListener("input", () => syncRadio("num"));

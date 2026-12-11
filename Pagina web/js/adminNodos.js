@@ -8,6 +8,23 @@ const btnAbrir = document.querySelector("#btn-gestionar-sensores");
 const filtroSelect = document.querySelector("#nodos-filtro");
 const ordenSelect = document.querySelector("#nodos-orden");
 
+const btnNuevo = document.querySelector("#btn-nuevo-sensor");
+const modalNodo = document.querySelector("#modal-nodo");
+const formNodo = document.querySelector("#form-nodo");
+const nodoId = document.querySelector("#nodo-id");
+const nodoUuid = document.querySelector("#nodo-uuid");
+const nodoMajor = document.querySelector("#nodo-major");
+const nodoNombre = document.querySelector("#nodo-nombre");
+const nodoContaminante = document.querySelector("#nodo-contaminante");
+const nodoUsuario = document.querySelector("#nodo-usuario");
+const nodoEstado = document.querySelector("#nodo-estado");
+const nodoActivo = document.querySelector("#nodo-activo");
+const nodoMensaje = document.querySelector("#nodo-mensaje");
+const nodoTitulo = document.querySelector("#nodo-titulo");
+const nodoSub = document.querySelector("#nodo-sub");
+
+let contaminantesCache = [];
+let usuariosCache = [];
 let nodosCache = [];
 let orden = "id_asc"; // id_asc | id_desc | conexion_desc | conexion_asc
 let filtro = "utiles"; // utiles | todos | portador | stock | activos | inactivos
@@ -18,6 +35,14 @@ function mostrar(texto, ok = false) {
   if (!texto) return;
   mensaje.className = `form-message ${ok ? "ok" : "error"}`;
   mensaje.textContent = texto;
+}
+
+function mostrarNodo(texto, ok = false) {
+  if (!nodoMensaje) return;
+  nodoMensaje.hidden = !texto;
+  if (!texto) return;
+  nodoMensaje.className = `form-message ${ok ? "ok" : "error"}`;
+  nodoMensaje.textContent = texto;
 }
 
 function escapar(texto) {
@@ -64,8 +89,9 @@ function filaHtml(nodo) {
   const tiempoClase = nodo.alerta ? ' class="danger-text"' : "";
   const conexion = formatearUltimaConexion(nodo);
   const portador = tienePortador(nodo) ? nodo.portador : "Sin portador";
+  const activo = Boolean(nodo.activo);
   return `
-    <tr>
+    <tr data-id="${escapar(nodo.id_nodo)}">
       <td>
         <b class="node-id">#${escapar(nodo.id_nodo)}</b>
         <span class="nodo-nombre">${escapar(nodo.nombre || "Sensor")}</span>
@@ -77,6 +103,10 @@ function filaHtml(nodo) {
         <span class="nodo-relativo">${escapar(conexion.relativo)}</span>
       </td>
       <td>${pill(nodo.estado)}</td>
+      <td class="nodo-acciones">
+        <button type="button" class="row-action" data-editar="${escapar(nodo.id_nodo)}">Editar</button>
+        ${activo ? `<button type="button" class="row-action danger" data-desactivar="${escapar(nodo.id_nodo)}">Desactivar</button>` : ""}
+      </td>
     </tr>`;
 }
 
@@ -120,7 +150,7 @@ function pintarTabla() {
   if (!tbody) return;
   const visibles = ordenarNodos(filtrarNodos(nodosCache));
   if (!visibles.length) {
-    tbody.innerHTML = '<tr><td colspan="5">No hay nodos con este filtro.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6">No hay nodos con este filtro.</td></tr>';
   } else {
     tbody.innerHTML = visibles.map(filaHtml).join("");
   }
@@ -162,15 +192,123 @@ function cicloOrden(clave) {
   pintarTabla();
 }
 
+async function cargarCatalogos() {
+  if (contaminantesCache.length && usuariosCache.length) return true;
+
+  const [contaminantes, usuarios] = await Promise.all([
+    logicaProxy.listarContaminantesAdmin(),
+    logicaProxy.listarUsuarios(),
+  ]);
+  if (!contaminantes.ok) {
+    mostrarNodo(contaminantes.mensaje || "No se ha podido cargar el catálogo.", false);
+    return false;
+  }
+
+  contaminantesCache = contaminantes.contaminantes || [];
+  usuariosCache = usuarios.ok ? (usuarios.usuarios || []) : [];
+
+  if (nodoContaminante) {
+    nodoContaminante.innerHTML = contaminantesCache
+      .map((c) => `<option value="${c.id_contaminante}">${escapar(c.nombre)} (${escapar(c.unidad_medida)})</option>`)
+      .join("");
+  }
+  if (nodoUsuario) {
+    const opciones = usuariosCache
+      .map((u) => `<option value="${u.id_usuario}">${escapar(`${u.nombre} ${u.apellidos}`.trim())} · ${escapar(u.email)}</option>`)
+      .join("");
+    nodoUsuario.innerHTML = `<option value="">Sin portador</option>${opciones}`;
+  }
+
+  return true;
+}
+
+async function abrirNodo(nodo = null) {
+  if (!modalNodo) return;
+  const catalogos = await cargarCatalogos();
+  if (!catalogos) return;
+
+  const edicion = Boolean(nodo);
+  nodoId.value = edicion ? nodo.id_nodo : "";
+  nodoUuid.value = edicion ? (nodo.uuid || "") : "";
+  nodoMajor.value = edicion ? nodo.major : "";
+  nodoUuid.disabled = edicion;
+  nodoMajor.disabled = edicion;
+  nodoNombre.value = edicion ? (nodo.nombre || "") : "";
+  nodoContaminante.value = edicion
+    ? String(nodo.id_contaminante || "")
+    : String(contaminantesCache[0]?.id_contaminante ?? "");
+  nodoUsuario.value = edicion && nodo.id_usuario ? String(nodo.id_usuario) : "";
+  nodoEstado.value = edicion ? (nodo.estado_bd || "activo") : "activo";
+  nodoActivo.checked = edicion ? Boolean(nodo.activo) : true;
+
+  nodoTitulo.textContent = edicion ? `Editar sensor #${nodo.id_nodo}` : "Nuevo sensor";
+  nodoSub.textContent = edicion
+    ? "Cambia nombre, contaminante, portador o estado. UUID y major no se modifican."
+    : "Registra un nodo por su identidad BLE (UUID y major).";
+  mostrarNodo("");
+  modalNodo.hidden = false;
+  nodoNombre.focus();
+}
+
+function cerrarNodo() {
+  if (!modalNodo || modalNodo.hidden) return;
+  modalNodo.hidden = true;
+  mostrarNodo("");
+}
+
+async function guardarNodo(evento) {
+  evento.preventDefault();
+  const idNodo = nodoId.value ? Number(nodoId.value) : null;
+  const cuerpo = {
+    nombre: nodoNombre.value.trim(),
+    id_contaminante: Number(nodoContaminante.value),
+    id_usuario: nodoUsuario.value ? Number(nodoUsuario.value) : null,
+    estado: nodoEstado.value,
+    activo: nodoActivo.checked,
+  };
+
+  if (!cuerpo.nombre) {
+    mostrarNodo("El nombre es obligatorio.", false);
+    return;
+  }
+
+  const resultado = idNodo
+    ? await logicaProxy.actualizarNodoAdmin(idNodo, cuerpo)
+    : await logicaProxy.crearNodoAdmin({
+        ...cuerpo,
+        uuid: nodoUuid.value.trim(),
+        major: Number(nodoMajor.value),
+      });
+
+  if (!resultado.ok) {
+    mostrarNodo(resultado.mensaje || "No se ha podido guardar el sensor.", false);
+    return;
+  }
+
+  cerrarNodo();
+  mostrar(resultado.mensaje || "Sensor guardado.", true);
+  await cargarEstadoNodos();
+}
+
+async function desactivarNodo(idNodo) {
+  const nodo = nodosCache.find((n) => Number(n.id_nodo) === idNodo);
+  const nombre = nodo?.nombre || `#${idNodo}`;
+  if (!window.confirm(`¿Desactivar el sensor "${nombre}"? Sus mediciones se conservan.`)) return;
+
+  const resultado = await logicaProxy.desactivarNodoAdmin(idNodo);
+  mostrar(resultado.mensaje || "", resultado.ok);
+  if (resultado.ok) await cargarEstadoNodos();
+}
+
 export async function cargarEstadoNodos() {
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="5">Cargando nodos…</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="6">Cargando nodos…</td></tr>';
   mostrar("");
 
   const resultado = await logicaProxy.listarNodos();
   if (!resultado.ok) {
     nodosCache = [];
-    tbody.innerHTML = `<tr><td colspan="5">${escapar(resultado.mensaje || "No se pudo cargar.")}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6">${escapar(resultado.mensaje || "No se pudo cargar.")}</td></tr>`;
     if (footer) footer.textContent = "No se ha podido cargar el estado de la red.";
     mostrar(resultado.mensaje || "No se han podido cargar los nodos.", false);
     return;
@@ -178,7 +316,7 @@ export async function cargarEstadoNodos() {
 
   nodosCache = resultado.nodos || [];
   if (!nodosCache.length) {
-    tbody.innerHTML = '<tr><td colspan="5">No hay nodos registrados.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6">No hay nodos registrados.</td></tr>';
     if (footer) footer.textContent = "Sin nodos en la base de datos.";
     return;
   }
@@ -195,6 +333,7 @@ export function abrirEstadoNodos() {
 }
 
 function cerrarEstadoNodos() {
+  cerrarNodo();
   if (!modal || modal.hidden) return;
   modal.hidden = true;
   if (location.hash === "#sensores") {
@@ -212,6 +351,26 @@ export function montarEstadoNodos() {
   btnAbrir?.addEventListener("click", (evento) => {
     evento.preventDefault();
     abrirEstadoNodos();
+  });
+
+  btnNuevo?.addEventListener("click", () => abrirNodo(null));
+  formNodo?.addEventListener("submit", guardarNodo);
+  modalNodo?.querySelectorAll("[data-cerrar-nodo]").forEach((elemento) => {
+    elemento.addEventListener("click", cerrarNodo);
+  });
+
+  tbody?.addEventListener("click", (evento) => {
+    const editar = evento.target.closest("[data-editar]");
+    if (editar) {
+      const id = Number(editar.dataset.editar);
+      const nodo = nodosCache.find((n) => Number(n.id_nodo) === id);
+      if (nodo) abrirNodo(nodo);
+      return;
+    }
+    const desactivar = evento.target.closest("[data-desactivar]");
+    if (desactivar) {
+      desactivarNodo(Number(desactivar.dataset.desactivar));
+    }
   });
 
   modal?.querySelectorAll("[data-cerrar-sensores]").forEach((elemento) => {
@@ -235,7 +394,12 @@ export function montarEstadoNodos() {
   });
 
   document.addEventListener("keydown", (evento) => {
-    if (evento.key === "Escape") cerrarEstadoNodos();
+    if (evento.key !== "Escape") return;
+    if (modalNodo && !modalNodo.hidden) {
+      cerrarNodo();
+      return;
+    }
+    cerrarEstadoNodos();
   });
 
   window.setInterval(() => {

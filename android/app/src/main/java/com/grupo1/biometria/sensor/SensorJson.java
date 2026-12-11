@@ -48,6 +48,8 @@ public final class SensorJson {
         UltimaMedicion ultimaMedicion = medicionObj == null ? null : ultimaMedicion(medicionObj);
         return new MiSensor(
                 obj.optInt("id_nodo"),
+                obj.optString("uuid", ""),
+                obj.optInt("major", 0),
                 obj.optString("nombre", ""),
                 obj.optBoolean("vinculado", true),
                 obj.optBoolean("enchufado", false),

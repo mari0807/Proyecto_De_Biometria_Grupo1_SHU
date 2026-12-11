@@ -6,13 +6,16 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Point;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
@@ -234,6 +237,10 @@ public class InformesActivity extends AppCompatActivity {
             lista.addView(v);
         } else {
             for (MedicionInforme m : mediciones) {
+                LinearLayout fila = new LinearLayout(this);
+                fila.setOrientation(LinearLayout.HORIZONTAL);
+                fila.setGravity(Gravity.CENTER_VERTICAL);
+
                 TextView v = new TextView(this);
                 String linea = formatearFecha(m.fechaHora)
                         + " | " + seguro(m.nombreNodo)
@@ -245,9 +252,53 @@ public class InformesActivity extends AppCompatActivity {
                 v.setText(linea);
                 v.setTextSize(12f);
                 v.setPadding(8, 8, 8, 8);
-                lista.addView(v);
+                v.setLayoutParams(new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+                Button borrar = new Button(this);
+                borrar.setText("Borrar");
+                borrar.setTextSize(11f);
+                borrar.setAllCaps(false);
+                borrar.setMinWidth(0);
+                borrar.setMinimumWidth(0);
+                borrar.setPadding(8, 4, 8, 4);
+                borrar.setOnClickListener(x -> confirmarBorrado(m));
+
+                fila.addView(v);
+                fila.addView(borrar);
+                lista.addView(fila);
             }
         }
+    }
+
+    private void confirmarBorrado(MedicionInforme medicion) {
+        new AlertDialog.Builder(this)
+                .setTitle("Borrar medición")
+                .setMessage("¿Seguro que quieres borrar esta medición? No se puede deshacer.")
+                .setPositiveButton("Borrar", (dialogo, opcion) -> borrarMedicion(medicion))
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void borrarMedicion(MedicionInforme medicion) {
+        mostrarEstado("Borrando medición...");
+        cliente.eliminarMedicion(medicion.idMedicion, new ClienteInformes.MensajeCallback() {
+            @Override
+            public void onExito(String mensaje) {
+                mostrarEstado(mensaje);
+                generar();
+            }
+
+            @Override
+            public void onError(String mensaje, boolean noAutorizado) {
+                if (noAutorizado) {
+                    cerrarSesionLocal();
+                    irAlLogin();
+                    return;
+                }
+                mostrarEstado(mensaje);
+            }
+        });
     }
 
     private String categoria(String cat) {

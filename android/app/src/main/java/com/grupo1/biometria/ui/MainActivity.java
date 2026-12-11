@@ -126,7 +126,7 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
         mapa.getController().setCenter(new GeoPoint(CENTRO_LATITUD, CENTRO_LONGITUD));
 
         capaCalor = new CalorOverlay(this);
-        capaPuntos = new PuntosOverlay(this, punto -> abrirDetalle(punto.getIdNodo()));
+        capaPuntos = new PuntosOverlay(this, this::abrirDetalle);
         capaPosicion = new PosicionOverlay(this);
         mapa.getOverlays().add(capaCalor);
         mapa.getOverlays().add(capaPuntos);
@@ -380,6 +380,39 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
         });
     }
 
+    /** -------------------- punto: PuntoMapa --> detalle según origen -------------------- */
+    private void abrirDetalle(com.grupo1.biometria.mapa.model.PuntoMapa punto) {
+        if (punto.esOficial()) {
+            abrirDetalleEstacion(punto.getIdEstacion());
+        } else {
+            abrirDetalle(punto.getIdNodo());
+        }
+    }
+
+    /** -------------------- idEstacion:N --> GET /api/mapa/estacion/{id} -------------------- */
+    private void abrirDetalleEstacion(int idEstacion) {
+        cargando.setVisibility(View.VISIBLE);
+        cliente.estacion(idEstacion, new ClienteMapa.ZonaCallback() {
+            @Override
+            public void onExito(ZonaDetalle zona) {
+                cargando.setVisibility(View.GONE);
+                DetalleZonaBottomSheet.nuevaInstancia(zona)
+                        .show(getSupportFragmentManager(), "detalle_zona");
+            }
+
+            @Override
+            public void onError(String mensaje, boolean noAutorizado) {
+                cargando.setVisibility(View.GONE);
+                if (noAutorizado) {
+                    cerrarSesionLocal();
+                    volverALogin();
+                    return;
+                }
+                Toast.makeText(MainActivity.this, mensaje, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     /** -------------------- idNodo:N --> GET /api/mapa/zona/{id} -------------------- */
     private void abrirDetalle(int idNodo) {
         cargando.setVisibility(View.VISIBLE);
@@ -420,6 +453,15 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
             ((DialogFragment) actual).dismiss();
         }
         abrirDetalle(idNodo);
+    }
+
+    @Override
+    public void refrescarEstacion(int idEstacion) {
+        Fragment actual = getSupportFragmentManager().findFragmentByTag("detalle_zona");
+        if (actual instanceof DialogFragment) {
+            ((DialogFragment) actual).dismiss();
+        }
+        abrirDetalleEstacion(idEstacion);
     }
 
     /** -------------------- mensaje:Text --> () -------------------- */

@@ -62,6 +62,9 @@ import java.util.TimeZone;
  * --------------------
  */
 public class RecorridosActivity extends AppCompatActivity {
+    public static final String EXTRA_ID_USUARIO = "id_usuario";
+    public static final String EXTRA_NOMBRE_USUARIO = "nombre_usuario";
+
     private static final double CENTRO_LATITUD = 38.9748;
     private static final double CENTRO_LONGITUD = -0.1745;
     private static final int ZOOM_INICIAL = 13;
@@ -101,7 +104,8 @@ public class RecorridosActivity extends AppCompatActivity {
             volverALogin();
             return;
         }
-        if (Rol.esAdmin(repositorio.usuario())) {
+        int idUsuario = getIntent().getIntExtra(EXTRA_ID_USUARIO, 0);
+        if (Rol.esAdmin(repositorio.usuario()) && idUsuario <= 0) {
             startActivity(new Intent(this, AdminActivity.class));
             finish();
             return;
@@ -159,7 +163,7 @@ public class RecorridosActivity extends AppCompatActivity {
         cliente = new ClienteRecorridos(UrlServidor.url(this), () -> {
             SesionManager sesion = AuthRepositoryProvider.sesion();
             return sesion == null ? null : sesion.token();
-        });
+        }, idUsuario > 0 ? idUsuario : null);
 
         dia.setOnClickListener(v -> mostrarCalendario());
         consultar.setOnClickListener(v -> cargarRecorrido());

@@ -106,6 +106,123 @@ interface RepositorioMediciones
     public function asignarSensor(int $idNodo, int $idUsuario): bool;
 
     /**
+     * Busca un nodo por su identidad BLE (uuid del beacon + major).
+     *
+     * @return array{
+     *   id_nodo: int,
+     *   nombre: string,
+     *   estado: string,
+     *   activo: bool,
+     *   id_usuario: ?int,
+     *   id_contaminante: int,
+     *   ultima_comunicacion: ?string,
+     *   contaminante: string,
+     *   unidad: string
+     * }|null
+     */
+    public function buscarNodoPorIdentidad(string $uuid, int $major): ?array;
+
+    /** Inserta una medición y devuelve su id. */
+    public function insertarMedicion(
+        int $idNodo,
+        int $idContaminante,
+        float $valor,
+        ?float $valorCalibrado,
+        ?int $minorBruto,
+        string $fechaHora,
+        float $latitud,
+        float $longitud
+    ): int;
+
+    /** Último valor calibrado de un nodo/contaminante (para el EMA). */
+    public function ultimaCalibrada(int $idNodo, int $idContaminante): ?float;
+
+    /** Busca una medición por la clave única (nodo, contaminante, fecha). */
+    public function buscarMedicionIdPorClave(
+        int $idNodo,
+        int $idContaminante,
+        string $fechaHora
+    ): ?int;
+
+    /** Actualiza la última comunicación del nodo tras una ingesta. */
+    public function actualizarUltimaComunicacion(int $idNodo, string $fechaHora): void;
+
+    /**
+     * Quita el portador de un nodo, solo si pertenece a ese usuario.
+     *
+     * @return bool true si el nodo estaba vinculado a ese usuario y se liberó
+     */
+    public function desasignarSensor(int $idNodo, int $idUsuario): bool;
+
+    /**
+     * Datos completos de un nodo para el editor del administrador.
+     *
+     * @return array{
+     *   id_nodo: int, uuid: string, major: int, nombre: string,
+     *   id_contaminante: int, id_usuario: ?int, estado: string,
+     *   activo: bool, ultima_comunicacion: ?string
+     * }|null
+     */
+    public function buscarNodoAdmin(int $idNodo): ?array;
+
+    /** Crea un nodo y devuelve su id_nodo. */
+    public function crearNodo(
+        string $uuid,
+        int $major,
+        string $nombre,
+        int $idContaminante,
+        ?int $idUsuario,
+        string $estado,
+        bool $activo
+    ): int;
+
+    /** Actualiza los datos editables de un nodo (no cambia uuid/major). */
+    public function actualizarNodo(
+        int $idNodo,
+        string $nombre,
+        int $idContaminante,
+        ?int $idUsuario,
+        string $estado,
+        bool $activo
+    ): bool;
+
+    /** Baja lógica del nodo (activo = FALSE). */
+    public function desactivarNodo(int $idNodo): bool;
+
+    /**
+     * Catálogo de contaminantes para los formularios de administración.
+     *
+     * @return list<array{id_contaminante: int, nombre: string, unidad_medida: string}>
+     */
+    public function listarContaminantes(): array;
+
+    /** Borra una medición concreta (dato erróneo). */
+    public function eliminarMedicion(int $idMedicion): bool;
+
+    /**
+     * Última medición de cada estación oficial activa.
+     *
+     * @return list<array{
+     *   id_estacion: int, nombre: string, fuente: string,
+     *   latitud: float, longitud: float, contaminante: string, unidad: string,
+     *   valor: float, categoria: string, color: string, fecha_hora: string
+     * }>
+     */
+    public function puntosOficiales(): array;
+
+    /**
+     * Detalle de una estación oficial (última medición + histórico).
+     *
+     * @return array{
+     *   id_estacion: int, nombre: string, fuente: string,
+     *   latitud: float, longitud: float, contaminante: string, unidad: string,
+     *   actual: array{valor: float, categoria: string, color: string, fecha_hora: string}|null,
+     *   historial: list<array{fecha_hora: string, valor: float, categoria: string, color: string}>
+     * }|null
+     */
+    public function detalleEstacionOficial(int $idEstacion, int $limite): ?array;
+
+    /**
      * Listado de nodos para el panel admin (estado y ultima comunicacion).
      *
      * @return list<array{

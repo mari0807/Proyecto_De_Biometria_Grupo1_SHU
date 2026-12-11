@@ -33,6 +33,11 @@ public final class ClienteInformes {
         void onError(String mensaje, boolean noAutorizado);
     }
 
+    public interface MensajeCallback {
+        void onExito(String mensaje);
+        void onError(String mensaje, boolean noAutorizado);
+    }
+
     private interface Tarea { void ejecutar() throws Exception; }
     private interface Fallo { void aceptar(String mensaje, boolean noAutorizado); }
 
@@ -54,6 +59,23 @@ public final class ClienteInformes {
             String texto = peticion("GET", urlBase + "/api/informes?" + qs);
             InformeResultado r = parsear(texto);
             principal.post(() -> callback.onExito(r));
+        }, callback::onError);
+    }
+
+    /** -------------------- id_medicion --> DELETE /api/informes/mediciones/{id} -------------------- */
+    public void eliminarMedicion(int idMedicion, MensajeCallback callback) {
+        ejecutar(() -> {
+            String texto = peticion("DELETE",
+                    urlBase + "/api/informes/mediciones/" + idMedicion);
+            String mensaje = "Medición eliminada correctamente.";
+            try {
+                String servidor = new JSONObject(texto == null ? "{}" : texto).optString("mensaje", "");
+                if (!servidor.isEmpty()) mensaje = servidor;
+            } catch (Exception ignored) {
+                // Se mantiene el mensaje por defecto.
+            }
+            String finalMensaje = mensaje;
+            principal.post(() -> callback.onExito(finalMensaje));
         }, callback::onError);
     }
 

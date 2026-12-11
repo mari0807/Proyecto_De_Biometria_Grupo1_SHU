@@ -27,6 +27,9 @@ final class ApiInformes
         if ($metodo === 'GET' && $ruta === '/api/informes') {
             return $this->informe($autorizacion);
         }
+        if ($metodo === 'DELETE' && preg_match('#^/api/informes/mediciones/(\d+)$#', $ruta, $m) === 1) {
+            return $this->eliminarMedicion((int) $m[1], $autorizacion);
+        }
 
         return [404, ['ok' => false, 'mensaje' => 'Ruta no encontrada.']];
     }
@@ -72,6 +75,29 @@ final class ApiInformes
             'filtros' => $resultado['filtros'],
             'resumen' => $resultado['resumen'],
             'mediciones' => $resultado['mediciones'],
+        ]];
+    }
+
+    /**
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function eliminarMedicion(int $idMedicion, ?string $autorizacion): array
+    {
+        $resultado = $this->logica->eliminarMedicionAdmin(
+            $this->token($autorizacion),
+            $idMedicion
+        );
+
+        $estado = match ($resultado->codigo) {
+            'sesion_invalida', 'cuenta_inactiva' => 401,
+            'sin_permiso' => 403,
+            'no_encontrado' => 404,
+            default => $resultado->ok ? 200 : 400,
+        };
+
+        return [$estado, [
+            'ok' => $resultado->ok,
+            'mensaje' => $resultado->mensaje,
         ]];
     }
 

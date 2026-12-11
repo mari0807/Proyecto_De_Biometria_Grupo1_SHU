@@ -32,6 +32,38 @@ public class MapaJsonTest {
     }
 
     @Test
+    public void parseaEstacionOficial() throws Exception {
+        String json = "{\"ok\":true,\"puntos\":[{"
+                + "\"origen\":\"oficial\",\"id_estacion\":3,"
+                + "\"nombre\":\"Valencia - Viveros\",\"fuente\":\"Generalitat Valenciana\","
+                + "\"latitud\":39.479,\"longitud\":-0.369,"
+                + "\"contaminante\":\"O3\",\"unidad\":\"ppb\",\"valor\":74,"
+                + "\"categoria\":\"mala\",\"color\":\"#E67E22\","
+                + "\"fecha_hora\":\"2026-12-10 16:00:00\"}]}";
+
+        PuntoMapa punto = MapaJson.puntos(json).get(0);
+        assertTrue(punto.esOficial());
+        assertEquals(3, punto.getIdEstacion());
+        assertEquals("Valencia - Viveros", punto.getNombre());
+    }
+
+    @Test
+    public void parseaDetalleDeEstacionOficial() throws Exception {
+        String json = "{\"ok\":true,\"zona\":{\"origen\":\"oficial\","
+                + "\"id_estacion\":1,\"id_nodo\":0,\"fuente\":\"Generalitat Valenciana\","
+                + "\"nombre\":\"Gandia - Av. de la Mar\",\"estado\":\"oficial\","
+                + "\"contaminante\":\"NO2\",\"unidad\":\"ppb\","
+                + "\"latitud\":38.9745,\"longitud\":-0.161,"
+                + "\"actual\":{\"valor\":35,\"categoria\":\"moderada\",\"color\":\"#F1C40F\","
+                + "\"fecha_hora\":\"2026-12-10 20:00:00\"},\"historial\":[]}}";
+
+        ZonaDetalle zona = MapaJson.zona(json);
+        assertTrue(zona.esOficial());
+        assertEquals(1, zona.getIdEstacion());
+        assertEquals("Generalitat Valenciana", zona.getFuente());
+    }
+
+    @Test
     public void aplicaFallbackCuandoNoHayColor() throws Exception {
         String json = "{\"ok\":true,\"puntos\":[{"
                 + "\"id_nodo\":1,\"nombre\":\"Campus UPV\",\"latitud\":38.99646,"

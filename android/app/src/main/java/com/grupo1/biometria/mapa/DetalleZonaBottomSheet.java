@@ -32,6 +32,8 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
     /** Acciones que la pantalla del mapa ofrece al panel. */
     public interface Acciones {
         void refrescarZona(int idNodo);
+
+        void refrescarEstacion(int idEstacion);
     }
 
     /** -------------------- zona: ZonaDetalle --> DetalleZonaBottomSheet -------------------- */
@@ -55,6 +57,7 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
 
         TextView nombre = vista.findViewById(R.id.detalle_nombre);
         TextView titulo = vista.findViewById(R.id.detalle_contaminante);
+        TextView origen = vista.findViewById(R.id.detalle_origen);
         TextView categoria = vista.findViewById(R.id.detalle_categoria);
         TextView estadoNodo = vista.findViewById(R.id.detalle_estado);
         TextView valor = vista.findViewById(R.id.detalle_valor);
@@ -71,6 +74,16 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
                 zona.getLatitud(), zona.getLongitud());
 
         nombre.setText(zona.getNombre());
+        if (zona.esOficial()) {
+            String fuente = zona.getFuente().trim();
+            origen.setText(fuente.isEmpty()
+                    ? getString(R.string.detalle_origen_oficial)
+                    : getString(R.string.detalle_origen_oficial_fuente, fuente));
+            origen.setVisibility(View.VISIBLE);
+        } else {
+            origen.setText(R.string.detalle_origen_portador);
+            origen.setVisibility(View.VISIBLE);
+        }
         titulo.setText(getString(R.string.detalle_titulo_zona, zona.getContaminante(), coordenadas));
         ubicacion.setText(getString(R.string.detalle_ubicacion, coordenadas));
 
@@ -110,7 +123,12 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
 
         actualizar.setOnClickListener(v -> {
             if (getActivity() instanceof Acciones) {
-                ((Acciones) getActivity()).refrescarZona(zona.getIdNodo());
+                Acciones acciones = (Acciones) getActivity();
+                if (zona.esOficial()) {
+                    acciones.refrescarEstacion(zona.getIdEstacion());
+                } else {
+                    acciones.refrescarZona(zona.getIdNodo());
+                }
             }
         });
         cerrar.setOnClickListener(v -> dismiss());

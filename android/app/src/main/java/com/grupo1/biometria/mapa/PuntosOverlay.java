@@ -32,6 +32,8 @@ public final class PuntosOverlay extends Overlay {
     private final float areaToque;
     private final Paint relleno = new Paint();
     private final Paint borde = new Paint();
+    private final Paint bordeOficial = new Paint();
+    private final Paint centroOficial = new Paint();
     private final OnPuntoListener listener;
 
     private List<PuntoMapa> puntos = new ArrayList<>();
@@ -48,6 +50,15 @@ public final class PuntosOverlay extends Overlay {
         borde.setStyle(Paint.Style.STROKE);
         borde.setStrokeWidth(3f * densidad);
         borde.setColor(Color.WHITE);
+
+        bordeOficial.setAntiAlias(true);
+        bordeOficial.setStyle(Paint.Style.STROKE);
+        bordeOficial.setStrokeWidth(4f * densidad);
+        bordeOficial.setColor(Color.parseColor("#6C3BBF"));
+
+        centroOficial.setAntiAlias(true);
+        centroOficial.setStyle(Paint.Style.FILL);
+        centroOficial.setColor(Color.WHITE);
     }
 
     /** -------------------- puntos: [ PuntoMapa ] --> () -------------------- */
@@ -68,7 +79,12 @@ public final class PuntosOverlay extends Overlay {
             float radio = Escala.metrosAPixeles(geo.getLatitude(), zoom, 30d);
             relleno.setColor(colorSeguro(punto.getColor()));
             canvas.drawCircle(pixel.x, pixel.y, radio, relleno);
-            canvas.drawCircle(pixel.x, pixel.y, radio, borde);
+            if (punto.esOficial()) {
+                canvas.drawCircle(pixel.x, pixel.y, radio, bordeOficial);
+                canvas.drawCircle(pixel.x, pixel.y, radio * 0.38f, centroOficial);
+            } else {
+                canvas.drawCircle(pixel.x, pixel.y, radio, borde);
+            }
         }
     }
 

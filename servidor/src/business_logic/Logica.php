@@ -22,6 +22,7 @@ final class Logica
     private const MAX_PASSWORD = 72;
     private const HISTORIAL_MAXIMO = 48;
     private const CONFIRMACION_TTL_DEFECTO = 86400;
+    private const EMA_ALPHA = 0.3;
 
     /** @var callable(): int */
     private $reloj;
@@ -1023,6 +1024,8 @@ final class Logica
         }
 
         $idUsuario = (int) $sesion->usuario['id_usuario'];
+        // H30: al consultar avisos se comprueba si el sensor sigue conectado.
+        $this->actualizarAvisoSensor($idUsuario);
 
         return [
             'ok' => true,
@@ -1483,6 +1486,12 @@ final class Logica
 
             $filas[] = [
                 'id_nodo' => (int) $nodo['id_nodo'],
+                'uuid' => (string) ($nodo['uuid'] ?? ''),
+                'major' => (int) ($nodo['major'] ?? 0),
+                'id_contaminante' => (int) ($nodo['id_contaminante'] ?? 0),
+                'id_usuario' => $nodo['id_usuario'] === null ? null : (int) $nodo['id_usuario'],
+                'activo' => (bool) ($nodo['activo'] ?? false),
+                'estado_bd' => $estadoBd,
                 'nombre' => (string) $nodo['nombre'],
                 'ubicacion' => $ubicacion,
                 'portador' => (string) ($nodo['portador'] ?? ''),
@@ -1578,6 +1587,18 @@ final class Logica
             $nodo['ultima_comunicacion'] ?? null
         );
 
+        // H30: aviso de desconexión solo para el propio portador (no cuando
+        // un administrador consulta el sensor de otra persona).
+        $sesion = $this->comprobarSesion($token);
+        if ($sesion->ok && (int) ($sesion->usuario['id_usuario'] ?? 0) === (int) $objetivo['id_usuario']) {
+            $this->avisarEstadoSensor(
+                (int) $objetivo['id_usuario'],
+                $nodo,
+                $enchufado,
+                $nodo['ultima_comunicacion'] ?? null
+            );
+        }
+
         $ultimaMedicion = null;
         if ($ultima !== null) {
             $ultimaMedicion = [
@@ -1598,11 +1619,539 @@ final class Logica
                 : 'El sensor no está enviando datos.',
             'sensor' => [
                 'id_nodo' => (int) $nodo['id_nodo'],
+                'uuid' => (string) ($nodo['uuid'] ?? ''),
+                'major' => (int) ($nodo['major'] ?? 0),
                 'nombre' => (string) $nodo['nombre'],
                 'vinculado' => true,
                 'enchufado' => $enchufado,
                 'ultima_medicion' => $ultimaMedicion,
             ],
+        ];
+    }
+
+    /**
+     * --------------------
+     * token, uuid: Text, major: N --> vincularSensor() --> (ok, codigo, mensaje, sensor)
+     * --------------------
+     * H19: vincula el beacon escaneado por BLE a la cuenta si está libre.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, sensor: array<string, mixed>|null}
+     */
+    public function vincularSensor(string $token, string $uuid, int $major): array
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return $this->resultadoSensor(false, $sesion->codigo, $sesion->mensaje, null);
+        }
+        if ($this->mediciones === null) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'Sensores no disponibles.', null);
+        }
+
+        $uuid = strtolower(trim($uuid));
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $uuid) !== 1) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'El identificador del sensor no es válido.', null);
+        }
+        if ($major < 1 || $major > 65535) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'El número de sensor (major) no es válido.', null);
+        }
+
+        $nodo = $this->mediciones->buscarNodoPorIdentidad($uuid, $major);
+        if ($nodo === null) {
+            return $this->resultadoSensor(
+                false,
+                'no_encontrado',
+                'No reconocemos ese sensor. Comprueba que sea un nodo QuéAire y que esté encendido.',
+                null
+            );
+        }
+        if (!(bool) ($nodo['activo'] ?? false)) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'Ese sensor está inactivo.', null);
+        }
+
+        $idYo = (int) $sesion->usuario['id_usuario'];
+        $propietario = $nodo['id_usuario'] === null ? 0 : (int) $nodo['id_usuario'];
+        if ($propietario === $idYo) {
+            return $this->resultadoSensor(
+                true,
+                'ok',
+                'Este sensor ya está vinculado a tu cuenta.',
+                $this->sensorDesdeNodo($nodo)
+            );
+        }
+        if ($propietario > 0) {
+            return $this->resultadoSensor(
+                false,
+                'conflicto',
+                'Ese sensor ya está vinculado a otra cuenta.',
+                null
+            );
+        }
+
+        if (!$this->mediciones->asignarSensor((int) $nodo['id_nodo'], $idYo)) {
+            return $this->resultadoSensor(
+                false,
+                'datos_invalidos',
+                'No se ha podido vincular el sensor. Inténtalo de nuevo.',
+                null
+            );
+        }
+
+        return $this->resultadoSensor(
+            true,
+            'ok',
+            'Sensor vinculado correctamente.',
+            $this->sensorDesdeNodo($nodo)
+        );
+    }
+
+    /**
+     * --------------------
+     * token, id_nodo: N? --> desvincularSensor() --> (ok, codigo, mensaje, sensor)
+     * --------------------
+     * H19: libera el sensor del usuario para poder vincular otro.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, sensor: array<string, mixed>|null}
+     */
+    public function desvincularSensor(string $token, ?int $idNodo = null): array
+    {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return $this->resultadoSensor(false, $sesion->codigo, $sesion->mensaje, null);
+        }
+        if ($this->mediciones === null) {
+            return $this->resultadoSensor(false, 'datos_invalidos', 'Sensores no disponibles.', null);
+        }
+
+        $idYo = (int) $sesion->usuario['id_usuario'];
+        if ($idNodo === null) {
+            $sensor = $this->mediciones->sensorDelUsuario($idYo);
+            if ($sensor === null) {
+                return $this->resultadoSensor(false, 'no_encontrado', 'No tienes ningún sensor vinculado.', null);
+            }
+            $idNodo = (int) $sensor['id_nodo'];
+        }
+
+        if (!$this->mediciones->desasignarSensor($idNodo, $idYo)) {
+            return $this->resultadoSensor(
+                false,
+                'no_encontrado',
+                'Ese sensor no está vinculado a tu cuenta.',
+                null
+            );
+        }
+
+        if ($this->notificaciones !== null) {
+            try {
+                $this->notificaciones->resolverAvisosSensor($idYo, $idNodo);
+            } catch (\Throwable) {
+                // Sin tabla/columna de referencia: no impide desvincular.
+            }
+        }
+
+        return $this->resultadoSensor(true, 'ok', 'Sensor desvinculado.', null);
+    }
+
+    /**
+     * --------------------
+     * token, datos --> crearNodoAdmin() --> ResultadoAuth
+     * --------------------
+     * H27: alta de sensores desde el panel de administración.
+     */
+    public function crearNodoAdmin(string $token, array $datos): ResultadoAuth
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null) {
+            return $fallo;
+        }
+        if ($this->mediciones === null) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Sensores no disponibles.');
+        }
+
+        $error = $this->validarNodoAdmin($datos, true);
+        if ($error !== null) {
+            return ResultadoAuth::fallo('datos_invalidos', $error);
+        }
+
+        $normal = $this->normalizarNodoAdmin($datos);
+        try {
+            $this->mediciones->crearNodo(
+                (string) $normal['uuid'],
+                (int) $normal['major'],
+                (string) $normal['nombre'],
+                (int) $normal['id_contaminante'],
+                $normal['id_usuario'],
+                (string) $normal['estado'],
+                (bool) $normal['activo']
+            );
+        } catch (\Throwable $e) {
+            return ResultadoAuth::fallo('datos_invalidos', 'No se ha podido crear el sensor: ' . $e->getMessage());
+        }
+
+        return ResultadoAuth::acierto('Sensor creado correctamente.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token, id, datos --> actualizarNodoAdmin() --> ResultadoAuth
+     * --------------------
+     * H27: edición de nombre, contaminante, portador, estado y actividad.
+     */
+    public function actualizarNodoAdmin(string $token, int $idNodo, array $datos): ResultadoAuth
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null) {
+            return $fallo;
+        }
+        if ($this->mediciones === null || $idNodo < 1) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Sensor no válido.');
+        }
+        if ($this->mediciones->buscarNodoAdmin($idNodo) === null) {
+            return ResultadoAuth::fallo('no_encontrado', 'El sensor no existe.');
+        }
+
+        $error = $this->validarNodoAdmin($datos, false);
+        if ($error !== null) {
+            return ResultadoAuth::fallo('datos_invalidos', $error);
+        }
+
+        $normal = $this->normalizarNodoAdmin($datos);
+        try {
+            $this->mediciones->actualizarNodo(
+                $idNodo,
+                (string) $normal['nombre'],
+                (int) $normal['id_contaminante'],
+                $normal['id_usuario'],
+                (string) $normal['estado'],
+                (bool) $normal['activo']
+            );
+        } catch (\Throwable $e) {
+            return ResultadoAuth::fallo('datos_invalidos', 'No se ha podido guardar el sensor: ' . $e->getMessage());
+        }
+
+        return ResultadoAuth::acierto('Sensor actualizado correctamente.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token, id --> desactivarNodoAdmin() --> ResultadoAuth
+     * --------------------
+     * H27: baja lógica del sensor para conservar sus mediciones.
+     */
+    public function desactivarNodoAdmin(string $token, int $idNodo): ResultadoAuth
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null) {
+            return $fallo;
+        }
+        if ($this->mediciones === null || $idNodo < 1) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Sensor no válido.');
+        }
+        $nodo = $this->mediciones->buscarNodoAdmin($idNodo);
+        if ($nodo === null) {
+            return ResultadoAuth::fallo('no_encontrado', 'El sensor no existe.');
+        }
+        if (!(bool) $nodo['activo']) {
+            return ResultadoAuth::acierto('El sensor ya estaba desactivado.', ResultadoAuth::usuarioVacio(), '');
+        }
+
+        $this->mediciones->desactivarNodo($idNodo);
+
+        return ResultadoAuth::acierto('Sensor desactivado correctamente.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * --------------------
+     * token --> contaminantesAdmin() --> (ok, codigo, mensaje, contaminantes)
+     * --------------------
+     */
+    public function contaminantesAdmin(string $token): array
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null || $this->mediciones === null) {
+            return [
+                'ok' => false,
+                'codigo' => $fallo?->codigo ?? 'datos_invalidos',
+                'mensaje' => $fallo?->mensaje ?? 'Sensores no disponibles.',
+                'contaminantes' => [],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => 'Contaminantes.',
+            'contaminantes' => $this->mediciones->listarContaminantes(),
+        ];
+    }
+
+    /**
+     * --------------------
+     * token, id_medicion --> eliminarMedicionAdmin() --> ResultadoAuth
+     * --------------------
+     * H27: borra una medición errónea desde los informes.
+     */
+    public function eliminarMedicionAdmin(string $token, int $idMedicion): ResultadoAuth
+    {
+        $fallo = $this->exigirAdmin($token);
+        if ($fallo !== null) {
+            return $fallo;
+        }
+        if ($this->mediciones === null || $idMedicion < 1) {
+            return ResultadoAuth::fallo('datos_invalidos', 'Medición no válida.');
+        }
+        if (!$this->mediciones->eliminarMedicion($idMedicion)) {
+            return ResultadoAuth::fallo('no_encontrado', 'La medición no existe.');
+        }
+
+        return ResultadoAuth::acierto('Medición eliminada correctamente.', ResultadoAuth::usuarioVacio(), '');
+    }
+
+    /**
+     * @param array<string, mixed> $datos
+     */
+    private function validarNodoAdmin(array $datos, bool $identidad): ?string
+    {
+        $nombre = trim((string) ($datos['nombre'] ?? ''));
+        if ($nombre === '' || mb_strlen($nombre) > 100) {
+            return 'El nombre es obligatorio (máx. 100 caracteres).';
+        }
+
+        $contaminantes = $this->mediciones?->listarContaminantes() ?? [];
+        $ids = array_map(static fn (array $c): int => (int) $c['id_contaminante'], $contaminantes);
+        if (!in_array((int) ($datos['id_contaminante'] ?? 0), $ids, true)) {
+            return 'Selecciona un contaminante válido.';
+        }
+
+        $estado = strtolower(trim((string) ($datos['estado'] ?? 'activo')));
+        if (!in_array($estado, ['activo', 'inactivo', 'mantenimiento'], true)) {
+            return 'El estado del sensor no es válido.';
+        }
+
+        $idUsuario = (int) ($datos['id_usuario'] ?? 0);
+        if ($idUsuario > 0 && $this->repositorio->buscarPorId($idUsuario) === null) {
+            return 'El usuario indicado no existe.';
+        }
+
+        if ($identidad) {
+            $uuid = strtolower(trim((string) ($datos['uuid'] ?? '')));
+            if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $uuid) !== 1) {
+                return 'El UUID del sensor no es válido.';
+            }
+            $major = (int) ($datos['major'] ?? 0);
+            if ($major < 1 || $major > 65535) {
+                return 'El major debe estar entre 1 y 65535.';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $datos
+     * @return array<string, mixed>
+     */
+    private function normalizarNodoAdmin(array $datos): array
+    {
+        $idUsuario = (int) ($datos['id_usuario'] ?? 0);
+
+        return [
+            'uuid' => strtolower(trim((string) ($datos['uuid'] ?? ''))),
+            'major' => (int) ($datos['major'] ?? 0),
+            'nombre' => trim((string) ($datos['nombre'] ?? '')),
+            'id_contaminante' => (int) ($datos['id_contaminante'] ?? 0),
+            'id_usuario' => $idUsuario > 0 ? $idUsuario : null,
+            'estado' => strtolower(trim((string) ($datos['estado'] ?? 'activo'))),
+            'activo' => filter_var($datos['activo'] ?? true, FILTER_VALIDATE_BOOLEAN),
+        ];
+    }
+
+    /**
+     * --------------------
+     * token, uuid, major, minor, fecha, lat, lon --> registrarMedicion() -->
+     * (ok, codigo, mensaje, medicion)
+     * --------------------
+     * H2/H5: ingesta de una medición BLE del sensor vinculado al portador.
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, medicion: array<string, mixed>|null}
+     */
+    public function registrarMedicion(
+        string $token,
+        string $uuid,
+        int $major,
+        int $minor,
+        string $fechaHora,
+        float $latitud,
+        float $longitud
+    ): array {
+        $sesion = $this->comprobarSesion($token);
+        if (!$sesion->ok) {
+            return $this->resultadoMedicion(false, $sesion->codigo, $sesion->mensaje, null);
+        }
+        if ($this->mediciones === null) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'Mediciones no disponibles.', null);
+        }
+
+        $uuid = strtolower(trim($uuid));
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $uuid) !== 1) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'El UUID del sensor no es válido.', null);
+        }
+        if ($major < 1 || $major > 65535) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'El major del sensor no es válido.', null);
+        }
+        if ($minor < 0 || $minor > 65535) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'El valor del beacon no es válido.', null);
+        }
+        if (!$this->coordenadaGpsValida($latitud, $longitud)) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'La ubicación de la medición no es válida.', null);
+        }
+        $fecha = $this->normalizarFechaHoraMedicion($fechaHora);
+        if ($fecha === null) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'La fecha de la medición no es válida.', null);
+        }
+
+        $nodo = $this->mediciones->buscarNodoPorIdentidad($uuid, $major);
+        if ($nodo === null) {
+            return $this->resultadoMedicion(
+                false,
+                'no_encontrado',
+                'Ese sensor no está registrado.',
+                null
+            );
+        }
+        if (!(bool) ($nodo['activo'] ?? false)) {
+            return $this->resultadoMedicion(false, 'datos_invalidos', 'El sensor está inactivo.', null);
+        }
+        $idYo = (int) $sesion->usuario['id_usuario'];
+        if ((int) ($nodo['id_usuario'] ?? 0) !== $idYo) {
+            return $this->resultadoMedicion(false, 'sin_permiso', 'Ese sensor no está vinculado a tu cuenta.', null);
+        }
+
+        $idNodo = (int) $nodo['id_nodo'];
+        $idContaminante = (int) $nodo['id_contaminante'];
+        $valor = $this->valorDesdeMinor($minor, (string) $nodo['unidad']);
+
+        // H4: EMA para reducir la variabilidad; el valor bruto se conserva.
+        $anterior = $this->mediciones->ultimaCalibrada($idNodo, $idContaminante);
+        $calibrado = $anterior === null
+            ? $valor
+            : round(self::EMA_ALPHA * $valor + (1.0 - self::EMA_ALPHA) * $anterior, 3);
+
+        $existente = $this->mediciones->buscarMedicionIdPorClave($idNodo, $idContaminante, $fecha);
+        if ($existente !== null) {
+            $this->mediciones->actualizarUltimaComunicacion($idNodo, $fecha);
+            return $this->resultadoMedicion(true, 'ok', 'Medición ya registrada.', [
+                'id_medicion' => $existente,
+                'id_nodo' => $idNodo,
+                'valor' => $calibrado,
+                'valor_bruto' => $valor,
+                'unidad' => (string) $nodo['unidad'],
+                'fecha_hora' => $fecha,
+            ]);
+        }
+
+        $idMedicion = $this->mediciones->insertarMedicion(
+            $idNodo,
+            $idContaminante,
+            $valor,
+            $calibrado,
+            $minor,
+            $fecha,
+            $latitud,
+            $longitud
+        );
+        $this->mediciones->actualizarUltimaComunicacion($idNodo, $fecha);
+
+        return $this->resultadoMedicion(true, 'ok', 'Medición registrada.', [
+            'id_medicion' => $idMedicion,
+            'id_nodo' => $idNodo,
+            'valor' => $calibrado,
+            'valor_bruto' => $valor,
+            'unidad' => (string) $nodo['unidad'],
+            'fecha_hora' => $fecha,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed>|null $medicion
+     * @return array{ok: bool, codigo: string, mensaje: string, medicion: array<string, mixed>|null}
+     */
+    private function resultadoMedicion(bool $ok, string $codigo, string $mensaje, ?array $medicion): array
+    {
+        return [
+            'ok' => $ok,
+            'codigo' => $codigo,
+            'mensaje' => $mensaje,
+            'medicion' => $medicion,
+        ];
+    }
+
+    /**
+     * El firmware emite minor = O3(ppm) * 100. Se convierte a la unidad del
+     * contaminante del nodo (O3 del proyecto está en ppb).
+     */
+    private function valorDesdeMinor(int $minor, string $unidad): float
+    {
+        $u = strtolower(trim($unidad));
+        if (str_contains($u, 'ppb')) {
+            return round($minor * 10.0, 3);
+        }
+        if (str_contains($u, 'µg') || str_contains($u, 'ug')) {
+            return round($minor * 19.6, 3);
+        }
+
+        return round($minor / 100.0, 3);
+    }
+
+    private function normalizarFechaHoraMedicion(string $fechaHora): ?string
+    {
+        $texto = trim($fechaHora);
+        if ($texto === '') {
+            return gmdate('Y-m-d H:i:s');
+        }
+        $texto = str_replace('T', ' ', $texto);
+        $texto = rtrim($texto, 'Zz');
+        $texto = substr($texto, 0, 19);
+        $marca = strtotime($texto . ' UTC');
+        if ($marca === false) {
+            return null;
+        }
+        $ahora = time();
+        if ($marca > $ahora + 600 || $marca < $ahora - 7 * 86400) {
+            $marca = $ahora;
+        }
+
+        return gmdate('Y-m-d H:i:s', $marca);
+    }
+
+    /**
+     * @param array<string, mixed> $nodo
+     * @return array<string, mixed>
+     */
+    private function sensorDesdeNodo(array $nodo): array
+    {
+        return [
+            'id_nodo' => (int) ($nodo['id_nodo'] ?? 0),
+            'nombre' => (string) ($nodo['nombre'] ?? ''),
+            'vinculado' => true,
+            'enchufado' => $this->sensorEnchufado(
+                (string) ($nodo['estado'] ?? ''),
+                $nodo['ultima_comunicacion'] ?? null
+            ),
+            'ultima_medicion' => null,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $sensor
+     * @return array{ok: bool, codigo: string, mensaje: string, sensor: array<string, mixed>|null}
+     */
+    private function resultadoSensor(bool $ok, string $codigo, string $mensaje, ?array $sensor): array
+    {
+        return [
+            'ok' => $ok,
+            'codigo' => $codigo,
+            'mensaje' => $mensaje,
+            'sensor' => $sensor,
         ];
     }
 
@@ -1743,7 +2292,13 @@ final class Logica
      */
     public function puntos(): array
     {
-        $puntos = $this->repositorioMediciones()->puntosMapa();
+        $repo = $this->repositorioMediciones();
+        $puntos = $repo->puntosMapa();
+        foreach ($puntos as &$punto) {
+            $punto['origen'] = 'portador';
+        }
+        unset($punto);
+        $puntos = array_merge($puntos, $repo->puntosOficiales());
 
         return [
             'ok' => true,
@@ -1752,6 +2307,49 @@ final class Logica
                 ? 'No hay mediciones disponibles.'
                 : 'Puntos del mapa cargados.',
             'puntos' => $puntos,
+        ];
+    }
+
+    /**
+     * --------------------
+     * id_estacion: N --> detalleEstacionOficial() --> (ok, codigo, mensaje, zona)
+     * --------------------
+     *
+     * @return array{ok: bool, codigo: string, mensaje: string, zona: array<string, mixed>|null}
+     */
+    public function detalleEstacionOficial(int $idEstacion): array
+    {
+        $detalle = $this->repositorioMediciones()
+            ->detalleEstacionOficial($idEstacion, $this->historialMaximo);
+        if ($detalle === null) {
+            return [
+                'ok' => false,
+                'codigo' => 'no_encontrado',
+                'mensaje' => 'No se ha encontrado la estación oficial.',
+                'zona' => null,
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'codigo' => 'ok',
+            'mensaje' => $detalle['actual'] === null
+                ? 'La estación no tiene mediciones disponibles.'
+                : 'Detalle de la estación oficial cargado.',
+            'zona' => [
+                'origen' => 'oficial',
+                'id_estacion' => $detalle['id_estacion'],
+                'id_nodo' => 0,
+                'nombre' => $detalle['nombre'],
+                'fuente' => $detalle['fuente'],
+                'estado' => 'oficial',
+                'contaminante' => $detalle['contaminante'],
+                'unidad' => $detalle['unidad'],
+                'latitud' => $detalle['latitud'],
+                'longitud' => $detalle['longitud'],
+                'actual' => $detalle['actual'],
+                'historial' => $detalle['historial'],
+            ],
         ];
     }
 
@@ -1962,6 +2560,82 @@ final class Logica
         }
 
         return (time() - $marca) <= 180;
+    }
+
+    /**
+     * --------------------
+     * id_usuario --> actualizarAvisoSensor() --> ()
+     * --------------------
+     * H30: crea un aviso si el sensor del usuario está desconectado y lo
+     * resuelve cuando vuelve a enviar datos.
+     */
+    private function actualizarAvisoSensor(int $idUsuario): void
+    {
+        if ($this->notificaciones === null || $this->mediciones === null || $idUsuario < 1) {
+            return;
+        }
+
+        try {
+            $nodo = $this->mediciones->sensorDelUsuario($idUsuario);
+            if ($nodo === null) {
+                return;
+            }
+            $enchufado = $this->sensorEnchufado(
+                (string) ($nodo['estado'] ?? ''),
+                $nodo['ultima_comunicacion'] ?? null
+            );
+            $this->avisarEstadoSensor(
+                $idUsuario,
+                $nodo,
+                $enchufado,
+                $nodo['ultima_comunicacion'] ?? null
+            );
+        } catch (\Throwable) {
+            // Sin tablas/columnas nuevas: no bloquea la bandeja de avisos.
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $nodo
+     */
+    private function avisarEstadoSensor(
+        int $idUsuario,
+        array $nodo,
+        bool $enchufado,
+        ?string $ultimaComunicacion
+    ): void {
+        if ($this->notificaciones === null) {
+            return;
+        }
+        $idNodo = (int) ($nodo['id_nodo'] ?? 0);
+        if ($idNodo < 1) {
+            return;
+        }
+
+        try {
+            if ($enchufado) {
+                $this->notificaciones->resolverAvisosSensor($idUsuario, $idNodo);
+                return;
+            }
+            if ($this->notificaciones->existeAvisoSensorDesde($idUsuario, $idNodo, $ultimaComunicacion)) {
+                return;
+            }
+
+            $nombre = trim((string) ($nodo['nombre'] ?? ''));
+            if ($nombre === '') {
+                $nombre = 'sensor ' . $idNodo;
+            }
+            $this->notificaciones->crear(
+                $idUsuario,
+                'sensor',
+                'Sensor desconectado',
+                'Tu sensor «' . $nombre . '» ha dejado de enviar datos. '
+                    . 'Revisa que esté encendido y con cobertura.',
+                $idNodo
+            );
+        } catch (\Throwable) {
+            // Un fallo al avisar no debe romper la consulta del sensor/avisos.
+        }
     }
 
     /**

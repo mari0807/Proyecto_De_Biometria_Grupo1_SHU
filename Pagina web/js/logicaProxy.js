@@ -742,6 +742,31 @@ export function crearLogicaProxy({
 
     /**
      * --------------------
+     * id_estacion: N --> obtenerDetalleEstacion() --> { ok, mensaje, zona }
+     * --------------------
+     */
+    async obtenerDetalleEstacion(idEstacion) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", zona: null };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/mapa/estacion/${idEstacion}`, {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido cargar la estación.", zona: null };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        zona: datos.zona || null,
+      };
+    },
+
+    /**
+     * --------------------
      * obtenerDiasRecorridos() --> { ok, mensaje, dias }
      * --------------------
      * Días con recorridos: exige sesión (Bearer).
@@ -890,6 +915,127 @@ export function crearLogicaProxy({
         mensaje: datos.mensaje || "",
         nodos: Array.isArray(datos.nodos) ? datos.nodos : [],
       };
+    },
+
+    /**
+     * --------------------
+     * () --> listarContaminantesAdmin() --> { ok, mensaje, contaminantes }
+     * --------------------
+     */
+    async listarContaminantesAdmin() {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión.", contaminantes: [] };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/nodos/contaminantes", {
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido cargar el catálogo.", contaminantes: [] };
+      }
+      return {
+        ok: Boolean(datos.ok),
+        mensaje: datos.mensaje || "",
+        contaminantes: Array.isArray(datos.contaminantes) ? datos.contaminantes : [],
+      };
+    },
+
+    /**
+     * --------------------
+     * datos --> crearNodoAdmin() --> { ok, mensaje }
+     * --------------------
+     */
+    async crearNodoAdmin({ uuid, major, nombre, id_contaminante, id_usuario, estado, activo }) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      let datos;
+      try {
+        datos = await pedir("/api/nodos", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${sesion.token}`,
+          },
+          body: JSON.stringify({ uuid, major, nombre, id_contaminante, id_usuario, estado, activo }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido crear el sensor." };
+      }
+      return { ok: Boolean(datos.ok), mensaje: datos.mensaje || "" };
+    },
+
+    /**
+     * --------------------
+     * id, datos --> actualizarNodoAdmin() --> { ok, mensaje }
+     * --------------------
+     */
+    async actualizarNodoAdmin(idNodo, { nombre, id_contaminante, id_usuario, estado, activo }) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/nodos/${idNodo}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${sesion.token}`,
+          },
+          body: JSON.stringify({ nombre, id_contaminante, id_usuario, estado, activo }),
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido guardar el sensor." };
+      }
+      return { ok: Boolean(datos.ok), mensaje: datos.mensaje || "" };
+    },
+
+    /**
+     * --------------------
+     * id --> desactivarNodoAdmin() --> { ok, mensaje }
+     * --------------------
+     */
+    async desactivarNodoAdmin(idNodo) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/nodos/${idNodo}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido desactivar el sensor." };
+      }
+      return { ok: Boolean(datos.ok), mensaje: datos.mensaje || "" };
+    },
+
+    /**
+     * --------------------
+     * id --> eliminarMedicionAdmin() --> { ok, mensaje }
+     * --------------------
+     */
+    async eliminarMedicionAdmin(idMedicion) {
+      const sesion = leer();
+      if (!sesion) {
+        return { ok: false, mensaje: "No hay sesión." };
+      }
+      let datos;
+      try {
+        datos = await pedir(`/api/informes/mediciones/${idMedicion}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${sesion.token}` },
+        });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido borrar la medición." };
+      }
+      return { ok: Boolean(datos.ok), mensaje: datos.mensaje || "" };
     },
 
     async obtenerMiSensor({ idUsuario } = {}) {

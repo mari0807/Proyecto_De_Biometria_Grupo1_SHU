@@ -198,7 +198,7 @@ public class AuthRepositoryRemotoTest {
         AuthRepositoryRemoto repositorio = crearRepositorio();
 
         RespuestaAuth r = pedir(cb ->
-                repositorio.registrar("Luis", "Pérez", "luis@ejemplo.com", "Abcdef1!", cb));
+                repositorio.registrar("Luis", "Pérez", "luis@ejemplo.com", "Abcdef1!", 1, cb));
 
         assertEquals(EstadoAuth.OK, r.estado);
         assertEquals("/api/registro", cliente.ultimaRuta);
@@ -215,7 +215,7 @@ public class AuthRepositoryRemotoTest {
         AuthRepositoryRemoto repositorio = crearRepositorio();
 
         RespuestaAuth r = pedir(cb ->
-                repositorio.registrar("Luis", "Pérez", "luis@ejemplo.com", "Abcdef1!", cb));
+                repositorio.registrar("Luis", "Pérez", "luis@ejemplo.com", "Abcdef1!", 1, cb));
 
         assertEquals(EstadoAuth.CORREO_REGISTRADO, r.estado);
         assertEquals("Ese correo ya está registrado.", r.mensaje);

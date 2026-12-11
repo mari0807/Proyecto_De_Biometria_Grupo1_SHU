@@ -136,6 +136,9 @@ td { height: 48px; border-top: 1px solid #edf1f3; color: #647b89; font-size: 10p
   cursor: pointer;
   padding: 0;
 }
+.nodo-acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+.nodo-acciones .row-action { text-decoration: underline; }
+.row-action.danger { color: #b42318; }
 .button-primary {
   color: #fff;
   background: var(--deep);

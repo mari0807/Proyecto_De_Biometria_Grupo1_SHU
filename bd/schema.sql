@@ -128,6 +128,7 @@ CREATE TABLE IF NOT EXISTS MEDICION (
   id_nodo         INT UNSIGNED      NOT NULL,
   id_contaminante INT UNSIGNED      NOT NULL,
   valor           DECIMAL(10,3)     NOT NULL,
+  valor_calibrado DECIMAL(10,3)     NULL,
   minor_bruto     SMALLINT UNSIGNED NULL,
   fecha_hora      DATETIME          NOT NULL,
   latitud         DECIMAL(9,6)      NOT NULL,
@@ -205,6 +206,36 @@ CREATE TABLE IF NOT EXISTS NOTIFICACION (
 ) ENGINE=InnoDB;
 
 -- ----------------------------------------------------------------------------
--- ESTACION_OFICIAL y MEDICION_OFICIAL
--- Se anadiran mas adelante (06_estaciones_oficiales.sql). No se crean aqui.
+-- ESTACION_OFICIAL / MEDICION_OFICIAL (H1)
+-- Datos de estaciones oficiales, separados de los sensores de portadores.
 -- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS ESTACION_OFICIAL (
+  id_estacion INT UNSIGNED AUTO_INCREMENT,
+  nombre      VARCHAR(100) NOT NULL,
+  latitud     DECIMAL(9,6) NOT NULL,
+  longitud    DECIMAL(9,6) NOT NULL,
+  fuente      VARCHAR(120) NULL,
+  activa      BOOLEAN      NOT NULL DEFAULT TRUE,
+  fecha_alta  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_estacion),
+  UNIQUE KEY uq_estacion_nombre (nombre),
+  CONSTRAINT ck_estacion_latitud CHECK (latitud BETWEEN -90 AND 90),
+  CONSTRAINT ck_estacion_longitud CHECK (longitud BETWEEN -180 AND 180)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS MEDICION_OFICIAL (
+  id_medicion_oficial BIGINT UNSIGNED AUTO_INCREMENT,
+  id_estacion         INT UNSIGNED    NOT NULL,
+  id_contaminante     INT UNSIGNED    NOT NULL,
+  valor               DECIMAL(10,3)   NOT NULL,
+  fecha_hora          DATETIME        NOT NULL,
+  PRIMARY KEY (id_medicion_oficial),
+  UNIQUE KEY uq_oficial_estacion_cont_fecha (id_estacion, id_contaminante, fecha_hora),
+  KEY idx_oficial_estacion_fecha (id_estacion, fecha_hora),
+  KEY idx_oficial_contaminante_fecha (id_contaminante, fecha_hora),
+  CONSTRAINT fk_oficial_estacion FOREIGN KEY (id_estacion)
+    REFERENCES ESTACION_OFICIAL (id_estacion) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT fk_oficial_contaminante FOREIGN KEY (id_contaminante)
+    REFERENCES CONTAMINANTE (id_contaminante) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT ck_oficial_valor CHECK (valor >= 0)
+) ENGINE=InnoDB;

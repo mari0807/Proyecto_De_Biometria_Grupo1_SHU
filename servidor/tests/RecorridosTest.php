@@ -34,12 +34,12 @@ $mediciones = new RepositorioMedicionesMemoria();
 $mediciones->nodos[1] = [
     'id_nodo' => 1, 'nombre' => 'Sensor Ana', 'estado' => 'activo',
     'contaminante' => 'CO2', 'unidad' => 'ppm', 'latitud' => 38.996460,
-    'longitud' => -0.166030, 'id_usuario' => 1, 'activo' => true,
+    'longitud' => -0.166030, 'activo' => true,
 ];
 $mediciones->nodos[2] = [
     'id_nodo' => 2, 'nombre' => 'Sensor Begoña', 'estado' => 'activo',
     'contaminante' => 'NO2', 'unidad' => 'ppb', 'latitud' => 38.974800,
-    'longitud' => -0.165500, 'id_usuario' => 2, 'activo' => true,
+    'longitud' => -0.165500, 'activo' => true,
 ];
 
 $base = [
@@ -65,8 +65,8 @@ $mediciones->mediciones[] = $base + [
 
 $repoUsuarios = new RepositorioMemoria();
 $logica = new Logica($repoUsuarios, 'secreto-test', 3600, null, $mediciones);
-$logica->registrar('Ana', 'Pérez', 'ana@correo.com', 'Test1234!');
-$logica->registrar('Begoña', 'Ruiz', 'begona@correo.com', 'Test1234!');
+$logica->registrar('Ana', 'Pérez', 'ana@correo.com', 'Test1234!', 1);
+$logica->registrar('Begoña', 'Ruiz', 'begona@correo.com', 'Test1234!', 2);
 $logica->confirmarCorreo((string) ($repoUsuarios->usuarios[1]['token_confirmacion'] ?? ''));
 $logica->confirmarCorreo((string) ($repoUsuarios->usuarios[2]['token_confirmacion'] ?? ''));
 $tokenAna = (string) $logica->iniciarSesion('ana@correo.com', 'Test1234!')->token;

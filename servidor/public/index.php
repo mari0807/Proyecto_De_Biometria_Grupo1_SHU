@@ -10,6 +10,7 @@ use QueAire\Communication\ApiAuth;
 use QueAire\Communication\ApiComunicaciones;
 use QueAire\Communication\ApiInformes;
 use QueAire\Communication\ApiMapa;
+use QueAire\Communication\ApiMediciones;
 use QueAire\Communication\ApiMiSensor;
 use QueAire\Communication\ApiNodos;
 use QueAire\Communication\ApiRecorridos;
@@ -38,6 +39,7 @@ require dirname(__DIR__) . '/src/business_logic/Logica.php';
 require dirname(__DIR__) . '/src/communication/ApiAuth.php';
 require dirname(__DIR__) . '/src/communication/ApiMapa.php';
 require dirname(__DIR__) . '/src/communication/ApiRecorridos.php';
+require dirname(__DIR__) . '/src/communication/ApiMediciones.php';
 require dirname(__DIR__) . '/src/communication/ApiMiSensor.php';
 require dirname(__DIR__) . '/src/communication/ApiNodos.php';
 require dirname(__DIR__) . '/src/communication/ApiComunicaciones.php';
@@ -114,7 +116,8 @@ if ($urlBase === '') {
 $logica = new Logica(
     new UsuarioRepositorio($pdo),
     $config['auth_secreto'],
-    $config['token_ttl'],
+    // H2/H5: el servicio BLE necesita sesiones largas; mínimo 12 h.
+    max(43200, (int) $config['token_ttl']),
     null,
     new MedicionRepositorio($pdo),
     48,
@@ -127,6 +130,7 @@ $logica = new Logica(
 $api = new ApiAuth($logica);
 $apiMapa = new ApiMapa($logica);
 $apiRecorridos = new ApiRecorridos($logica);
+$apiMediciones = new ApiMediciones($logica);
 $apiMiSensor = new ApiMiSensor($logica);
 $apiNodos = new ApiNodos($logica);
 $apiComunicaciones = new ApiComunicaciones($logica);
@@ -165,6 +169,13 @@ if (str_starts_with($ruta, '/api/mapa')) {
         $metodo,
         $ruta,
         is_array($cuerpo) ? $cuerpo : null,
+        $autorizacion
+    );
+} elseif (str_starts_with($ruta, '/api/mediciones')) {
+    [$estado, $respuesta] = $apiMediciones->manejar(
+        $metodo,
+        $ruta,
+        $cuerpo,
         $autorizacion
     );
 } elseif (str_starts_with($ruta, '/api/mi-sensor')) {

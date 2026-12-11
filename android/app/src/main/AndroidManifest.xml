@@ -8,6 +8,17 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- H19: escanear el beacon BLE del sensor. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -45,6 +56,15 @@
             android:name=".ui.RecorridosActivity"
             android:exported="false" />
 
+        <service
+            android:name=".sensor.SeguimientoSensorService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice|location" />
+
+        <activity
+            android:name=".ui.MedicionesActivity"
+            android:exported="false" />
+
         <activity
             android:name=".ui.MiSensorActivity"
             android:exported="false" />
@@ -65,6 +85,14 @@
             android:name=".ui.ChatActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.NodosAdminActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.ActividadAdminActivity"
+            android:exported="false" />
 
         <activity
             android:name=".ui.InformesActivity"

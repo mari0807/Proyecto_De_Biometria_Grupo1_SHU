@@ -1450,6 +1450,11 @@ a.carrier-submit {
   border-radius: 50%;
 }
 
+.map-legend .legend-oficial i {
+  background: #6c3bbf;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px #6c3bbf;
+}
+
 .zone-hint {
   margin: 10px 0 0;
   color: var(--muted);

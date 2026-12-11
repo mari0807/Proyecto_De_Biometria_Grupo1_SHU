@@ -97,6 +97,13 @@ public class PerfilActivity extends AppCompatActivity {
         findViewById(R.id.btn_editar_password).setOnClickListener(v -> abrirEditor(CAMPO_PASSWORD));
         findViewById(R.id.btn_editar_foto).setOnClickListener(v -> abrirEditor(CAMPO_FOTO));
 
+        findViewById(R.id.btn_perfil_recorridos).setOnClickListener(v ->
+                startActivity(new Intent(this, RecorridosActivity.class)));
+        findViewById(R.id.btn_perfil_mediciones).setOnClickListener(v ->
+                startActivity(new Intent(this, MedicionesActivity.class)));
+        findViewById(R.id.btn_perfil_mi_sensor).setOnClickListener(v ->
+                startActivity(new Intent(this, MiSensorActivity.class)));
+
         botonLogout = findViewById(R.id.btn_perfil_logout);
         botonLogout.setOnClickListener(v -> {
             botonLogout.setEnabled(false);
@@ -104,6 +111,8 @@ public class PerfilActivity extends AppCompatActivity {
             // servidor; el callback solo sirve para volver al login.
             repositorio.cerrarSesion(respuesta -> irALogin());
         });
+
+        findViewById(R.id.btn_perfil_borrar_cuenta).setOnClickListener(v -> abrirBorradoCuenta());
 
         selectorImagen = registerForActivityResult(
                 new ActivityResultContracts.GetContent(),
@@ -465,6 +474,62 @@ public class PerfilActivity extends AppCompatActivity {
     /** -------------------- campo --> texto: Text -------------------- */
     private static String texto(TextInputEditText campo) {
         return campo.getText() == null ? "" : campo.getText().toString();
+    }
+
+    /** -------------------- () --> confirmar_borrado_cuenta() -------------------- */
+    private void abrirBorradoCuenta() {
+        View vista = LayoutInflater.from(this).inflate(R.layout.dialog_borrar_cuenta, null, false);
+        TextInputEditText password = vista.findViewById(R.id.borrar_cuenta_password);
+        TextView mensaje = vista.findViewById(R.id.borrar_cuenta_mensaje);
+
+        AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle(R.string.perfil_borrar_cuenta)
+                .setView(vista)
+                .setNegativeButton(R.string.sensor_cancelar, null)
+                .setPositiveButton(R.string.perfil_borrar_cuenta, null)
+                .create();
+
+        dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String clave = texto(password);
+                    if (clave.isEmpty()) {
+                        mensaje.setText(R.string.perfil_borrar_cuenta_falta);
+                        mensaje.setVisibility(View.VISIBLE);
+                        return;
+                    }
+                    dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                    cliente.borrarCuenta(clave, new ClientePerfil.MensajeCallback() {
+                        @Override
+                        public void onExito(String textoRespuesta) {
+                            dialogo.dismiss();
+                            SesionManager sesion = AuthRepositoryProvider.sesion();
+                            if (sesion != null) {
+                                sesion.cerrar();
+                            }
+                            Toast.makeText(PerfilActivity.this,
+                                    R.string.perfil_borrar_cuenta_ok, Toast.LENGTH_SHORT).show();
+                            irALogin();
+                        }
+
+                        @Override
+                        public void onError(String textoError, boolean noAutorizado) {
+                            dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            if (noAutorizado) {
+                                dialogo.dismiss();
+                                SesionManager sesion = AuthRepositoryProvider.sesion();
+                                if (sesion != null) {
+                                    sesion.cerrar();
+                                }
+                                irALogin();
+                                return;
+                            }
+                            mensaje.setText(textoError);
+                            mensaje.setVisibility(View.VISIBLE);
+                        }
+                    });
+                }));
+
+        dialogo.show();
     }
 
     /** -------------------- () --> () -------------------- */

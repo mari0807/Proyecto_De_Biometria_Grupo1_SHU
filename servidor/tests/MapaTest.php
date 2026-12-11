@@ -83,7 +83,7 @@ afirmar($sinDatos['ok'] && $sinDatos['zona']['actual'] === null && $sinDatos['zo
 $inexistente = $logica->detalleZona(99);
 afirmar(!$inexistente['ok'] && $inexistente['codigo'] === 'no_encontrado', 'H18 avisa de zona inexistente');
 
-$logica->registrar('Ana', 'Pérez', 'ana@correo.com', 'Test1234!');
+$logica->registrar('Ana', 'Pérez', 'ana@correo.com', 'Test1234!', 1);
 $logica->confirmarCorreo((string) ($repoUsuarios->usuarios[1]['token_confirmacion'] ?? ''));
 $token = $logica->iniciarSesion('ana@correo.com', 'Test1234!')->token;
 
