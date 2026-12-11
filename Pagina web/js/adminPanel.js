@@ -3,7 +3,7 @@ import { abrirGestionIncidencias } from "./adminIncidencias.js";
 import { abrirGestionComunicaciones } from "./adminComunicaciones.js";
 import { abrirActividadUsuarios } from "./adminActividad.js";
 import { abrirEstadoNodos } from "./adminNodos.js?v=2";
-import { abrirInformes } from "./adminInformes.js?v=15";
+import { abrirInformes } from "./adminInformes.js?v=16";
 
 /**
  * Navegación del panel de administración.
@@ -161,4 +161,5 @@ export function montarPanelAdmin() {
   const inicial = location.hash.replace(/^#/, "").split("?")[0];
   if (inicial) irA(inicial);
 }
+
 
