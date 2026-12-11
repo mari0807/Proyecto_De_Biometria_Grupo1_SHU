@@ -125,8 +125,9 @@ $sinFecha['minor'] = 100;
 [$estado, $respuesta] = $api->manejar('POST', '/api/mediciones', $sinFecha, 'Bearer ' . $tokenAna);
 afirmar(
     $estado === 200
-    && (int) ($respuesta['medicion']['valor'] ?? 0) === 1000,
-    'H2 sin fecha usa el reloj del servidor y convierte el valor'
+    && (int) ($respuesta['medicion']['valor_bruto'] ?? 0) === 1000
+    && (int) ($respuesta['medicion']['valor'] ?? 0) > 1000,
+    'H2 sin fecha usa el reloj del servidor y el EMA suaviza el valor'
 );
 
 if ($fallos > 0) {

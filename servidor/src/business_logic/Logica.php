@@ -22,6 +22,7 @@ final class Logica
     private const MAX_PASSWORD = 72;
     private const HISTORIAL_MAXIMO = 48;
     private const CONFIRMACION_TTL_DEFECTO = 86400;
+    private const EMA_ALPHA = 0.3;
 
     /** @var callable(): int */
     private $reloj;
@@ -2029,13 +2030,20 @@ final class Logica
         $idContaminante = (int) $nodo['id_contaminante'];
         $valor = $this->valorDesdeMinor($minor, (string) $nodo['unidad']);
 
+        // H4: EMA para reducir la variabilidad; el valor bruto se conserva.
+        $anterior = $this->mediciones->ultimaCalibrada($idNodo, $idContaminante);
+        $calibrado = $anterior === null
+            ? $valor
+            : round(self::EMA_ALPHA * $valor + (1.0 - self::EMA_ALPHA) * $anterior, 3);
+
         $existente = $this->mediciones->buscarMedicionIdPorClave($idNodo, $idContaminante, $fecha);
         if ($existente !== null) {
             $this->mediciones->actualizarUltimaComunicacion($idNodo, $fecha);
             return $this->resultadoMedicion(true, 'ok', 'Medición ya registrada.', [
                 'id_medicion' => $existente,
                 'id_nodo' => $idNodo,
-                'valor' => $valor,
+                'valor' => $calibrado,
+                'valor_bruto' => $valor,
                 'unidad' => (string) $nodo['unidad'],
                 'fecha_hora' => $fecha,
             ]);
@@ -2045,6 +2053,7 @@ final class Logica
             $idNodo,
             $idContaminante,
             $valor,
+            $calibrado,
             $minor,
             $fecha,
             $latitud,
@@ -2055,7 +2064,8 @@ final class Logica
         return $this->resultadoMedicion(true, 'ok', 'Medición registrada.', [
             'id_medicion' => $idMedicion,
             'id_nodo' => $idNodo,
-            'valor' => $valor,
+            'valor' => $calibrado,
+            'valor_bruto' => $valor,
             'unidad' => (string) $nodo['unidad'],
             'fecha_hora' => $fecha,
         ]);

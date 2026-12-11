@@ -128,6 +128,7 @@ CREATE TABLE IF NOT EXISTS MEDICION (
   id_nodo         INT UNSIGNED      NOT NULL,
   id_contaminante INT UNSIGNED      NOT NULL,
   valor           DECIMAL(10,3)     NOT NULL,
+  valor_calibrado DECIMAL(10,3)     NULL,
   minor_bruto     SMALLINT UNSIGNED NULL,
   fecha_hora      DATETIME          NOT NULL,
   latitud         DECIMAL(9,6)      NOT NULL,

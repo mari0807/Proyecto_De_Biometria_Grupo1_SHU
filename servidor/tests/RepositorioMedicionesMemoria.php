@@ -34,7 +34,8 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
                 'longitud' => $this->ultimaUbicacion($nodo['id_nodo'])['longitud'],
                 'contaminante' => $nodo['contaminante'],
                 'unidad' => $nodo['unidad'],
-                'valor' => $ultima['valor'],
+                'valor' => $ultima['valor_calibrado'] ?? $ultima['valor'],
+                'valor_bruto' => $ultima['valor'],
                 'categoria' => $ultima['categoria'],
                 'color' => $ultima['color'],
                 'fecha_hora' => $ultima['fecha_hora'],
@@ -136,7 +137,8 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         }
 
         return [
-            'valor' => $ultima['valor'],
+            'valor' => $ultima['valor_calibrado'] ?? $ultima['valor'],
+            'valor_bruto' => $ultima['valor'],
             'categoria' => $ultima['categoria'],
             'color' => $ultima['color'],
             'fecha_hora' => $ultima['fecha_hora'],
@@ -155,7 +157,8 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         return array_map(
             static fn (array $m): array => [
                 'fecha_hora' => $m['fecha_hora'],
-                'valor' => $m['valor'],
+                'valor' => $m['valor_calibrado'] ?? $m['valor'],
+                'valor_bruto' => $m['valor'],
                 'categoria' => $m['categoria'],
                 'color' => $m['color'],
             ],
@@ -202,7 +205,8 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
                 'id_medicion' => $i + 1,
                 'id_nodo' => $m['id_nodo'],
                 'nombre_nodo' => $this->nodos[$m['id_nodo']]['nombre'] ?? '',
-                'valor' => $m['valor'],
+                'valor' => $m['valor_calibrado'] ?? $m['valor'],
+                'valor_bruto' => $m['valor'],
                 'fecha_hora' => $m['fecha_hora'],
                 'latitud' => $m['latitud'],
                 'longitud' => $m['longitud'],
@@ -317,6 +321,7 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         int $idNodo,
         int $idContaminante,
         float $valor,
+        ?float $valorCalibrado,
         ?int $minorBruto,
         string $fechaHora,
         float $latitud,
@@ -332,6 +337,7 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
             'id_nodo' => $idNodo,
             'id_contaminante' => $idContaminante,
             'valor' => $valor,
+            'valor_calibrado' => $valorCalibrado,
             'minor_bruto' => $minorBruto,
             'fecha_hora' => $fechaHora,
             'latitud' => $latitud,
@@ -343,6 +349,29 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
         ];
 
         return $id;
+    }
+
+    public function ultimaCalibrada(int $idNodo, int $idContaminante): ?float
+    {
+        $ultima = null;
+        foreach ($this->mediciones as $medicion) {
+            $contaminante = (int) ($medicion['id_contaminante']
+                ?? ($this->nodos[$idNodo]['id_contaminante'] ?? 0));
+            if ((int) ($medicion['id_nodo'] ?? 0) !== $idNodo
+                || $contaminante !== $idContaminante) {
+                continue;
+            }
+            if ($ultima === null
+                || (string) $medicion['fecha_hora'] >= (string) $ultima['fecha_hora']) {
+                $ultima = $medicion;
+            }
+        }
+        if ($ultima === null) {
+            return null;
+        }
+        $valor = $ultima['valor_calibrado'] ?? $ultima['valor'];
+
+        return $valor === null ? null : (float) $valor;
     }
 
     public function buscarMedicionIdPorClave(
@@ -529,7 +558,8 @@ final class RepositorioMedicionesMemoria implements RepositorioMediciones
                 'nombre_usuario' => $idUsuario === null ? 'Sin usuario' : 'Usuario ' . (int) $idUsuario,
                 'contaminante' => $m['contaminante'] ?? ($nodo['contaminante'] ?? ''),
                 'unidad' => $m['unidad'] ?? ($nodo['unidad'] ?? ''),
-                'valor' => $m['valor'],
+                'valor' => $m['valor_calibrado'] ?? $m['valor'],
+                'valor_bruto' => $m['valor'],
                 'categoria' => $m['categoria'],
                 'color' => $m['color'],
                 'fecha_hora' => $m['fecha_hora'],

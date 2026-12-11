@@ -127,11 +127,15 @@ interface RepositorioMediciones
         int $idNodo,
         int $idContaminante,
         float $valor,
+        ?float $valorCalibrado,
         ?int $minorBruto,
         string $fechaHora,
         float $latitud,
         float $longitud
     ): int;
+
+    /** Último valor calibrado de un nodo/contaminante (para el EMA). */
+    public function ultimaCalibrada(int $idNodo, int $idContaminante): ?float;
 
     /** Busca una medición por la clave única (nodo, contaminante, fecha). */
     public function buscarMedicionIdPorClave(

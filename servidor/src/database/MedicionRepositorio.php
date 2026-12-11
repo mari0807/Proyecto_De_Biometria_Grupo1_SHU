@@ -19,7 +19,7 @@ final class MedicionRepositorio implements RepositorioMediciones
     {
         $stmt = $this->pdo->query(
             'SELECT n.id_nodo, n.nombre,
-                    m.latitud, m.longitud, m.valor, m.fecha_hora,
+                    m.latitud, m.longitud, m.valor, m.valor_calibrado, m.fecha_hora,
                     c.nombre AS contaminante, c.unidad_medida AS unidad,
                     u.categoria, u.color
              FROM NODO_SENSOR n
@@ -32,8 +32,8 @@ final class MedicionRepositorio implements RepositorioMediciones
                      WHERE m2.id_nodo = n.id_nodo
                        AND m2.id_contaminante = n.id_contaminante)
              LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
-               AND m.valor >= u.valor_desde
-               AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
+               AND COALESCE(m.valor_calibrado, m.valor) >= u.valor_desde
+               AND (u.valor_hasta IS NULL OR COALESCE(m.valor_calibrado, m.valor) < u.valor_hasta)
              WHERE n.activo = TRUE
              ORDER BY n.id_nodo ASC'
         );
@@ -48,7 +48,10 @@ final class MedicionRepositorio implements RepositorioMediciones
                 'longitud' => (float) $fila['longitud'],
                 'contaminante' => (string) $fila['contaminante'],
                 'unidad' => (string) $fila['unidad'],
-                'valor' => (float) $fila['valor'],
+                'valor' => $fila['valor_calibrado'] === null
+                    ? (float) $fila['valor']
+                    : (float) $fila['valor_calibrado'],
+                'valor_bruto' => (float) $fila['valor'],
                 'categoria' => (string) ($fila['categoria'] ?? self::SIN_DATOS),
                 'color' => (string) ($fila['color'] ?? self::COLOR_SIN_DATOS),
                 'fecha_hora' => (string) $fila['fecha_hora'],
@@ -221,11 +224,11 @@ final class MedicionRepositorio implements RepositorioMediciones
     public function ultimaMedicion(int $idNodo): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT m.valor, m.fecha_hora, u.categoria, u.color
+            'SELECT m.valor, m.valor_calibrado, m.fecha_hora, u.categoria, u.color
              FROM MEDICION m
              LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
-               AND m.valor >= u.valor_desde
-               AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
+               AND COALESCE(m.valor_calibrado, m.valor) >= u.valor_desde
+               AND (u.valor_hasta IS NULL OR COALESCE(m.valor_calibrado, m.valor) < u.valor_hasta)
              WHERE m.id_nodo = ?
              ORDER BY m.fecha_hora DESC
              LIMIT 1'
@@ -237,7 +240,10 @@ final class MedicionRepositorio implements RepositorioMediciones
         }
 
         return [
-            'valor' => (float) $fila['valor'],
+            'valor' => $fila['valor_calibrado'] === null
+                ? (float) $fila['valor']
+                : (float) $fila['valor_calibrado'],
+            'valor_bruto' => (float) $fila['valor'],
             'categoria' => (string) ($fila['categoria'] ?? self::SIN_DATOS),
             'color' => (string) ($fila['color'] ?? self::COLOR_SIN_DATOS),
             'fecha_hora' => (string) $fila['fecha_hora'],
@@ -248,11 +254,11 @@ final class MedicionRepositorio implements RepositorioMediciones
     {
         $limite = max(1, min($limite, 500));
         $stmt = $this->pdo->prepare(
-            'SELECT m.valor, m.fecha_hora, u.categoria, u.color
+            'SELECT m.valor, m.valor_calibrado, m.fecha_hora, u.categoria, u.color
              FROM MEDICION m
              LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
-               AND m.valor >= u.valor_desde
-               AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
+               AND COALESCE(m.valor_calibrado, m.valor) >= u.valor_desde
+               AND (u.valor_hasta IS NULL OR COALESCE(m.valor_calibrado, m.valor) < u.valor_hasta)
              WHERE m.id_nodo = ?
              ORDER BY m.fecha_hora DESC
              LIMIT ' . $limite
@@ -264,7 +270,10 @@ final class MedicionRepositorio implements RepositorioMediciones
         foreach ($filas as $fila) {
             $historial[] = [
                 'fecha_hora' => (string) $fila['fecha_hora'],
-                'valor' => (float) $fila['valor'],
+                'valor' => $fila['valor_calibrado'] === null
+                    ? (float) $fila['valor']
+                    : (float) $fila['valor_calibrado'],
+                'valor_bruto' => (float) $fila['valor'],
                 'categoria' => (string) ($fila['categoria'] ?? self::SIN_DATOS),
                 'color' => (string) ($fila['color'] ?? self::COLOR_SIN_DATOS),
             ];
@@ -296,15 +305,15 @@ final class MedicionRepositorio implements RepositorioMediciones
     public function medicionesRecorridos(int $idUsuario, ?string $desde, ?string $hasta): array
     {
         $sql = 'SELECT m.id_medicion, m.id_nodo, n.nombre AS nombre_nodo,
-                       m.valor, m.fecha_hora, m.latitud, m.longitud,
+                       m.valor, m.valor_calibrado, m.fecha_hora, m.latitud, m.longitud,
                        c.nombre AS contaminante, c.unidad_medida AS unidad,
                        u.categoria, u.color
                 FROM MEDICION m
                 JOIN NODO_SENSOR n ON n.id_nodo = m.id_nodo
                 JOIN CONTAMINANTE c ON c.id_contaminante = m.id_contaminante
                 LEFT JOIN UMBRAL u ON u.id_contaminante = m.id_contaminante
-                  AND m.valor >= u.valor_desde
-                  AND (u.valor_hasta IS NULL OR m.valor < u.valor_hasta)
+                  AND COALESCE(m.valor_calibrado, m.valor) >= u.valor_desde
+                  AND (u.valor_hasta IS NULL OR COALESCE(m.valor_calibrado, m.valor) < u.valor_hasta)
                 WHERE n.id_usuario = ?';
         $params = [$idUsuario];
         if ($desde !== null) {
@@ -327,7 +336,10 @@ final class MedicionRepositorio implements RepositorioMediciones
                 'id_medicion' => (int) $fila['id_medicion'],
                 'id_nodo' => (int) $fila['id_nodo'],
                 'nombre_nodo' => (string) ($fila['nombre_nodo'] ?? ''),
-                'valor' => (float) $fila['valor'],
+                'valor' => $fila['valor_calibrado'] === null
+                    ? (float) $fila['valor']
+                    : (float) $fila['valor_calibrado'],
+                'valor_bruto' => (float) $fila['valor'],
                 'fecha_hora' => (string) $fila['fecha_hora'],
                 'latitud' => (float) $fila['latitud'],
                 'longitud' => (float) $fila['longitud'],
@@ -459,6 +471,7 @@ final class MedicionRepositorio implements RepositorioMediciones
         int $idNodo,
         int $idContaminante,
         float $valor,
+        ?float $valorCalibrado,
         ?int $minorBruto,
         string $fechaHora,
         float $latitud,
@@ -466,13 +479,15 @@ final class MedicionRepositorio implements RepositorioMediciones
     ): int {
         $stmt = $this->pdo->prepare(
             'INSERT INTO MEDICION
-                (id_nodo, id_contaminante, valor, minor_bruto, fecha_hora, latitud, longitud)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+                (id_nodo, id_contaminante, valor, valor_calibrado, minor_bruto,
+                 fecha_hora, latitud, longitud)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             $idNodo,
             $idContaminante,
             $valor,
+            $valorCalibrado,
             $minorBruto,
             $fechaHora,
             $latitud,
@@ -480,6 +495,20 @@ final class MedicionRepositorio implements RepositorioMediciones
         ]);
 
         return (int) $this->pdo->lastInsertId();
+    }
+
+    public function ultimaCalibrada(int $idNodo, int $idContaminante): ?float
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT valor_calibrado FROM MEDICION
+             WHERE id_nodo = ? AND id_contaminante = ?
+             ORDER BY fecha_hora DESC, id_medicion DESC
+             LIMIT 1'
+        );
+        $stmt->execute([$idNodo, $idContaminante]);
+        $valor = $stmt->fetchColumn();
+
+        return $valor === false || $valor === null ? null : (float) $valor;
     }
 
     public function buscarMedicionIdPorClave(
@@ -715,7 +744,7 @@ final class MedicionRepositorio implements RepositorioMediciones
         $sql = 'SELECT m.id_medicion, m.id_nodo, n.nombre AS nombre_nodo,
                        n.id_usuario,
                        TRIM(CONCAT(COALESCE(usr.nombre, \'\'), \' \', COALESCE(usr.apellidos, \'\'))) AS nombre_usuario,
-                       m.valor, m.fecha_hora, m.latitud, m.longitud,
+                       m.valor, m.valor_calibrado, m.fecha_hora, m.latitud, m.longitud,
                        c.nombre AS contaminante, c.unidad_medida AS unidad,
                        um.categoria, um.color
                 FROM MEDICION m
@@ -723,8 +752,8 @@ final class MedicionRepositorio implements RepositorioMediciones
                 JOIN CONTAMINANTE c ON c.id_contaminante = m.id_contaminante
                 LEFT JOIN USUARIO usr ON usr.id_usuario = n.id_usuario
                 LEFT JOIN UMBRAL um ON um.id_contaminante = m.id_contaminante
-                  AND m.valor >= um.valor_desde
-                  AND (um.valor_hasta IS NULL OR m.valor < um.valor_hasta)
+                  AND COALESCE(m.valor_calibrado, m.valor) >= um.valor_desde
+                  AND (um.valor_hasta IS NULL OR COALESCE(m.valor_calibrado, m.valor) < um.valor_hasta)
                 WHERE m.latitud BETWEEN ? AND ?
                   AND m.longitud BETWEEN ? AND ?';
         $params = [
@@ -767,7 +796,10 @@ final class MedicionRepositorio implements RepositorioMediciones
                 'nombre_usuario' => $nombreUsuario !== '' ? $nombreUsuario : 'Sin usuario',
                 'contaminante' => (string) $fila['contaminante'],
                 'unidad' => (string) $fila['unidad'],
-                'valor' => (float) $fila['valor'],
+                'valor' => $fila['valor_calibrado'] === null
+                    ? (float) $fila['valor']
+                    : (float) $fila['valor_calibrado'],
+                'valor_bruto' => (float) $fila['valor'],
                 'categoria' => (string) ($fila['categoria'] ?? self::SIN_DATOS),
                 'color' => (string) ($fila['color'] ?? self::COLOR_SIN_DATOS),
                 'fecha_hora' => (string) $fila['fecha_hora'],
