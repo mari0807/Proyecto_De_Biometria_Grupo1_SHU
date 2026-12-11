@@ -8,7 +8,8 @@ const DISTANCIA_RECENTRAR_M = 50;
 const RADIO_MARCADOR_MIN_PX = 6;
 const RADIO_MARCADOR_MAX_PX = 28;
 /** El halo sigue metros reales (escalaMapa); sin suelo grande en px o al alejar cubre países. */
-const FACTOR_HALO_VISUAL = 1.8;
+const FACTOR_HALO_VISUAL = 2.6;
+const RADIO_CALOR_MIN_PX = 10;
 
 const COLOR_POR_DEFECTO = {
   buena: "#70b83e",
@@ -214,7 +215,7 @@ function radioMarcador(latitud, zoom) {
 
 function radioCalor(latitud, zoom) {
   const calculado = pixelesInterpolacion(latitud, zoom) * FACTOR_HALO_VISUAL;
-  return Math.max(1, calculado);
+  return Math.max(RADIO_CALOR_MIN_PX, calculado);
 }
 
 const CapaCalor = globalThis.L
@@ -336,21 +337,31 @@ function ajustarTamanoMarcadores() {
   });
 }
 
+function valorEje(valor) {
+  return Math.abs(valor) >= 100 ? String(Math.round(valor)) : valor.toFixed(1);
+}
+
 function graficaEvolucion(historial, unidad) {
   const valores = historial.map((p) => Number(p.valor));
   const maximo = Math.max(...valores);
   const minimo = Math.min(...valores);
   const rango = maximo - minimo || 1;
+  const minEje = minimo - rango * 0.1;
+  const maxEje = maximo + rango * 0.1;
+  const rangoEje = maxEje - minEje;
   const ancho = 360;
   const alto = 100;
   const paso = historial.length > 1 ? ancho / (historial.length - 1) : 0;
   const puntos = historial
     .map((p, i) => {
       const x = Math.round(i * paso);
-      const y = Math.round(alto - 8 - ((Number(p.valor) - minimo) / rango) * (alto - 20));
+      const y = Math.round(alto - 8 - ((Number(p.valor) - minEje) / rangoEje) * (alto - 20));
       return `${x} ${y}`;
     })
     .join(" ");
+  const etiquetasY = [maxEje, (maxEje + minEje) / 2, minEje]
+    .map((valor) => `<span>${valorEje(valor)}</span>`)
+    .join("");
 
   return `
     <div class="trend">
@@ -358,11 +369,16 @@ function graficaEvolucion(historial, unidad) {
       <small>${escapar(unidad)}</small>
     </div>
     <div class="chart" role="img" aria-label="Gráfica de evolución de ${escapar(unidad)}">
-      <svg viewBox="0 0 ${ancho} ${alto}" preserveAspectRatio="none">
-        <polygon points="0 ${alto} ${puntos} ${ancho} ${alto}" fill="#eaf4f8"></polygon>
-        <polyline points="${puntos}" fill="none" stroke="#198db1" stroke-width="3"></polyline>
-      </svg>
-      <div>
+      <div class="chart-cuerpo">
+        <div class="chart-eje-y" aria-hidden="true">${etiquetasY}</div>
+        <div class="chart-lienzo">
+          <svg viewBox="0 0 ${ancho} ${alto}" preserveAspectRatio="none">
+            <polygon points="0 ${alto} ${puntos} ${ancho} ${alto}" fill="#eaf4f8"></polygon>
+            <polyline points="${puntos}" fill="none" stroke="#198db1" stroke-width="3"></polyline>
+          </svg>
+        </div>
+      </div>
+      <div class="chart-fechas">
         <span>${formatearFecha(historial[0].fecha_hora)}</span>
         <span>${formatearFecha(historial[historial.length - 1].fecha_hora)}</span>
       </div>
