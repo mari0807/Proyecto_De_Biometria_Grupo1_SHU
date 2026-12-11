@@ -1,8 +1,8 @@
 const RADIO_TIERRA_M = 6378137;
 /** Marcador del nodo: 30 m reales (alineado con PuntosOverlay Android). */
 const METROS_REFERENCIA = 30;
-/** Halo de interpolación / calor: 50 m reales (rango H15 20-50 m). */
-const METROS_INTERPOLACION = 50;
+/** Halo de interpolación / calor: 500 m reales para que la zona sea visible. */
+const METROS_INTERPOLACION = 500;
 const TAMANO_TESELA = 256;
 
 /** metros, latitud, zoom --> pixeles (Web Mercator) */
@@ -19,7 +19,7 @@ export function pixelesReferencia(latitud, zoom) {
   return metrosAPixeles(METROS_REFERENCIA, latitud, zoom);
 }
 
-/** latitud, zoom --> pixeles del radio de interpolación (40 m) */
+/** latitud, zoom --> pixeles del radio de interpolación (500 m) */
 export function pixelesInterpolacion(latitud, zoom) {
   return metrosAPixeles(METROS_INTERPOLACION, latitud, zoom);
 }

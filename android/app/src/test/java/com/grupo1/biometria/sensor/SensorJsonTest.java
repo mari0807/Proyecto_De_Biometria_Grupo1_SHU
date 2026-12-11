@@ -20,7 +20,7 @@ public class SensorJsonTest {
                 + "\"vinculado\":true,\"enchufado\":true,\"ultima_medicion\":{"
                 + "\"valor\":612.4,\"unidad\":\"ppm\",\"contaminante\":\"CO2\","
                 + "\"fecha_hora\":\"2026-12-09 10:15:00\",\"categoria\":\"buena\","
-                + "\"color\":\"#2ECC71\"}}}";
+                + "\"color\":\"#1E8449\"}}}";
 
         MiSensor sensor = SensorJson.sensor(json);
         assertNotNull(sensor);

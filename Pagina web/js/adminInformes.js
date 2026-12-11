@@ -440,7 +440,7 @@ function nombreCategoria(cat) {
 
 function colorCategoria(color, cat) {
  if (color) return color;
- const map = { buena: "#2f9e5f", moderada: "#e0a100", mala: "#e26571", muy_mala: "#c0392b" };
+ const map = { buena: "#1E8449", moderada: "#e0a100", mala: "#e26571", muy_mala: "#c0392b" };
  return map[cat] || "#95A5A6";
 }
 

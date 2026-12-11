@@ -13,7 +13,7 @@ import java.util.Locale;
  * --------------------
  */
 public final class Paleta {
-    public static final String BUENA = "#2ECC71";
+    public static final String BUENA = "#1E8449";
     public static final String MODERADA = "#F1C40F";
     public static final String MALA = "#E67E22";
     public static final String MUY_MALA = "#E74C3C";

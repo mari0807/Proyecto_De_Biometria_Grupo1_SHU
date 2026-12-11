@@ -12,7 +12,7 @@ public class PaletaTest {
 
     @Test
     public void fallbackUsaLosColoresDeUmbral() {
-        assertEquals("#2ECC71", Paleta.color("buena", ""));
+        assertEquals("#1E8449", Paleta.color("buena", ""));
         assertEquals("#F1C40F", Paleta.color("moderada", null));
         assertEquals("#E67E22", Paleta.color("mala", null));
         assertEquals("#E74C3C", Paleta.color("muy_mala", null));
