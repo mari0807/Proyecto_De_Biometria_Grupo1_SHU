@@ -34,7 +34,6 @@ const mapaAyuda = document.querySelector("#mapa-ayuda");
 const medicionesAyuda = document.querySelector("#mediciones-ayuda");
 
 const COLORES_TRAMO = ["#198db1", "#155b91", "#70b83e", "#edae35", "#e26571", "#8e6fb3"];
-const COLOR_RUTA_DIA = "#198db1";
 const COLOR_PUNTO = "#e26571";
 const MESES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -154,18 +153,21 @@ function pintarMapa(tramos, mediciones) {
 
   const limites = [];
 
-  // Un recorrido continuo del día (todas las mediciones válidas en orden).
-  const rutaDia = puntosValidos(
-    (tramos[0] && Array.isArray(tramos[0].puntos) ? tramos[0].puntos : null) || mediciones
-  );
-  if (rutaDia.length >= 2) {
-    globalThis.L.polyline(rutaDia, {
-      color: COLOR_RUTA_DIA,
+  // Un trazo por tramo/nodo: no se unen puntos de sensores distintos.
+  const listaTramos =
+    Array.isArray(tramos) && tramos.length
+      ? tramos
+      : [{ id: 1, puntos: mediciones }];
+  listaTramos.forEach((tramo, indice) => {
+    const ruta = puntosValidos(Array.isArray(tramo.puntos) ? tramo.puntos : []);
+    if (ruta.length < 2) return;
+    globalThis.L.polyline(ruta, {
+      color: COLORES_TRAMO[indice % COLORES_TRAMO.length],
       weight: 5,
       opacity: 0.9,
     }).addTo(capaRecorridos);
-    limites.push(...rutaDia);
-  }
+    limites.push(...ruta);
+  });
 
   mediciones.forEach((punto) => {
     const coords = puntosValidos([punto])[0];
