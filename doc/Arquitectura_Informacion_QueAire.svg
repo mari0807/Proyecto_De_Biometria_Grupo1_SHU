@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1320" viewBox="0 0 1800 1320">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6C3BBF"/></marker>
+</defs>
+<rect width="1800" height="1320" fill="#F4F8FB"/>
+<g id="cabecera">
+<text x="40" y="54" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="30" font-weight="800" fill="#183A5A">QuéAire · Arquitectura de la Información</text>
+<text x="40" y="82" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" fill="#5B7182">Web y App Android · mapa, cuenta, sensor BLE, recorridos, informes y administración</text>
+<rect x="1420" y="28" width="340" height="46" rx="12" fill="#FFFFFF" stroke="#D8E5EE"/>
+<text x="1440" y="47" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="700" fill="#183A5A">MISMA API · MISMA BASE DE DATOS</text>
+<text x="1440" y="64" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" fill="#5B7182">Mismas cuentas y roles en web y app</text>
+</g>
+<g id="panel-web">
+<rect x="40" y="120" width="520" height="1150" rx="18" fill="#FFFFFF" stroke="#D8E5EE" stroke-width="1.5"/>
+<rect x="40" y="120" width="520" height="58" rx="18" fill="#155B91"/>
+<rect x="40" y="154" width="520" height="24" fill="#155B91"/>
+<text x="62" y="147" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">WEB</text>
+<text x="62" y="168" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" fill="#E8F2F8">user.html · páginas propias · admin.html</text>
+</g>
+<g id="panel-middle">
+<rect x="600" y="120" width="560" height="1150" rx="18" fill="#FFFFFF" stroke="#D8E5EE" stroke-width="1.5"/>
+<rect x="600" y="120" width="560" height="58" rx="18" fill="#6C3BBF"/>
+<rect x="600" y="154" width="560" height="24" fill="#6C3BBF"/>
+<text x="622" y="147" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">BACKEND Y DOMINIOS COMUNES</text>
+<text x="622" y="168" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" fill="#E8F2F8">API REST · capas PHP · MySQL/MariaDB</text>
+</g>
+<g id="panel-app">
+<rect x="1200" y="120" width="560" height="1150" rx="18" fill="#FFFFFF" stroke="#D8E5EE" stroke-width="1.5"/>
+<rect x="1200" y="120" width="560" height="58" rx="18" fill="#198DB1"/>
+<rect x="1200" y="154" width="560" height="24" fill="#198DB1"/>
+<text x="1222" y="147" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">APP ANDROID</text>
+<text x="1222" y="168" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" fill="#E8F2F8">Activities · servicio BLE · barra inferior</text>
+</g>
+<g id="web-acceso">
+<rect x="58" y="196" width="484" height="156" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="58" y="196" width="5" height="156" rx="2.5" fill="#155B91"/>
+<text x="76" y="223" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Acceso y cuenta</text>
+<text x="76" y="246" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">user.html</text>
+<text x="88" y="266" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  #login · #registro · #recuperar</text>
+<text x="76" y="286" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">confirmar.html · restablecer.html</text>
+<text x="76" y="306" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">perfil.html</text>
+<text x="88" y="326" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  edición de foto, nombre, apellidos, correo y contraseña</text>
+</g>
+<g id="web-ciudadano">
+<rect x="58" y="368" width="484" height="176" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="58" y="368" width="5" height="176" rx="2.5" fill="#155B91"/>
+<text x="76" y="395" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Espacio ciudadano</text>
+<text x="76" y="418" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Mapa · user.html#mapa</text>
+<text x="88" y="438" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  capa de calor · puntos portadores · estaciones oficiales</text>
+<text x="88" y="458" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  leyenda · botón centrar · panel de detalle de zona</text>
+<text x="76" y="478" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Menú de perfil</text>
+<text x="76" y="498" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">  Mis recorridos · Mis mediciones · Estado de mi sensor</text>
+<text x="76" y="518" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">  Avisos · Incidencias · Cerrar sesión</text>
+</g>
+<g id="web-paginas">
+<rect x="58" y="560" width="484" height="156" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="58" y="560" width="5" height="156" rx="2.5" fill="#155B91"/>
+<text x="76" y="587" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Páginas de datos propios</text>
+<text x="76" y="610" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">recorridos.html</text>
+<text x="76" y="630" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">mediciones.html</text>
+<text x="76" y="650" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">mi-sensor.html</text>
+<text x="76" y="670" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">comunicaciones.html</text>
+<text x="88" y="690" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  incidencias/chat con administración</text>
+</g>
+<g id="web-admin">
+<rect x="58" y="732" width="484" height="316" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="58" y="732" width="5" height="316" rx="2.5" fill="#155B91"/>
+<text x="76" y="759" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Panel de administración</text>
+<text x="76" y="782" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">admin.html · sidebar</text>
+<text x="76" y="802" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">  Resumen · Sensores · Usuarios · Actividad</text>
+<text x="76" y="822" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">  Informes · Incidencias · Comunicaciones · Recompensas</text>
+<text x="76" y="842" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Sensores</text>
+<text x="88" y="862" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  ID/nodo · ubicación · portador · última conexión · estado</text>
+<text x="76" y="882" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Usuarios</text>
+<text x="88" y="902" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  ID · nombre · correo · sensor · rol · estado</text>
+<text x="76" y="922" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Actividad de usuarios</text>
+<text x="88" y="942" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  recorridos · mediciones · sensor</text>
+<text x="76" y="962" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Informes por zona y fecha</text>
+<text x="88" y="982" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  zona · radio · fechas · contaminante · resumen · diagrama · PDF</text>
+<text x="76" y="1002" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Incidencias y Comunicaciones</text>
+<text x="88" y="1022" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  responder · avisos a uno/varios/todos · quitar de bandeja</text>
+</g>
+<g id="app-auth">
+<rect x="1218" y="196" width="524" height="116" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="1218" y="196" width="5" height="116" rx="2.5" fill="#198DB1"/>
+<text x="1236" y="223" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Autenticación</text>
+<text x="1236" y="246" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">LoginActivity · RegisterActivity</text>
+<text x="1236" y="266" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">RecuperarActivity</text>
+<text x="1248" y="286" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  sesión persistente opcional · recuperación por correo</text>
+</g>
+<g id="app-ciudadano">
+<rect x="1218" y="328" width="524" height="216" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="1218" y="328" width="5" height="216" rx="2.5" fill="#198DB1"/>
+<text x="1236" y="355" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Shell ciudadano</text>
+<text x="1236" y="378" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Barra inferior: Mapa · Avisos · Incidencias · Perfil</text>
+<text x="1236" y="398" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Mapa → MainActivity</text>
+<text x="1248" y="418" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  capa de calor · puntos · oficiales · leyenda · GPS · recentrar</text>
+<text x="1236" y="438" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Avisos → NotificacionesActivity</text>
+<text x="1236" y="458" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Incidencias → SoporteActivity → ChatActivity</text>
+<text x="1236" y="478" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Perfil → PerfilActivity</text>
+<text x="1248" y="498" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  editar datos · foto · contraseña · borrar cuenta</text>
+<text x="1248" y="518" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  RecorridosActivity · MedicionesActivity · MiSensorActivity</text>
+</g>
+<g id="app-ble">
+<rect x="1218" y="560" width="524" height="136" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="1218" y="560" width="5" height="136" rx="2.5" fill="#198DB1"/>
+<text x="1236" y="587" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Servicio BLE en segundo plano</text>
+<text x="1236" y="610" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">SeguimientoSensorService</text>
+<text x="1248" y="630" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  escaneo iBeacon (UUID + major + minor)</text>
+<text x="1248" y="650" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  GPS · cola persistente · envío · reintentos</text>
+<text x="1248" y="670" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  notificación de estado del servicio</text>
+</g>
+<g id="app-admin">
+<rect x="1218" y="712" width="524" height="216" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="1218" y="712" width="5" height="216" rx="2.5" fill="#198DB1"/>
+<text x="1236" y="739" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Shell administrador</text>
+<text x="1236" y="762" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Barra inferior: Usuarios · Avisos · Incidencias · Perfil</text>
+<text x="1236" y="782" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Usuarios → AdminActivity</text>
+<text x="1248" y="802" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  alta · edición · baja · contraseña temporal</text>
+<text x="1236" y="822" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Sensores → NodosAdminActivity</text>
+<text x="1236" y="842" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Actividad → ActividadAdminActivity</text>
+<text x="1248" y="862" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  recorridos · mediciones · sensor</text>
+<text x="1236" y="882" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Informes → InformesActivity</text>
+<text x="1248" y="902" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  resumen · gráfico · listado · borrar medición</text>
+</g>
+<g id="app-notas">
+<rect x="1218" y="944" width="524" height="116" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="1218" y="944" width="5" height="116" rx="2.5" fill="#198DB1"/>
+<text x="1236" y="971" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Notas de la app</text>
+<text x="1236" y="994" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Sin PDF de informes (solo web)</text>
+<text x="1236" y="1014" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Sin comunicaciones masivas (solo web)</text>
+<text x="1236" y="1034" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Envío BLE y cola persistente: solo app</text>
+</g>
+<g id="mid-flujo">
+<rect x="618" y="196" width="524" height="256" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="618" y="196" width="5" height="256" rx="2.5" fill="#6C3BBF"/>
+<text x="636" y="223" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Flujo de datos y capas</text>
+<text x="636" y="246" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Nodo Arduino + iBeacon</text>
+<text x="648" y="266" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  sensor O3 · BLE · UUID/major/minor</text>
+<text x="636" y="286" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#6C3BBF">        ↓ BLE</text>
+<text x="636" y="306" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">App Android · SeguimientoSensorService</text>
+<text x="636" y="326" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#6C3BBF">        ↓ POST /api/mediciones</text>
+<text x="636" y="346" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Web (JS) y App (Android) → API REST PHP</text>
+<text x="636" y="366" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">  communication → business_logic → database</text>
+<text x="636" y="386" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#6C3BBF">        ↓</text>
+<text x="636" y="406" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">MySQL / MariaDB</text>
+<text x="648" y="426" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  usuarios · nodos · mediciones · avisos · comunicaciones</text>
+</g>
+<g id="mid-dominios">
+<rect x="618" y="468" width="524" height="336" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="618" y="468" width="5" height="336" rx="2.5" fill="#6C3BBF"/>
+<text x="636" y="495" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Dominios de información</text>
+<text x="636" y="518" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Cuenta</text>
+<text x="648" y="538" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  usuario · rol · perfil · estado · sesión</text>
+<text x="636" y="558" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Calidad del aire</text>
+<text x="648" y="578" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  punto · estación oficial · categoría · color · valor · unidad · histórico</text>
+<text x="636" y="598" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Sensor</text>
+<text x="648" y="618" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  identidad BLE · estado · última conexión · portador · última medición</text>
+<text x="636" y="638" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Recorrido</text>
+<text x="648" y="658" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  día · tramos por nodo · distancia · puntos GPS</text>
+<text x="636" y="678" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Informe</text>
+<text x="648" y="698" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  zona · radio · fechas · contaminante · resumen · gráfico · tabla</text>
+<text x="636" y="718" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Aviso</text>
+<text x="648" y="738" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  sistema · sensor · respuesta a incidencia · leído</text>
+<text x="636" y="758" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Comunicación</text>
+<text x="648" y="778" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  hilo · mensaje · autor · estado · aviso individual o masivo</text>
+</g>
+<g id="mid-correspondencia">
+<rect x="618" y="820" width="524" height="336" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="618" y="820" width="5" height="336" rx="2.5" fill="#6C3BBF"/>
+<text x="636" y="847" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Correspondencia web ↔ app</text>
+<text x="636" y="870" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Mapa</text>
+<text x="648" y="890" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  Web: user.html#mapa · App: MainActivity</text>
+<text x="636" y="910" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Perfil</text>
+<text x="648" y="930" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  Web: perfil.html · App: PerfilActivity</text>
+<text x="636" y="950" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Recorridos</text>
+<text x="648" y="970" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  Web: recorridos.html · App: RecorridosActivity</text>
+<text x="636" y="990" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Mediciones</text>
+<text x="648" y="1010" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  Web: mediciones.html · App: MedicionesActivity</text>
+<text x="636" y="1030" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Sensor</text>
+<text x="648" y="1050" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  Web: mi-sensor.html · App: MiSensorActivity</text>
+<text x="636" y="1070" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Avisos e incidencias</text>
+<text x="648" y="1090" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  Web: avisos/comunicaciones.html · App: Notificaciones/Soporte/Chat</text>
+<text x="636" y="1110" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="700" fill="#1F3A4D">Administración</text>
+<text x="648" y="1130" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="11" font-weight="400" fill="#6B7D89">  Web: admin.html · App: AdminActivity / NodosAdmin / ActividadAdmin / InformesActivity</text>
+</g>
+<g id="mid-notas">
+<rect x="618" y="1172" width="524" height="136" rx="10" fill="#F8FBFD" stroke="#D8E5EE"/>
+<rect x="618" y="1172" width="5" height="136" rx="2.5" fill="#6C3BBF"/>
+<text x="636" y="1199" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="14" font-weight="800" fill="#183A5A">Reglas y notas comunes</text>
+<text x="636" y="1222" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Web: PDF de informes y comunicaciones masivas</text>
+<text x="636" y="1242" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">App: envío BLE, cola persistente y servicio en segundo plano</text>
+<text x="636" y="1262" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Estaciones oficiales separadas de los nodos portadores</text>
+<text x="636" y="1282" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" font-weight="400" fill="#3E5566">Datos de demo: Gandia y Playa de Gandia · 15 puntos en el mapa</text>
+</g>
+<g id="flechas">
+<path d="M 560 230 L 600 230" stroke="#6C3BBF" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+<text x="566" y="220" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="10" font-weight="700" fill="#6C3BBF">API</text>
+<path d="M 1200 230 L 1160 230" stroke="#6C3BBF" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+<text x="1162" y="220" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="10" font-weight="700" fill="#6C3BBF">API</text>
+</g>
+<text x="40" y="1300" font-family="Inter, 'DM Sans', Arial, sans-serif" font-size="12" fill="#5B7182">QuéAire · Grupo 1 · Proyecto de Biometría · UPV · fecha: 2026-12-17</text>
+</svg>
