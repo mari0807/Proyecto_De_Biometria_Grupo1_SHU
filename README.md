@@ -3,6 +3,7 @@
 **Grupo 1 — Proyecto de Biometría (UPV)**
 
 **Autores:**
+
 Mari Dapcheva
 
 Javier Acevedo
