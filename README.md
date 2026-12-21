@@ -1,6 +1,12 @@
 # QuéAire — monitorización ciudadana de la calidad del aire
 
 **Grupo 1 — Proyecto de Biometría (UPV)**
+**Autores**
+Mari Dapcheva
+Javier Acevedo
+Raul Sanabria
+Andreu Aliaga
+David Ferra
 
 QuéAire es un sistema completo para medir, enviar y visualizar la calidad del
 aire. Un nodo sensor basado en Arduino emite las mediciones por Bluetooth LE;
