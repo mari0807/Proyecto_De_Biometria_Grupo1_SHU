@@ -2,11 +2,15 @@
 
 **Grupo 1 — Proyecto de Biometría (UPV)**
 
-**Autores**
+**Autores:**
 Mari Dapcheva
+
 Javier Acevedo
+
 Raul Sanabria
+
 Andreu Aliaga
+
 David Ferra
 
 QuéAire es un sistema completo para medir, enviar y visualizar la calidad del
