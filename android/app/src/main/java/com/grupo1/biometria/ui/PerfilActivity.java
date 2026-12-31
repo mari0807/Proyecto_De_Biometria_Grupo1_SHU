@@ -26,6 +26,7 @@ import com.grupo1.biometria.data.ClientePerfil;
 import com.grupo1.biometria.data.SesionManager;
 import com.grupo1.biometria.data.UrlServidor;
 import com.grupo1.biometria.data.Usuario;
+import com.grupo1.biometria.mapa.GuiaCalidadDialog;
 import com.grupo1.biometria.util.ImagenBase64;
 import com.grupo1.biometria.util.ImagenRemota;
 import com.grupo1.biometria.util.Rol;
@@ -103,6 +104,9 @@ public class PerfilActivity extends AppCompatActivity {
                 startActivity(new Intent(this, MedicionesActivity.class)));
         findViewById(R.id.btn_perfil_mi_sensor).setOnClickListener(v ->
                 startActivity(new Intent(this, MiSensorActivity.class)));
+        findViewById(R.id.btn_perfil_manual).setOnClickListener(v ->
+                GuiaCalidadDialog.nuevaInstancia(null, true)
+                        .show(getSupportFragmentManager(), "guia_calidad"));
 
         botonLogout = findViewById(R.id.btn_perfil_logout);
         botonLogout.setOnClickListener(v -> {

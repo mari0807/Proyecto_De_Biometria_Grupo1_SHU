@@ -59,7 +59,7 @@ checklist de criterios de aceptación y descomposición en tareas `Hn-T1`, `Hn-T
 | **H32** | Filtrar las capas y los puntos del mapa | ciudadano | Web, App, Backend | S | Sprint 4 | Permite consultar solo lo relevante por contaminante, origen y fecha sobre datos reales. | Incluir |
 | **H33** | Comparar mi sensor con la estación oficial más cercana | portador | Web, App, Backend | S | Sprint 4 | Contrasta el nodo propio con la red oficial sin mezclar unidades ni suavizar los datos oficiales. | Incluir (alto valor) |
 | **H34** | Recibir avisos cuando una zona supera un umbral | portador | Backend, BD, Web, App | M | Sprint 4 | Pasa de consulta pasiva a aviso proactivo aprovechando `NOTIFICACION.tipo='suscripcion'`. | Incluir si se acepta la migración |
-| **H35** | Entender el índice de calidad y los consejos | ciudadano | Web, App, Backend | S | Sprint 4 | Traduce la escala para público no técnico y enlaza con H7. | Incluir (coste bajo) |
+| **H35** | Entender el índice de calidad y los consejos | ciudadano | Web, App | S | Sprint 4 | Traduce la escala para público no técnico y enlaza con H7. | Incluir (coste bajo) |
 | **H36** | Buscar una ubicación en el mapa | ciudadano | Web, App | S | Sprint 4 | Acceso directo a un lugar concreto reutilizando Nominatim. | Incluir (coste bajo) |
 | **H37** | Descargar mis mediciones e informes | portador | Web, App, Backend | M | Sprint 4 | Portabilidad de datos y cierra la limitación de PDF solo en web (`README.md:527-528`). | Incluir o diferir (M) |
 | **H38** | Compartir el estado de una zona | ciudadano | Web, App | S | Sprint 4 | Difunde el estado de una zona sin exponer datos de terceros. | Incluir (coste bajo) |
@@ -207,10 +207,10 @@ checklist de criterios de aceptación y descomposición en tareas `Hn-T1`, `Hn-T
 - [ ] Se explica la diferencia entre valor bruto y calibrado (EMA) y que las estaciones oficiales no se suavizan.
 - [ ] La explicación es accesible desde la leyenda del mapa y el detalle de zona en web y app, y enlaza a H7.
 
-**Descomposición**
-- `H35-T1` Catálogo de mensajes y categoría en `Logica.php` y `Pagina web/js/escalaMapa.js` (sin cambios de BD).
-- `H35-T2` Tarjeta de consejos en `mapa.js` y `android/.../mapa/LeyendaView.java` + `DetalleZonaBottomSheet.java`.
-- `H35-T3` Enlace al manual de H7 desde la leyenda y el detalle.
+**Descomposición** (catálogo solo cliente, sin tocar backend ni BD)
+- `H35-T1` Catálogo estático de categorías, consejos por perfil y explicación EMA en `Pagina web/js/guiaCalidad.js` + `logicaProxy.js` y `android/.../mapa/GuiaCalidad.java` (sin cambios de `Logica.php` ni `escalaMapa.js`).
+- `H35-T2` Selector local de perfil y tarjeta de consejos en `Pagina web/js/mapa.js`, `LeyendaView.java`, `DetalleZonaBottomSheet.java` y `fragment_detalle_zona.xml`.
+- `H35-T3` Destino mínimo de H7 (`doc/Manual_Usuario.md`, `#manual` en `user.html`, `GuiaCalidadDialog.java` y `btn_perfil_manual`) enlazado desde la leyenda y el detalle en web y app.
 
 ---
 

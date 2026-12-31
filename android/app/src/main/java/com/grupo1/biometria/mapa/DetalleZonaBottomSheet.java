@@ -69,6 +69,11 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
         View tituloGrafica = vista.findViewById(R.id.detalle_grafica_titulo);
         MaterialButton actualizar = vista.findViewById(R.id.detalle_actualizar);
         MaterialButton cerrar = vista.findViewById(R.id.detalle_cerrar);
+        TextView consejo = vista.findViewById(R.id.detalle_consejo);
+        MaterialButton verManual = vista.findViewById(R.id.detalle_ver_manual);
+        MaterialButton perfilGeneral = vista.findViewById(R.id.detalle_perfil_general);
+        MaterialButton perfilNinos = vista.findViewById(R.id.detalle_perfil_ninos);
+        MaterialButton perfilRespiratorio = vista.findViewById(R.id.detalle_perfil_respiratorio);
 
         String coordenadas = String.format(Locale.US, "%.5f, %.5f",
                 zona.getLatitud(), zona.getLongitud());
@@ -122,6 +127,24 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
         tituloGrafica.setVisibility(hayGrafica ? View.VISIBLE : View.GONE);
         graficaVacia.setVisibility(hayGrafica ? View.GONE : View.VISIBLE);
 
+        perfilGeneral.setCheckable(true);
+        perfilNinos.setCheckable(true);
+        perfilRespiratorio.setCheckable(true);
+        final String[] perfil = {GuiaCalidad.PERFIL_GENERAL};
+        ajustarConsejo(consejo, categoriaTexto, perfil[0], perfilGeneral, perfilNinos, perfilRespiratorio);
+        View.OnClickListener selectorPerfil = v -> {
+            if (v == perfilGeneral) perfil[0] = GuiaCalidad.PERFIL_GENERAL;
+            else if (v == perfilNinos) perfil[0] = GuiaCalidad.PERFIL_NINOS_MAYORES;
+            else perfil[0] = GuiaCalidad.PERFIL_RESPIRATORIO;
+            ajustarConsejo(consejo, categoriaTexto, perfil[0], perfilGeneral, perfilNinos, perfilRespiratorio);
+        };
+        perfilGeneral.setOnClickListener(selectorPerfil);
+        perfilNinos.setOnClickListener(selectorPerfil);
+        perfilRespiratorio.setOnClickListener(selectorPerfil);
+        verManual.setOnClickListener(v ->
+                GuiaCalidadDialog.nuevaInstancia(categoriaTexto, true)
+                        .show(requireActivity().getSupportFragmentManager(), "guia_calidad"));
+
         actualizar.setOnClickListener(v -> {
             if (getActivity() instanceof Acciones) {
                 Acciones acciones = (Acciones) getActivity();
@@ -135,6 +158,15 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
         cerrar.setOnClickListener(v -> dismiss());
 
         return vista;
+    }
+
+    /** -------------------- consejo, categoria, perfil, botones --> () -------------------- */
+    private static void ajustarConsejo(TextView consejo, String categoria, String perfil,
+                                       MaterialButton general, MaterialButton ninos, MaterialButton respiratorio) {
+        consejo.setText(GuiaCalidad.consejo(categoria, perfil));
+        general.setChecked(GuiaCalidad.PERFIL_GENERAL.equals(perfil));
+        ninos.setChecked(GuiaCalidad.PERFIL_NINOS_MAYORES.equals(perfil));
+        respiratorio.setChecked(GuiaCalidad.PERFIL_RESPIRATORIO.equals(perfil));
     }
 
     /** -------------------- color: Text --> colorSeguro: N -------------------- */

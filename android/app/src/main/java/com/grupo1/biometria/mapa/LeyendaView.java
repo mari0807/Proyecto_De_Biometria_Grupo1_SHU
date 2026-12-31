@@ -25,6 +25,17 @@ import java.util.Map;
  */
 public final class LeyendaView extends LinearLayout {
     private final Map<String, GradientDrawable> muestras = new HashMap<>();
+    private OnGuiaClickListener guiaListener;
+
+    /** -------------------- () --> () -------------------- */
+    public interface OnGuiaClickListener {
+        void onAbrirGuia();
+    }
+
+    /** -------------------- listener: OnGuiaClickListener --> () -------------------- */
+    public void setOnGuiaClickListener(OnGuiaClickListener listener) {
+        this.guiaListener = listener;
+    }
 
     /** -------------------- contexto, atributos --> LeyendaView -------------------- */
     public LeyendaView(Context contexto, AttributeSet atributos) {
@@ -103,6 +114,19 @@ public final class LeyendaView extends LinearLayout {
         filaOficial.addView(muestraOficial);
         filaOficial.addView(etiquetaOficial);
         addView(filaOficial);
+
+        TextView enlaceGuia = new TextView(getContext());
+        enlaceGuia.setText(R.string.guia_leyenda_boton);
+        enlaceGuia.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        enlaceGuia.setTextColor(getResources().getColor(R.color.primary));
+        enlaceGuia.setPadding(0, dp(6), 0, 0);
+        LinearLayout.LayoutParams parametrosGuia = new LinearLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        enlaceGuia.setLayoutParams(parametrosGuia);
+        enlaceGuia.setOnClickListener(v -> {
+            if (guiaListener != null) guiaListener.onAbrirGuia();
+        });
+        addView(enlaceGuia);
     }
 
     /** -------------------- dp: N --> pixeles: N -------------------- */

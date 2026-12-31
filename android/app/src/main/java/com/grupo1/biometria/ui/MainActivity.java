@@ -36,6 +36,7 @@ import com.grupo1.biometria.data.SesionManager;
 import com.grupo1.biometria.data.UrlServidor;
 import com.grupo1.biometria.mapa.BuscadorUbicacion;
 import com.grupo1.biometria.mapa.CalorOverlay;
+import com.grupo1.biometria.mapa.GuiaCalidadDialog;
 import com.grupo1.biometria.mapa.ClienteMapa;
 import com.grupo1.biometria.mapa.DetalleZonaBottomSheet;
 import com.grupo1.biometria.mapa.Formato;
@@ -127,6 +128,9 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
 
         mapa = findViewById(R.id.mapa);
         leyenda = findViewById(R.id.mapa_leyenda);
+        leyenda.setOnGuiaClickListener(() ->
+                GuiaCalidadDialog.nuevaInstancia(null, false)
+                        .show(getSupportFragmentManager(), "guia_calidad"));
         estado = findViewById(R.id.mapa_estado);
         actualizacion = findViewById(R.id.mapa_actualizacion);
         cargando = findViewById(R.id.mapa_cargando);

@@ -104,6 +104,21 @@
     <string name="detalle_estado">Estado: %1$s</string>
     <string name="detalle_medicion">Medición: %1$s</string>
 
+    <!-- H35: índice de calidad, consejos por perfil y manual (H7) -->
+    <string name="guia_leyenda_boton">Entender los colores y consejos ↗</string>
+    <string name="guia_titulo">Colores, consejos y calibración</string>
+    <string name="guia_perfil_titulo">Consejo según tu perfil</string>
+    <string name="guia_perfil_general">Público general</string>
+    <string name="guia_perfil_ninos_mayores">Niños y mayores</string>
+    <string name="guia_perfil_respiratorio">Problemas respiratorios</string>
+    <string name="guia_explicacion_titulo">Valor bruto, valor calibrado (EMA) y estaciones oficiales</string>
+    <string name="guia_manual_boton">Abrir el manual de uso</string>
+    <string name="guia_manual_titulo">Manual de uso</string>
+    <string name="guia_manual_cuenta">Cuenta y acceso: regístrate con el ID del nodo que te dieron, confirma tu correo e inicia sesión. Si el dispositivo lo permite, puedes entrar con huella dactilar.</string>
+    <string name="guia_manual_sensor">Sensor y mediciones: vincula tu nodo desde «Mi sensor», colócalo al aire libre y consulta tus lecturas y recorridos. El valor mostrado es el calibrado (EMA, α = 0,3); las estaciones oficiales no se suavizan.</string>
+    <string name="guia_manual_limites">Colores, límites y ayuda: los colores siguen los umbrales por contaminante (buena, moderada, mala, muy mala) y son orientativos, no un diagnóstico médico. Si no conecta el sensor o faltan datos, revisa la batería y la cobertura y contacta con soporte desde «Incidencias».</string>
+    <string name="perfil_manual">Manual de uso</string>
+
     <!-- Gestión de usuarios del administrador (equivalente a adminUsuarios.js) -->
     <string name="admin_gestion">Gestión de usuarios</string>
     <string name="btn_nuevo_usuario">Nuevo usuario</string>

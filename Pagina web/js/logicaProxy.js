@@ -1,3 +1,11 @@
+import {
+  CATEGORIAS_CALIDAD,
+  PERFILES_CALIDAD,
+  consejoPara,
+  explicacionCalibracion,
+  etiquetaCategoria,
+} from "./guiaCalidad.js";
+
 const CLAVE = "queaire_sesion";
 
 function expiracionMs(token) {
@@ -774,6 +782,33 @@ export function crearLogicaProxy({
         })
         .filter((d) => Number.isFinite(d.lat) && Number.isFinite(d.lon));
       return { ok: true, mensaje: "", resultados };
+    },
+
+    /*
+     * --------------------
+     * () --> guiaCalidad() --> { categorias, perfiles, explicacion }
+     * --------------------
+     * Catálogo local de H35: sin red, categoria/color siguen viniendo de UMBRAL en el backend.
+     */
+    guiaCalidad() {
+      return {
+        categorias: CATEGORIAS_CALIDAD,
+        perfiles: PERFILES_CALIDAD,
+        explicacion: explicacionCalibracion(),
+      };
+    },
+
+    /*
+     * --------------------
+     * categoria: Text, perfil: Text -->
+     *   consejoCalidad() --> { etiqueta, consejo }
+     * --------------------
+     */
+    consejoCalidad(categoria, perfil = "general") {
+      return {
+        etiqueta: etiquetaCategoria(categoria),
+        consejo: consejoPara(categoria, perfil),
+      };
     },
 
     /**

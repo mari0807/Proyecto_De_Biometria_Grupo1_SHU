@@ -123,6 +123,17 @@ afirmar(
 const sinToken = await proxy.comprobarSesion("");
 afirmar(sinToken.ok === false && sinToken.mensaje === "No hay sesión.", "comprobarSesion('') sin fetch si no hay token");
 
+const guia = proxy.guiaCalidad();
+afirmar(guia.categorias.length === 5 && guia.perfiles.length === 3, "guiaCalidad expone 5 categorías y 3 perfiles");
+afirmar(
+  guia.explicacion.calibrado.includes("0,3") && guia.explicacion.oficiales.includes("no se les aplica"),
+  "guiaCalidad explica la EMA y que las oficiales no se suavizan"
+);
+const consejoGeneral = proxy.consejoCalidad("mala", "general");
+const consejoRespiratorio = proxy.consejoCalidad("mala", "respiratorio");
+afirmar(consejoGeneral.etiqueta === "Mala" && consejoGeneral.consejo !== consejoRespiratorio.consejo, "consejoCalidad adapta el mensaje al perfil");
+afirmar(proxy.consejoCalidad("desconocida", "desconocido").etiqueta === "Sin datos", "consejoCalidad cae a sin_datos/general");
+
 if (fallos > 0) {
   console.error(`\n${fallos} fallo(s)`);
   process.exit(1);

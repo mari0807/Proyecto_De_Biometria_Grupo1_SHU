@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/espacio"
+        android:paddingTop="@dimen/espacio_pequeno"
+        android:paddingEnd="@dimen/espacio"
+        android:paddingBottom="@dimen/espacio_grande">
+
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="@dimen/espacio"
+            android:background="@color/line" />
+
+        <TextView
+            android:id="@+id/guia_titulo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/guia_titulo"
+            android:textColor="@color/ink"
+            android:textSize="@dimen/texto_titulo"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/guia_bloque_consejos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/guia_perfil_titulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio"
+                android:text="@string/guia_perfil_titulo"
+                android:textColor="@color/muted"
+                android:textSize="@dimen/texto_pequeno" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/guia_perfil_general"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="@string/guia_perfil_general"
+                    android:textSize="10sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/guia_perfil_ninos"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="@string/guia_perfil_ninos_mayores"
+                    android:textSize="10sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/guia_perfil_respiratorio"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="@string/guia_perfil_respiratorio"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/guia_consejo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:textColor="@color/ink"
+                android:textSize="@dimen/texto_normal"
+                tools:text="Aire favorable: puedes salir con normalidad." />
+
+            <TextView
+                android:id="@+id/guia_categorias"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio"
+                android:textColor="@color/muted"
+                android:textSize="@dimen/texto_pequeno"
+                android:lineSpacingExtra="3dp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/guia_explicacion_titulo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espacio"
+            android:text="@string/guia_explicacion_titulo"
+            android:textColor="@color/ink"
+            android:textSize="@dimen/texto_pequeno"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/guia_bruto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/muted"
+            android:textSize="@dimen/texto_pequeno" />
+
+        <TextView
+            android:id="@+id/guia_calibrado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/muted"
+            android:textSize="@dimen/texto_pequeno" />
+
+        <TextView
+            android:id="@+id/guia_oficiales"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/muted"
+            android:textSize="@dimen/texto_pequeno" />
+
+        <LinearLayout
+            android:id="@+id/guia_bloque_manual"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espacio"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/guia_manual_titulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/guia_manual_titulo"
+                android:textColor="@color/ink"
+                android:textSize="@dimen/texto_normal"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:text="@string/guia_manual_cuenta"
+                android:textColor="@color/muted"
+                android:textSize="@dimen/texto_pequeno" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:text="@string/guia_manual_sensor"
+                android:textColor="@color/muted"
+                android:textSize="@dimen/texto_pequeno" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/espacio_pequeno"
+                android:text="@string/guia_manual_limites"
+                android:textColor="@color/muted"
+                android:textSize="@dimen/texto_pequeno" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/guia_manual_boton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/espacio"
+            android:text="@string/guia_manual_boton" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/guia_cerrar"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/detalle_cerrar" />
+    </LinearLayout>
+</ScrollView>

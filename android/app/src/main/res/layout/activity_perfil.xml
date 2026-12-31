@@ -425,6 +425,14 @@
                     android:layout_height="wrap_content"
                     android:gravity="start|center_vertical"
                     android:text="@string/btn_mi_sensor" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_perfil_manual"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:text="@string/perfil_manual" />
             </LinearLayout>
 
             <TextView

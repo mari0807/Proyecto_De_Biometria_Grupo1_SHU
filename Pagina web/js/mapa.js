@@ -83,6 +83,9 @@ let posicionUbicacion = null;
 let observadorUbicacion = null;
 let siguiendoUbicacion = false;
 let buscarSeq = 0;
+let perfilCalidad = "general";
+let zonaActual = null;
+let modoGuia = false;
 
 if (!sesion) {
   seccionMapa?.classList.add("mapa-bloqueado");
@@ -289,6 +292,79 @@ function colorCategoria(puntos) {
   return colores;
 }
 
+/*
+ * --------------------
+ * () --> bloquePerfilesCalidad() --> Text
+ * --------------------
+ */
+function bloquePerfilesCalidad() {
+  const { perfiles } = logicaProxy.guiaCalidad();
+  return `<div class="guia-perfiles" role="group" aria-label="Perfil para los consejos">
+    ${perfiles
+      .map(
+        (p) =>
+          `<button type="button" data-perfil="${escapar(p.clave)}" aria-pressed="${p.clave === perfilCalidad}">${escapar(p.etiqueta)}</button>`
+      )
+      .join("")}
+  </div>`;
+}
+
+/*
+ * --------------------
+ * categoria: Text --> bloqueConsejoCalidad() --> Text
+ * --------------------
+ */
+function bloqueConsejoCalidad(categoria) {
+  const { consejo } = logicaProxy.consejoCalidad(categoria, perfilCalidad);
+  const { explicacion } = logicaProxy.guiaCalidad();
+  return `<div class="guia-consejo">
+    <p class="label">Consejo según tu perfil</p>
+    <p class="guia-consejo-texto">${escapar(consejo)}</p>
+    ${bloquePerfilesCalidad()}
+    <details class="guia-explicacion">
+      <summary>¿Qué significan los colores y el valor calibrado?</summary>
+      <p>${escapar(explicacion.bruto)}</p>
+      <p>${escapar(explicacion.calibrado)}</p>
+      <p>${escapar(explicacion.oficiales)}</p>
+    </details>
+    <a class="guia-enlace-manual" href="#manual">Abrir el manual de uso ↗</a>
+  </div>`;
+}
+
+/*
+ * --------------------
+ * () --> pintarGuiaCalidad() -->
+ * --------------------
+ * Explica el índice completo desde la leyenda y permite elegir perfil.
+ */
+function pintarGuiaCalidad() {
+  if (!panel) return;
+  const { categorias, explicacion } = logicaProxy.guiaCalidad();
+  const filas = categorias
+    .map((c) => {
+      const { consejo } = logicaProxy.consejoCalidad(c.clave, perfilCalidad);
+      return `<li><strong>${escapar(c.etiqueta)}</strong><span>${escapar(c.descripcion)}</span><em>${escapar(consejo)}</em></li>`;
+    })
+    .join("");
+  panel.innerHTML = `
+    <small>ENTENDER EL ÍNDICE</small>
+    <h2>Colores, consejos y calibración</h2>
+    ${bloquePerfilesCalidad()}
+    <ul class="guia-categorias">${filas}</ul>
+    <details class="guia-explicacion" open>
+      <summary>Valor bruto, valor calibrado (EMA) y estaciones oficiales</summary>
+      <p>${escapar(explicacion.bruto)}</p>
+      <p>${escapar(explicacion.calibrado)}</p>
+      <p>${escapar(explicacion.oficiales)}</p>
+    </details>
+    <a class="guia-enlace-manual" href="#manual">Abrir el manual de uso ↗</a>`;
+}
+
+/*
+ * --------------------
+ * puntos: [ PuntoMapa ] --> pintarLeyenda() -->
+ * --------------------
+ */
 function pintarLeyenda(puntos) {
   if (!mapa) return;
   const colores = colorCategoria(puntos);
@@ -305,7 +381,12 @@ function pintarLeyenda(puntos) {
         .join("") +
       (puntos.some((punto) => punto.origen === "oficial")
         ? '<span class="legend-oficial"><i></i>Estación oficial</span>'
-        : "");
+        : "") +
+      '<button type="button" class="legend-guia">Entender los colores y consejos ↗</button>';
+    div.querySelector(".legend-guia")?.addEventListener("click", () => {
+      modoGuia = true;
+      pintarGuiaCalidad();
+    });
     globalThis.L.DomEvent.disableClickPropagation(div);
     return div;
   };
@@ -492,6 +573,8 @@ function graficaEvolucion(historial, unidad) {
 function pintarZona(zona) {
   if (!panel) return;
   if (!zona) {
+    zonaActual = null;
+    modoGuia = false;
     panel.innerHTML = `
       <small>DETALLE DE LA ZONA</small>
       <h2>Selecciona una zona</h2>
@@ -531,12 +614,26 @@ function pintarZona(zona) {
       ? `Estación oficial${zona.fuente ? ` · ${zona.fuente}` : ""}`
       : "Sensor portador";
 
+  zonaActual = zona;
+  modoGuia = false;
   panel.innerHTML = `
     <small>${escapar(zona.nombre)} · ${escapar(origen)}</small>
     <h2>${escapar(zona.contaminante)} · ${escapar(ubicacion)}</h2>
     ${bloqueActual}
-    ${bloqueGrafica}`;
+    ${bloqueGrafica}
+    ${bloqueConsejoCalidad(actual?.categoria)}`;
 }
+
+panel?.addEventListener("click", (e) => {
+  const boton = e.target.closest("[data-perfil]");
+  if (!boton) return;
+  perfilCalidad = boton.getAttribute("data-perfil") || "general";
+  if (modoGuia) {
+    pintarGuiaCalidad();
+  } else if (zonaActual) {
+    pintarZona(zonaActual);
+  }
+});
 
 async function cargarZona(idNodo) {
   const resultado = await logicaProxy.obtenerDetalleZona(idNodo);
