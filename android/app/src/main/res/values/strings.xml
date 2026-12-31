@@ -287,6 +287,11 @@
     <string name="ubicacion_abrir_ajustes">Abrir ajustes</string>
     <string name="ubicacion_desactivada_texto">La ubicación está desactivada en el móvil. Actívala para ver tu posición en el mapa.</string>
     <string name="ubicacion_error">No se ha podido obtener tu ubicación. Comprueba que el GPS está activado e inténtalo de nuevo.</string>
+    <string name="mapa_buscar_hint">Buscar ubicación</string>
+    <string name="mapa_buscar_accion">Buscar ubicación</string>
+    <string name="mapa_buscar_min_chars">Escribe al menos 3 caracteres para buscar una ubicación.</string>
+    <string name="mapa_buscar_sin_resultados">No se han encontrado lugares para esa búsqueda.</string>
+    <string name="mapa_buscar_error">No se ha podido buscar la ubicación. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="btn_informes_zona">Informes por zona y fecha</string>
     <string name="btn_sensores_admin">Gestionar sensores</string>
     <string name="nodos_admin_titulo">Sensores</string>

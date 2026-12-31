@@ -37,6 +37,7 @@ function fetchFalso(respuestas) {
     const clave = `${opciones.method || "GET"} ${url}`;
     const respuesta = respuestas[clave] ?? respuestas["*"] ?? { ok: false, mensaje: "no mock" };
     return {
+      ok: respuesta.ok !== false,
       async json() {
         return typeof respuesta === "function" ? respuesta(url, opciones) : respuesta;
       },
@@ -86,6 +87,34 @@ afirmar(
 const cerrado = await proxy.cerrarSesion(login.token);
 afirmar(cerrado === true, "cerrarSesion(token) devuelve verdadero");
 afirmar(proxy.sesionActual() === null, "cerrarSesion borra la credencial local");
+
+const fetchBuscar = fetchFalso({
+  "*": (url) => {
+    if (String(url).includes("nominatim.openstreetmap.org/search")) {
+      return [
+        { display_name: "Gandia, Valencia, España", lat: "38.9667", lon: "-0.1833", place_rank: 20 },
+        { display_name: "Gandia Playa", lat: "39.0090", lon: "-0.1660", place_rank: 14 },
+      ];
+    }
+    return {};
+  },
+});
+const proxyBuscar = crearLogicaProxy({
+  fetchImpl: fetchBuscar,
+  almacenamiento: memoria(),
+  almacenamientoPersistente: memoria(),
+  apiBase: "http://localhost",
+});
+const corto = await proxyBuscar.buscarUbicacionMapa("Ga");
+afirmar(corto.ok === false && corto.resultados.length === 0, "buscarUbicacionMapa rechaza texto corto");
+const busqueda = await proxyBuscar.buscarUbicacionMapa("Gandia");
+afirmar(busqueda.ok === true && busqueda.resultados.length === 2, "buscarUbicacionMapa devuelve resultados normalizados");
+afirmar(busqueda.resultados[0].zoom === 16 && busqueda.resultados[1].zoom === 14, "buscarUbicacionMapa calcula zoom por place_rank");
+afirmar(
+  fetchBuscar.llamadas.some((l) => String(l.url).includes("/search?format=jsonv2") && String(l.url).includes("q=Gandia")),
+  "buscarUbicacionMapa consulta Nominatim con la query codificada"
+);
+
 afirmar(
   fetchImpl.llamadas.some((l) => l.url.endsWith("/api/logout") && l.opciones.headers?.Authorization === "Bearer tok.abc.def"),
   "cerrarSesion avisa al API con el token"

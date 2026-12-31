@@ -90,6 +90,14 @@
               </button>
             </div>
           </div>
+          <div class="map-search" id="mapa-buscar-wrap">
+            <label class="map-search-label" for="mapa-buscar">Buscar ubicación</label>
+            <div class="map-search-row">
+              <input id="mapa-buscar" class="map-search-input" type="search" placeholder="Ej. Plaza del Ayuntamiento, Gandia" autocomplete="off">
+              <button type="button" class="map-search-btn" id="mapa-buscar-btn">Buscar</button>
+            </div>
+            <ul class="map-search-sugerencias" id="mapa-sugerencias" hidden></ul>
+          </div>
           <div class="map" id="mapa-canvas" role="region" aria-label="Mapa interactivo con la calidad del aire por zona"></div>
           <p class="map-status" id="mapa-estado" role="status" aria-live="polite" hidden></p>
           <div class="map-foot">

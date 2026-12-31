@@ -740,6 +740,42 @@ export function crearLogicaProxy({
       };
     },
 
+    /*
+     * --------------------
+     * texto: Text, limite: N -->
+     *   buscarUbicacionMapa() -->
+     * resultado: { ok, mensaje, resultados }
+     * --------------------
+     * Geocodifica texto con Nominatim (OSM). Sin auth de backend.
+     */
+    async buscarUbicacionMapa(texto, limite = 6) {
+      const q = String(texto || "").trim();
+      if (q.length < 3) {
+        return { ok: false, mensaje: "Escribe al menos 3 caracteres para buscar una ubicación.", resultados: [] };
+      }
+      let respuesta;
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=${limite}&addressdetails=0&q=${encodeURIComponent(q)}`;
+        respuesta = await fetchImpl(url, { headers: { Accept: "application/json" } });
+      } catch {
+        return { ok: false, mensaje: "No se ha podido buscar la ubicación. Comprueba la conexión e inténtalo de nuevo.", resultados: [] };
+      }
+      if (!respuesta.ok) {
+        return { ok: false, mensaje: "No se ha podido buscar la ubicación. Comprueba la conexión e inténtalo de nuevo.", resultados: [] };
+      }
+      const datos = await respuesta.json().catch(() => []);
+      const resultados = (Array.isArray(datos) ? datos : [])
+        .map((d) => {
+          const lat = Number(d.lat);
+          const lon = Number(d.lon);
+          const placeRank = Number(d.place_rank);
+          const zoom = placeRank >= 20 ? 16 : placeRank >= 14 ? 14 : 12;
+          return { nombre: String(d.display_name || q), lat, lon, zoom };
+        })
+        .filter((d) => Number.isFinite(d.lat) && Number.isFinite(d.lon));
+      return { ok: true, mensaje: "", resultados };
+    },
+
     /**
      * --------------------
      * id_estacion: N --> obtenerDetalleEstacion() --> { ok, mensaje, zona }

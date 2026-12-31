@@ -56,6 +56,9 @@ const panel = document.querySelector("#zona-detalle");
 const puerta = document.querySelector("#mapa-acceso");
 const seccionMapa = document.querySelector("#mapa");
 const botonUbicacion = document.querySelector("#btn-ubicacion");
+const buscarInput = document.querySelector("#mapa-buscar");
+const buscarBtn = document.querySelector("#mapa-buscar-btn");
+const sugerenciasEl = document.querySelector("#mapa-sugerencias");
 
 const sesion = logicaProxy.sesionActual();
 const mapa =
@@ -79,6 +82,7 @@ let marcadorUbicacion = null;
 let posicionUbicacion = null;
 let observadorUbicacion = null;
 let siguiendoUbicacion = false;
+let buscarSeq = 0;
 
 if (!sesion) {
   seccionMapa?.classList.add("mapa-bloqueado");
@@ -115,6 +119,106 @@ function mostrarEstado(texto) {
   estado.textContent = texto || "";
 }
 
+/*
+ * --------------------
+ * () --> ocultarSugerencias() -->
+ * --------------------
+ */
+function ocultarSugerencias() {
+  if (!sugerenciasEl) return;
+  sugerenciasEl.hidden = true;
+  sugerenciasEl.innerHTML = "";
+}
+
+/*
+ * --------------------
+ * items: [ { nombre, lat, lon, zoom } ] -->
+ *   pintarSugerencias() -->
+ * --------------------
+ */
+function pintarSugerencias(items) {
+  if (!sugerenciasEl) return;
+  if (!items.length) {
+    sugerenciasEl.innerHTML = '<li><button type="button" disabled>No se han encontrado lugares.</button></li>';
+    sugerenciasEl.hidden = false;
+    return;
+  }
+  sugerenciasEl.innerHTML = items
+    .map((item, i) => `<li><button type="button" data-sugerencia="${i}">${escapar(item.nombre)}</button></li>`)
+    .join("");
+  sugerenciasEl.hidden = false;
+  sugerenciasEl.querySelectorAll("[data-sugerencia]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-sugerencia"));
+      const elegido = items[idx];
+      if (!elegido) return;
+      if (buscarInput) buscarInput.value = elegido.nombre;
+      ocultarSugerencias();
+      centrarEnBusqueda(elegido.lat, elegido.lon, elegido.zoom);
+    });
+  });
+}
+
+/*
+ * --------------------
+ * lat: R, lon: R, zoom: N -->
+ *   centrarEnBusqueda() -->
+ * --------------------
+ */
+function centrarEnBusqueda(lat, lon, zoom) {
+  if (!mapa) return;
+  // No romper H26: al buscar se pausa el auto-recentrado de seguimiento; "Centrarme" lo reactiva.
+  siguiendoUbicacion = false;
+  mapa.flyTo([lat, lon], zoom || ZOOM_UBICACION, { duration: 0.6 });
+}
+
+/*
+ * --------------------
+ * () --> ejecutarBusqueda() -->
+ * --------------------
+ * GUI: lee el input y delega la búsqueda en LogicaProxy (sin fetch directo).
+ */
+async function ejecutarBusqueda() {
+  const texto = String(buscarInput?.value || "").trim();
+  if (texto.length < 3) {
+    ocultarSugerencias();
+    mostrarEstado("Escribe al menos 3 caracteres para buscar una ubicación.");
+    return;
+  }
+
+  mostrarEstado("");
+  const seq = ++buscarSeq;
+  if (buscarBtn) {
+    buscarBtn.disabled = true;
+    buscarBtn.textContent = "Buscando...";
+  }
+
+  const resultado = await logicaProxy.buscarUbicacionMapa(texto);
+  if (seq !== buscarSeq) return;
+
+  if (buscarBtn) {
+    buscarBtn.disabled = false;
+    buscarBtn.textContent = "Buscar";
+  }
+
+  if (!resultado.ok) {
+    ocultarSugerencias();
+    mostrarEstado(resultado.mensaje);
+    return;
+  }
+  if (!resultado.resultados.length) {
+    pintarSugerencias([]);
+    return;
+  }
+  pintarSugerencias(resultado.resultados);
+  if (resultado.resultados.length === 1) {
+    const unico = resultado.resultados[0];
+    if (buscarInput) buscarInput.value = unico.nombre;
+    ocultarSugerencias();
+    centrarEnBusqueda(unico.lat, unico.lon, unico.zoom);
+  }
+}
+
 function centrarEnUbicacion() {
   if (!mapa || !posicionUbicacion) return;
   mapa.flyTo(posicionUbicacion, ZOOM_UBICACION, { duration: 0.6 });
@@ -148,7 +252,7 @@ function iniciarSeguimientoUbicacion() {
     (posicion) => {
       const punto = [Number(posicion.coords.latitude), Number(posicion.coords.longitude)];
       pintarUbicacion(punto);
-      if (!mapa.getBounds().pad(-0.1).contains(punto)) {
+      if (siguiendoUbicacion && !mapa.getBounds().pad(-0.1).contains(punto)) {
         centrarEnUbicacion();
       }
     },
@@ -161,6 +265,7 @@ function iniciarSeguimientoUbicacion() {
 
 function solicitarUbicacion() {
   if (!mapa || !navigator.geolocation) return;
+  siguiendoUbicacion = true;
   if (observadorUbicacion !== null) {
     if (posicionUbicacion) centrarEnUbicacion();
     return;
@@ -485,6 +590,24 @@ async function iniciar() {
 }
 
 botonUbicacion?.addEventListener("click", solicitarUbicacion);
+buscarBtn?.addEventListener("click", ejecutarBusqueda);
+buscarInput?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    ejecutarBusqueda();
+  }
+  if (e.key === "Escape") ocultarSugerencias();
+});
+buscarInput?.addEventListener("input", () => {
+  if (String(buscarInput.value || "").trim().length < 3) {
+    ocultarSugerencias();
+  }
+});
+document.addEventListener("click", (e) => {
+  if (sugerenciasEl && !sugerenciasEl.contains(e.target) && e.target !== buscarInput && e.target !== buscarBtn) {
+    ocultarSugerencias();
+  }
+});
 iniciar();
 
 

@@ -296,6 +296,106 @@ h1 em {
   background: #eaf6fa;
 }
 
+.map-search {
+  position: relative;
+  margin: 0 0 12px;
+}
+
+.map-search-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #506977;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.map-search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.map-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid #cfdde5;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: 500 14px "DM Sans",Arial,sans-serif;
+}
+
+.map-search-input:focus {
+  outline: 2px solid rgba(25, 141, 177, 0.25);
+  border-color: var(--green);
+}
+
+.map-search-btn {
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 2px solid var(--green);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--deep);
+  font: 700 13px "DM Sans",Arial,sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.map-search-btn:hover:not(:disabled) {
+  background: #eaf6fa;
+}
+
+.map-search-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.map-search-sugerencias {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 1200;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid #d8e5ea;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(21, 91, 145, 0.12);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.map-search-sugerencias[hidden] {
+  display: none !important;
+}
+
+.map-search-sugerencias button {
+  display: block;
+  width: 100%;
+  padding: 10px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 13px "DM Sans",Arial,sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-search-sugerencias button:hover:not(:disabled) {
+  background: #f0f8fa;
+  color: var(--deep);
+}
+
+.map-search-sugerencias button:disabled {
+  color: #708595;
+  cursor: default;
+}
+
 .demo {
   padding: 6px 9px;
   border-radius: 20px;
@@ -332,7 +432,8 @@ h1 em {
   color: #2f6b3e;
 }
 
-.mapa-bloqueado #mapa-canvas {
+.mapa-bloqueado #mapa-canvas,
+.mapa-bloqueado .map-search {
   display: none;
 }
 

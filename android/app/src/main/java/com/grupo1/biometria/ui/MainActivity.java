@@ -6,8 +6,16 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.content.Context;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -26,6 +34,7 @@ import com.grupo1.biometria.data.AuthRepository;
 import com.grupo1.biometria.data.AuthRepositoryProvider;
 import com.grupo1.biometria.data.SesionManager;
 import com.grupo1.biometria.data.UrlServidor;
+import com.grupo1.biometria.mapa.BuscadorUbicacion;
 import com.grupo1.biometria.mapa.CalorOverlay;
 import com.grupo1.biometria.mapa.ClienteMapa;
 import com.grupo1.biometria.mapa.DetalleZonaBottomSheet;
@@ -44,6 +53,7 @@ import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -79,6 +89,15 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
     private Runnable avisoSinUbicacion;
     private boolean escuchandoUbicacion;
     private boolean centradoInicial;
+
+    // H36: búsqueda de ubicación (Nominatim)
+    private BuscadorUbicacion buscador;
+    private EditText buscarInput;
+    private ImageButton buscarBoton;
+    private ListView buscarSugerencias;
+    private ArrayAdapter<String> buscarAdaptador;
+    private final List<BuscadorUbicacion.Resultado> buscarResultados = new ArrayList<>();
+    private int buscarSeq;
 
     /**
      * --------------------
@@ -131,6 +150,8 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
         mapa.getOverlays().add(capaCalor);
         mapa.getOverlays().add(capaPuntos);
         mapa.getOverlays().add(capaPosicion);
+
+        configurarBuscador();
 
         // H26-T1: permiso de ubicación y botón «centrar en mí».
         ubicacion = new UbicacionUsuario(this);
@@ -332,11 +353,132 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
         if (cliente != null) {
             cliente.cerrar();
         }
+        if (buscador != null) {
+            buscador.cerrar();
+        }
         if (ubicacion != null) {
             ubicacion.detener();
         }
         cancelarAvisoSinUbicacion();
         super.onDestroy();
+    }
+
+    /** -------------------- () --> configurar_buscador() -------------------- */
+    private void configurarBuscador() {
+        buscarInput = findViewById(R.id.mapa_buscar_input);
+        buscarBoton = findViewById(R.id.mapa_buscar_btn);
+        buscarSugerencias = findViewById(R.id.mapa_buscar_sugerencias);
+        if (buscarInput == null || buscarBoton == null || buscarSugerencias == null) {
+            return;
+        }
+        buscador = new BuscadorUbicacion();
+        buscarAdaptador = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
+        buscarSugerencias.setAdapter(buscarAdaptador);
+        buscarSugerencias.setOnItemClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= buscarResultados.size()) return;
+            BuscadorUbicacion.Resultado elegido = buscarResultados.get(position);
+            ocultarSugerenciasBusqueda();
+            ocultarTecladoBusqueda();
+            buscarInput.setText(elegido.nombre);
+            buscarInput.setSelection(buscarInput.getText().length());
+            centrarEnBusqueda(elegido.latitud, elegido.longitud, elegido.zoom);
+        });
+
+        buscarBoton.setOnClickListener(v -> ejecutarBusqueda());
+        buscarInput.setOnEditorActionListener((v, actionId, event) -> {
+            boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == KeyEvent.ACTION_DOWN;
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE || enter) {
+                ejecutarBusqueda();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** -------------------- () --> ejecutar_busqueda() -------------------- */
+    private void ejecutarBusqueda() {
+        if (buscador == null || buscarInput == null) return;
+        String texto = String.valueOf(buscarInput.getText()).trim();
+        if (texto.length() < 3) {
+            ocultarSugerenciasBusqueda();
+            Toast.makeText(this, R.string.mapa_buscar_min_chars, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int seq = ++buscarSeq;
+        buscarBoton.setEnabled(false);
+        ocultarTecladoBusqueda();
+        buscador.buscar(texto, new BuscadorUbicacion.Callback() {
+            @Override
+            public void onExito(List<BuscadorUbicacion.Resultado> resultados) {
+                if (seq != buscarSeq || isFinishing() || isDestroyed()) return;
+                buscarBoton.setEnabled(true);
+                if (resultados == null || resultados.isEmpty()) {
+                    ocultarSugerenciasBusqueda();
+                    Toast.makeText(MainActivity.this, R.string.mapa_buscar_sin_resultados, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                mostrarSugerenciasBusqueda(resultados);
+                if (resultados.size() == 1) {
+                    BuscadorUbicacion.Resultado unico = resultados.get(0);
+                    ocultarSugerenciasBusqueda();
+                    buscarInput.setText(unico.nombre);
+                    buscarInput.setSelection(buscarInput.getText().length());
+                    centrarEnBusqueda(unico.latitud, unico.longitud, unico.zoom);
+                }
+            }
+
+            @Override
+            public void onError(String mensaje) {
+                if (seq != buscarSeq || isFinishing() || isDestroyed()) return;
+                buscarBoton.setEnabled(true);
+                ocultarSugerenciasBusqueda();
+                Toast.makeText(MainActivity.this,
+                        mensaje == null || mensaje.trim().isEmpty() ? getString(R.string.mapa_buscar_error) : mensaje,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    /** -------------------- resultados: [ Resultado ] --> mostrar_sugerencias_busqueda() -------------------- */
+    private void mostrarSugerenciasBusqueda(List<BuscadorUbicacion.Resultado> resultados) {
+        buscarResultados.clear();
+        buscarResultados.addAll(resultados);
+        buscarAdaptador.clear();
+        for (BuscadorUbicacion.Resultado r : resultados) {
+            buscarAdaptador.add(r.nombre);
+        }
+        buscarAdaptador.notifyDataSetChanged();
+        buscarSugerencias.setVisibility(View.VISIBLE);
+    }
+
+    /** -------------------- () --> ocultar_sugerencias_busqueda() -------------------- */
+    private void ocultarSugerenciasBusqueda() {
+        if (buscarSugerencias == null) return;
+        buscarResultados.clear();
+        if (buscarAdaptador != null) {
+            buscarAdaptador.clear();
+            buscarAdaptador.notifyDataSetChanged();
+        }
+        buscarSugerencias.setVisibility(View.GONE);
+    }
+
+    /** -------------------- lat: R, lon: R, zoom: N --> centrar_en_busqueda() -------------------- */
+    private void centrarEnBusqueda(double latitud, double longitud, double zoom) {
+        if (mapa == null) return;
+        if (zoom > 0) {
+            mapa.getController().setZoom(zoom);
+        }
+        mapa.getController().animateTo(new GeoPoint(latitud, longitud));
+    }
+
+    /** -------------------- () --> ocultar_teclado_busqueda() -------------------- */
+    private void ocultarTecladoBusqueda() {
+        if (buscarInput == null) return;
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(buscarInput.getWindowToken(), 0);
+        }
     }
 
     /** -------------------- () --> GET /api/mapa -------------------- */

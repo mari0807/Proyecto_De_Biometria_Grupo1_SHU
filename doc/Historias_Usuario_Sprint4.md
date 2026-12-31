@@ -225,8 +225,8 @@ checklist de criterios de aceptación y descomposición en tareas `Hn-T1`, `Hn-T
 - [ ] La búsqueda no rompe los filtros de H32 ni el seguimiento de la propia ubicación (H26).
 
 **Descomposición**
-- `H36-T1` Módulo reutilizable `Pagina web/js/buscadorUbicacion.js` e integración en `mapa.js` y `user.html`.
-- `H36-T2` Buscador en la app (`android/.../mapa/UbicacionBuscador.java`, `MainActivity.java`).
+- `H36-T1` Método `buscarUbicacionMapa()` en `Pagina web/js/logicaProxy.js` (Nominatim, sin fetch en la GUI), integración en `mapa.js`, `user.html` y `user.css`, y tests en `Pagina web/js/tests/logicaProxyTest.mjs`.
+- `H36-T2` Cliente `android/.../mapa/BuscadorUbicacion.java` y UI en `MainActivity.java`, `activity_main.xml` y `strings.xml`.
 
 ---
 
