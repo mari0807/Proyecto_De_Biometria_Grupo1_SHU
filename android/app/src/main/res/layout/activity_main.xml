@@ -140,6 +140,16 @@
             android:layout_marginTop="@dimen/espacio"
             android:text="@string/btn_mi_sensor" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_filtros"
+            style="@style/Widget.Material3.Button.ElevatedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="@dimen/espacio"
+            android:layout_marginEnd="@dimen/espacio"
+            android:text="@string/filtros_abrir" />
+
         <LinearLayout
             android:id="@+id/mapa_buscar_panel"
             android:layout_width="match_parent"

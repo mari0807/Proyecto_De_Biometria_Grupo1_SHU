@@ -98,6 +98,56 @@
             </div>
             <ul class="map-search-sugerencias" id="mapa-sugerencias" hidden></ul>
           </div>
+          <details class="map-filtros" id="mapa-filtros">
+            <summary>Filtros y capas del mapa</summary>
+            <div class="map-filtros-grid">
+              <label class="map-filtro" for="filtro-contaminante">
+                <span>Contaminante</span>
+                <select id="filtro-contaminante">
+                  <option value="">Todos</option>
+                  <option value="CO2">CO2</option>
+                  <option value="PM2.5">PM2.5</option>
+                  <option value="NO2">NO2</option>
+                  <option value="O3">O3</option>
+                </select>
+              </label>
+              <label class="map-filtro" for="filtro-origen">
+                <span>Procedencia</span>
+                <select id="filtro-origen">
+                  <option value="ambos">Ambos</option>
+                  <option value="portador">Sensores portadores</option>
+                  <option value="oficial">Estaciones oficiales</option>
+                </select>
+              </label>
+              <label class="map-filtro" for="filtro-categoria">
+                <span>Categoría de calidad</span>
+                <select id="filtro-categoria">
+                  <option value="">Todas</option>
+                  <option value="buena">Buena</option>
+                  <option value="moderada">Moderada</option>
+                  <option value="mala">Mala</option>
+                  <option value="muy_mala">Muy mala</option>
+                  <option value="sin_datos">Sin datos</option>
+                </select>
+              </label>
+              <label class="map-filtro" for="filtro-antiguedad">
+                <span>Antigüedad</span>
+                <select id="filtro-antiguedad">
+                  <option value="todo">Todo</option>
+                  <option value="24h">Últimas 24 h</option>
+                  <option value="7d">Últimos 7 días</option>
+                  <option value="30d">Últimos 30 días</option>
+                </select>
+              </label>
+            </div>
+            <div class="map-capas">
+              <span class="map-capas-titulo">Capas visibles</span>
+              <label><input type="checkbox" id="capa-calor" checked> Capa de calor</label>
+              <label><input type="checkbox" id="capa-marcadores" checked> Marcadores de portadores</label>
+              <label><input type="checkbox" id="capa-estaciones" checked> Estaciones oficiales</label>
+              <button type="button" class="map-filtros-limpiar" id="filtros-limpiar">Limpiar filtros</button>
+            </div>
+          </details>
           <div class="map" id="mapa-canvas" role="region" aria-label="Mapa interactivo con la calidad del aire por zona"></div>
           <p class="map-status" id="mapa-estado" role="status" aria-live="polite" hidden></p>
           <div class="map-foot">

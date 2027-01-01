@@ -119,6 +119,21 @@
     <string name="guia_manual_limites">Colores, límites y ayuda: los colores siguen los umbrales por contaminante (buena, moderada, mala, muy mala) y son orientativos, no un diagnóstico médico. Si no conecta el sensor o faltan datos, revisa la batería y la cobertura y contacta con soporte desde «Incidencias».</string>
     <string name="perfil_manual">Manual de uso</string>
 
+    <!-- H32: filtros y capas del mapa -->
+    <string name="filtros_titulo">Filtros y capas del mapa</string>
+    <string name="filtros_abrir">Filtrar mapa</string>
+    <string name="filtros_contaminante">Contaminante</string>
+    <string name="filtros_origen">Procedencia</string>
+    <string name="filtros_categoria">Categoría de calidad</string>
+    <string name="filtros_antiguedad">Antigüedad</string>
+    <string name="filtros_capas_titulo">Capas visibles</string>
+    <string name="filtros_capa_calor">Capa de calor</string>
+    <string name="filtros_capa_marcadores">Marcadores de portadores</string>
+    <string name="filtros_capa_estaciones">Estaciones oficiales</string>
+    <string name="filtros_aplicar">Aplicar filtros</string>
+    <string name="filtros_limpiar">Limpiar filtros</string>
+    <string name="filtros_sin_datos">Sin datos para los filtros elegidos</string>
+
     <!-- Gestión de usuarios del administrador (equivalente a adminUsuarios.js) -->
     <string name="admin_gestion">Gestión de usuarios</string>
     <string name="btn_nuevo_usuario">Nuevo usuario</string>
@@ -365,4 +380,31 @@
     <string name="informes_pdf_error">No se ha podido generar el PDF.</string>
     <string name="informes_pdf_sin_datos">Primero genera un informe.</string>
     <string name="informes_pdf_seleccion">Selecciona al menos la lista o el diagrama.</string>
+
+    <string-array name="filtros_contaminantes">
+        <item>Todos</item>
+        <item>CO2</item>
+        <item>PM2.5</item>
+        <item>NO2</item>
+        <item>O3</item>
+    </string-array>
+    <string-array name="filtros_origenes">
+        <item>Ambos</item>
+        <item>Sensores portadores</item>
+        <item>Estaciones oficiales</item>
+    </string-array>
+    <string-array name="filtros_categorias">
+        <item>Todas</item>
+        <item>Buena</item>
+        <item>Moderada</item>
+        <item>Mala</item>
+        <item>Muy mala</item>
+        <item>Sin datos</item>
+    </string-array>
+    <string-array name="filtros_antiguedades">
+        <item>Todo</item>
+        <item>Últimas 24 h</item>
+        <item>Últimos 7 días</item>
+        <item>Últimos 30 días</item>
+    </string-array>
 </resources>

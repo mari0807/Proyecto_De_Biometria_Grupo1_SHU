@@ -150,11 +150,11 @@ checklist de criterios de aceptación y descomposición en tareas `Hn-T1`, `Hn-T
 - [ ] Los filtros se aplican tanto en la web como en la app y la leyenda refleja solo lo visible.
 - [ ] Si un filtro deja sin puntos, se muestra un mensaje claro («Sin datos para los filtros elegidos») según RF-14.
 
-**Descomposición**
-- `H32-T1` `GET /api/mapa` acepta `contaminante`, `origen` y `desde` (`servidor/src/communication/ApiMapa.php`, `Logica.php`, `database/MedicionRepositorio.php`).
-- `H32-T2` Controles de filtros y capas en `Pagina web/js/mapa.js` (`obtenerPuntosMapa` en `logicaProxy.js:697`) y `user.html`.
-- `H32-T3` Filtros en la app (`android/.../mapa/PuntosOverlay.java`, `ClienteMapa.java`, `MainActivity.java`).
-- `H32-T4` Tests: `servidor/tests/MapaTest.php` y `android/.../mapa/MapaJsonTest.java`.
+**Descomposición** (backend para filtrar datos, capas solo cliente, catálogo local estático)
+- `H32-T1` `GET /api/mapa` acepta `contaminante`, `origen`, `categoria` y `desde` validados (`servidor/src/communication/ApiMapa.php`) y aplica un filtrado puro sobre los puntos ya fusionados (`servidor/src/business_logic/Logica.php`), sin tocar SQL ni `RepositorioMediciones`.
+- `H32-T2` Catálogo local y consulta UTC en `Pagina web/js/filtrosMapa.js`; `obtenerPuntosMapa(filtros)` en `logicaProxy.js:706`; panel de filtros, switches de capas, leyenda y estado vacío en `user.html`, `user.css` y `mapa.js`.
+- `H32-T3` Lógica pura de consulta y capas en `android/.../mapa/FiltrosMapa.java`, panel `FiltrosMapaDialog.java` + `dialog_filtros_mapa.xml`, transporte en `ClienteMapa.java`, leyenda en `LeyendaView.java` y cableado con `cargarSeq` en `MainActivity.java` + `activity_main.xml`.
+- `H32-T4` Tests: `servidor/tests/MapaTest.php`, `Pagina web/js/tests/filtrosMapaTest.mjs`, `logicaProxyTest.mjs`, `logicaProxy.test.mjs` y `android/.../mapa/MapaJsonTest.java`.
 
 ---
 

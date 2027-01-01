@@ -5,6 +5,7 @@ import {
   explicacionCalibracion,
   etiquetaCategoria,
 } from "./guiaCalidad.js";
+import { construirConsulta } from "./filtrosMapa.js";
 
 const CLAVE = "queaire_sesion";
 
@@ -698,18 +699,20 @@ export function crearLogicaProxy({
 
     /**
      * --------------------
-     * obtenerPuntosMapa() --> { ok, mensaje, puntos }
+     * filtros: Filtros --> obtenerPuntosMapa() --> { ok, mensaje, puntos }
      * --------------------
      * Puntos del mapa: exige sesión (Bearer). No lanza: informa con ok=false.
      */
-    async obtenerPuntosMapa() {
+    async obtenerPuntosMapa(filtros = {}) {
       const sesion = leer();
       if (!sesion) {
         return { ok: false, mensaje: "No hay sesión.", puntos: [] };
       }
+      const consulta = construirConsulta(filtros);
+      const ruta = consulta ? `/api/mapa?${consulta}` : "/api/mapa";
       let datos;
       try {
-        datos = await pedir("/api/mapa", {
+        datos = await pedir(ruta, {
           headers: { Authorization: `Bearer ${sesion.token}` },
         });
       } catch {

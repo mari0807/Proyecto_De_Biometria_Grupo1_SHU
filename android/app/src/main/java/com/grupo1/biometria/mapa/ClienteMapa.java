@@ -23,8 +23,8 @@ import java.util.function.Supplier;
 
 /**
  * --------------------
- * CD: ClienteMapa = ( puntos() --> [ PuntoMapa ], zona(N) --> ZonaDetalle )
- * CC: Contrato de ApiMapa.php (`GET /api/mapa` y `GET /api/mapa/zona/{id}` con
+ * CD: ClienteMapa = ( puntos(Filtros|NULL) --> [ PuntoMapa ], zona(N) --> ZonaDetalle )
+ * CC: Contrato de ApiMapa.php (`GET /api/mapa` + filtros H32 y `GET /api/mapa/zona/{id}` con
  *     cabecera Bearer). Portado del ClienteREST de la primera app y adaptado a
  *     la capa de datos de esta: la URL base viene de UrlServidor y el token, de
  *     la sesión compartida (AuthRepositoryProvider.sesion()).
@@ -65,8 +65,15 @@ public final class ClienteMapa {
 
     /** -------------------- callback --> GET /api/mapa -------------------- */
     public void puntos(PuntosCallback callback) {
+        puntos(null, callback);
+    }
+
+    /** -------------------- filtros: FiltrosMapa|NULL, callback --> GET /api/mapa -------------------- */
+    public void puntos(FiltrosMapa filtros, PuntosCallback callback) {
         ejecutar(() -> {
-            String texto = peticion("GET", urlBase + "/api/mapa", null);
+            String consulta = filtros == null ? "" : filtros.consulta();
+            String ruta = consulta.isEmpty() ? "/api/mapa" : "/api/mapa?" + consulta;
+            String texto = peticion("GET", urlBase + ruta, null);
             validarRespuesta(texto, "No hay datos disponibles en este momento.");
             List<PuntoMapa> puntos = MapaJson.puntos(texto);
             principal.post(() -> callback.onExito(puntos));

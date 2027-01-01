@@ -2287,12 +2287,13 @@ final class Logica
 
     /**
      * --------------------
-     * --> puntos() --> (ok: B, codigo: Text, mensaje: Text, puntos: *)
+     * filtros: * --> puntos() --> (ok: B, codigo: Text, mensaje: Text, puntos: *)
      * --------------------
      *
+     * @param array<string, string> $filtros
      * @return array{ok: bool, codigo: string, mensaje: string, puntos: list<array<string, mixed>>}
      */
-    public function puntos(): array
+    public function puntos(array $filtros = []): array
     {
         $repo = $this->repositorioMediciones();
         $puntos = $repo->puntosMapa();
@@ -2302,11 +2303,35 @@ final class Logica
         unset($punto);
         $puntos = array_merge($puntos, $repo->puntosOficiales());
 
+        if ($filtros !== []) {
+            $puntos = array_values(array_filter($puntos, static function (array $punto) use ($filtros): bool {
+                if (isset($filtros['contaminante'])
+                    && strcasecmp((string) ($punto['contaminante'] ?? ''), $filtros['contaminante']) !== 0) {
+                    return false;
+                }
+                if (isset($filtros['origen']) && $filtros['origen'] !== 'ambos'
+                    && ($punto['origen'] ?? '') !== $filtros['origen']) {
+                    return false;
+                }
+                if (isset($filtros['categoria'])
+                    && ($punto['categoria'] ?? '') !== $filtros['categoria']) {
+                    return false;
+                }
+                if (isset($filtros['desde'])) {
+                    $fecha = (string) ($punto['fecha_hora'] ?? '');
+                    if ($fecha === '' || strcmp($fecha, $filtros['desde']) < 0) {
+                        return false;
+                    }
+                }
+                return true;
+            }));
+        }
+
         return [
             'ok' => true,
             'codigo' => 'ok',
             'mensaje' => $puntos === []
-                ? 'No hay mediciones disponibles.'
+                ? ($filtros === [] ? 'No hay mediciones disponibles.' : 'Sin datos para los filtros elegidos.')
                 : 'Puntos del mapa cargados.',
             'puntos' => $puntos,
         ];

@@ -134,6 +134,45 @@ const consejoRespiratorio = proxy.consejoCalidad("mala", "respiratorio");
 afirmar(consejoGeneral.etiqueta === "Mala" && consejoGeneral.consejo !== consejoRespiratorio.consejo, "consejoCalidad adapta el mensaje al perfil");
 afirmar(proxy.consejoCalidad("desconocida", "desconocido").etiqueta === "Sin datos", "consejoCalidad cae a sin_datos/general");
 
+const fetchFiltros = fetchFalso({
+  "*": {
+    ok: true,
+    mensaje: "Puntos del mapa cargados.",
+    token: "tok.abc.def",
+    usuario: { id_usuario: 1, nombre: "Ana", apellidos: "Pérez", email: "ana@correo.com", rol: "usuario" },
+    puntos: [{ id_nodo: 1 }],
+  },
+});
+const proxyFiltros = crearLogicaProxy({
+  fetchImpl: fetchFiltros,
+  almacenamiento: memoria(),
+  apiBase: "http://localhost",
+  ahora: () => Date.now(),
+});
+await proxyFiltros.iniciarSesion("ana@correo.com", "Test1234!");
+const puntosFiltrados = await proxyFiltros.obtenerPuntosMapa({
+  contaminante: "CO2",
+  origen: "portador",
+  categoria: "mala",
+  antiguedad: "24h",
+});
+const llamadaMapa = fetchFiltros.llamadas.find((l) => String(l.url).includes("/api/mapa?"));
+const urlMapa = new URL(llamadaMapa?.url);
+afirmar(
+  puntosFiltrados.ok === true
+  && urlMapa.searchParams.get("contaminante") === "CO2"
+  && urlMapa.searchParams.get("origen") === "portador"
+  && urlMapa.searchParams.get("categoria") === "mala"
+  && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(urlMapa.searchParams.get("desde") || "")
+  && llamadaMapa.opciones.headers?.Authorization === "Bearer tok.abc.def",
+  "obtenerPuntosMapa envía los filtros en la query con Authorization"
+);
+await proxyFiltros.obtenerPuntosMapa();
+afirmar(
+  fetchFiltros.llamadas.filter((l) => String(l.url).startsWith("http://localhost/api/mapa")).length === 2,
+  "obtenerPuntosMapa sin filtros mantiene /api/mapa sin query"
+);
+
 if (fallos > 0) {
   console.error(`\n${fallos} fallo(s)`);
   process.exit(1);

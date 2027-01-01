@@ -20,11 +20,13 @@ import java.util.Map;
  * --------------------
  * CD: LeyendaView = ( [ PuntoMapa ] --> leyenda: View )
  * CC: Cinco estados de mapa.js:14-20,77-90; colores tomados de la API.
- * GR: Los swatches se guardan por categoría; las actualizaciones llegan en la UI.
+ * GR: Los swatches se guardan por categoría; las actualizaciones llegan en la UI y
+ *     la fila de estación oficial solo se muestra si hay oficiales visibles (H32).
  * --------------------
  */
 public final class LeyendaView extends LinearLayout {
     private final Map<String, GradientDrawable> muestras = new HashMap<>();
+    private LinearLayout filaOficial;
     private OnGuiaClickListener guiaListener;
 
     /** -------------------- () --> () -------------------- */
@@ -45,6 +47,11 @@ public final class LeyendaView extends LinearLayout {
 
     /** -------------------- puntos: [ PuntoMapa ] --> () -------------------- */
     public void actualizarColores(List<PuntoMapa> puntos) {
+        actualizar(puntos, puntos != null && !puntos.isEmpty());
+    }
+
+    /** -------------------- puntos: [ PuntoMapa ], hayOficiales: B --> () -------------------- */
+    public void actualizar(List<PuntoMapa> puntos, boolean hayOficiales) {
         Map<String, String> colores = new HashMap<>();
         if (puntos != null) {
             for (PuntoMapa punto : puntos) {
@@ -53,9 +60,11 @@ public final class LeyendaView extends LinearLayout {
         }
         for (Map.Entry<String, GradientDrawable> entrada : muestras.entrySet()) {
             String color = colores.get(entrada.getKey());
-            if (color != null) {
-                entrada.getValue().setColor(colorSeguro(color));
-            }
+            entrada.getValue().setColor(colorSeguro(
+                    color != null ? color : Paleta.fallback(entrada.getKey())));
+        }
+        if (filaOficial != null) {
+            filaOficial.setVisibility(hayOficiales ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -114,6 +123,7 @@ public final class LeyendaView extends LinearLayout {
         filaOficial.addView(muestraOficial);
         filaOficial.addView(etiquetaOficial);
         addView(filaOficial);
+        this.filaOficial = filaOficial;
 
         TextView enlaceGuia = new TextView(getContext());
         enlaceGuia.setText(R.string.guia_leyenda_boton);

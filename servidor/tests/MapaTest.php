@@ -104,6 +104,36 @@ afirmar($detalle404 === 404, 'H18 responde 404 si la zona no existe');
 [$detalleSinToken, ] = $api->manejar('GET', '/api/mapa/zona/1', null, null);
 afirmar($detalleSinToken === 401, 'H18 exige token en el detalle');
 
+[$fContaminante, $cuerpoContaminante] = $api->manejar('GET', '/api/mapa?contaminante=CO2', null, 'Bearer ' . $token);
+afirmar($fContaminante === 200 && count($cuerpoContaminante['puntos']) === 1
+    && ($cuerpoContaminante['puntos'][0]['id_nodo'] ?? 0) === 1, 'H32 filtra por contaminante');
+
+[$fCategoria, $cuerpoCategoria] = $api->manejar('GET', '/api/mapa?origen=portador&categoria=muy_mala', null, 'Bearer ' . $token);
+afirmar($fCategoria === 200 && count($cuerpoCategoria['puntos']) === 1
+    && ($cuerpoCategoria['puntos'][0]['id_nodo'] ?? 0) === 2, 'H32 filtra por origen y categoria');
+
+[$fDesde, $cuerpoDesde] = $api->manejar('GET', '/api/mapa?desde=' . rawurlencode('2026-11-19 09:30:00'), null, 'Bearer ' . $token);
+afirmar($fDesde === 200 && count($cuerpoDesde['puntos']) === 1
+    && ($cuerpoDesde['puntos'][0]['id_nodo'] ?? 0) === 1, 'H32 limita la antiguedad en UTC sobre la ultima medicion');
+
+[$fCombinados, $cuerpoCombinados] = $api->manejar('GET', '/api/mapa?contaminante=co2&categoria=mala&desde=2026-11-19T09:30', null, 'Bearer ' . $token);
+afirmar($fCombinados === 200 && count($cuerpoCombinados['puntos']) === 1
+    && ($cuerpoCombinados['puntos'][0]['id_nodo'] ?? 0) === 1, 'H32 combina filtros y normaliza UTC');
+
+[$fVacio, $cuerpoVacio] = $api->manejar('GET', '/api/mapa?origen=oficial', null, 'Bearer ' . $token);
+afirmar($fVacio === 200 && ($cuerpoVacio['ok'] ?? false) && $cuerpoVacio['puntos'] === []
+    && ($cuerpoVacio['mensaje'] ?? '') === 'Sin datos para los filtros elegidos.', 'H32 avisa cuando los filtros dejan sin puntos');
+
+[$fAmbos, $cuerpoAmbos] = $api->manejar('GET', '/api/mapa?origen=ambos', null, 'Bearer ' . $token);
+afirmar($fAmbos === 200 && count($cuerpoAmbos['puntos']) === 2
+    && ($cuerpoAmbos['mensaje'] ?? '') === 'Puntos del mapa cargados.', 'H32 mantiene compatibilidad con origen=ambos');
+
+foreach (['contaminante=SO2', 'origen=desconocido', 'categoria=extrema', 'desde=no-es-fecha'] as $consultaInvalida) {
+    [$codigoInvalido, $cuerpoInvalido] = $api->manejar('GET', '/api/mapa?' . $consultaInvalida, null, 'Bearer ' . $token);
+    afirmar($codigoInvalido === 400 && ($cuerpoInvalido['ok'] ?? true) === false,
+        'H32 rechaza el filtro no valido: ' . $consultaInvalida);
+}
+
 $codigoLogica = (string) file_get_contents(dirname(__DIR__) . '/src/business_logic/Logica.php');
 $comunicacion = (string) file_get_contents(dirname(__DIR__) . '/src/communication/ApiMapa.php');
 afirmar(!preg_match('/HttpRequest|HttpResponse|\bPDO\b|SELECT |INSERT |UPDATE /', $codigoLogica), 'la logica no depende de HTTP ni de SQL');

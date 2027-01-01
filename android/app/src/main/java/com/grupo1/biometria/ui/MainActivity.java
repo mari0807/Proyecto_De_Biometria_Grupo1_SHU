@@ -39,6 +39,8 @@ import com.grupo1.biometria.mapa.CalorOverlay;
 import com.grupo1.biometria.mapa.GuiaCalidadDialog;
 import com.grupo1.biometria.mapa.ClienteMapa;
 import com.grupo1.biometria.mapa.DetalleZonaBottomSheet;
+import com.grupo1.biometria.mapa.FiltrosMapa;
+import com.grupo1.biometria.mapa.FiltrosMapaDialog;
 import com.grupo1.biometria.mapa.Formato;
 import com.grupo1.biometria.mapa.LeyendaView;
 import com.grupo1.biometria.mapa.PosicionOverlay;
@@ -99,6 +101,12 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
     private ArrayAdapter<String> buscarAdaptador;
     private final List<BuscadorUbicacion.Resultado> buscarResultados = new ArrayList<>();
     private int buscarSeq;
+
+    // H32: filtros de datos y visibilidad de capas
+    private FiltrosMapa filtros = FiltrosMapa.vacios();
+    private FiltrosMapa.Capas capas = FiltrosMapa.capasPorDefecto();
+    private List<PuntoMapa> puntosCargados = new ArrayList<>();
+    private int cargarSeq;
 
     /**
      * --------------------
@@ -194,6 +202,7 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
 
         MaterialButton botonSensor = findViewById(R.id.btn_mi_sensor);
         botonSensor.setOnClickListener(v -> startActivity(new Intent(this, MiSensorActivity.class)));
+        findViewById(R.id.btn_filtros).setOnClickListener(v -> abrirFiltros());
 
         cargarPuntos();
 
@@ -485,36 +494,38 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
         }
     }
 
+    /** -------------------- () --> FiltrosMapaDialog -------------------- */
+    private void abrirFiltros() {
+        FiltrosMapaDialog dialogo = FiltrosMapaDialog.nuevaInstancia(filtros, capas);
+        dialogo.setOnFiltrosAplicados((nuevosFiltros, nuevasCapas) -> {
+            filtros = nuevosFiltros;
+            capas = nuevasCapas;
+            cargarPuntos();
+        });
+        dialogo.show(getSupportFragmentManager(), "filtros_mapa");
+    }
+
     /** -------------------- () --> GET /api/mapa -------------------- */
     private void cargarPuntos() {
+        int seq = ++cargarSeq;
         estado.setVisibility(View.GONE);
         reintentar.setVisibility(View.GONE);
         cargando.setVisibility(View.VISIBLE);
 
-        cliente.puntos(new ClienteMapa.PuntosCallback() {
+        cliente.puntos(filtros, new ClienteMapa.PuntosCallback() {
             /** -------------------- puntos: [ PuntoMapa ] --> () -------------------- */
             @Override
             public void onExito(List<PuntoMapa> puntos) {
+                if (seq != cargarSeq || isFinishing() || isDestroyed()) return;
                 cargando.setVisibility(View.GONE);
-                capaCalor.setPuntos(puntos);
-                capaPuntos.setPuntos(puntos);
-                leyenda.actualizarColores(puntos);
-                mapa.invalidate();
-
-                if (puntos.isEmpty()) {
-                    mostrarEstado("No hay datos disponibles en este momento.");
-                    actualizacion.setText("● Sin datos");
-                    return;
-                }
-                String ultima = Formato.maximaFecha(puntos);
-                actualizacion.setText(ultima == null
-                        ? "● Sin datos"
-                        : "● Última actualización: " + Formato.fecha(ultima));
+                puntosCargados = puntos == null ? new ArrayList<>() : new ArrayList<>(puntos);
+                aplicarCapas();
             }
 
             /** -------------------- mensaje:Text, noAutorizado:B --> () -------------------- */
             @Override
             public void onError(String mensaje, boolean noAutorizado) {
+                if (seq != cargarSeq || isFinishing() || isDestroyed()) return;
                 cargando.setVisibility(View.GONE);
                 if (noAutorizado) {
                     cerrarSesionLocal();
@@ -524,6 +535,36 @@ public class MainActivity extends AppCompatActivity implements DetalleZonaBottom
                 mostrarEstado(mensaje);
             }
         });
+    }
+
+    /** -------------------- () --> () -------------------- */
+    private void aplicarCapas() {
+        FiltrosMapa.ResultadoCapas resultado = FiltrosMapa.separarCapas(puntosCargados, capas);
+        capaCalor.setPuntos(resultado.calor);
+        capaPuntos.setPuntos(resultado.marcadores);
+        boolean hayOficiales = false;
+        for (PuntoMapa punto : resultado.marcadores) {
+            if (FiltrosMapa.esOficial(punto)) {
+                hayOficiales = true;
+                break;
+            }
+        }
+        leyenda.actualizar(resultado.visibles, hayOficiales);
+        mapa.invalidate();
+
+        if (resultado.visibles.isEmpty()) {
+            estado.setText(R.string.filtros_sin_datos);
+            estado.setVisibility(View.VISIBLE);
+            reintentar.setVisibility(View.GONE);
+            actualizacion.setText("● Sin datos");
+            return;
+        }
+        estado.setVisibility(View.GONE);
+        reintentar.setVisibility(View.GONE);
+        String ultima = Formato.maximaFecha(resultado.visibles);
+        actualizacion.setText(ultima == null
+                ? "● Sin datos"
+                : "● Última actualización: " + Formato.fecha(ultima));
     }
 
     /** -------------------- punto: PuntoMapa --> detalle según origen -------------------- */

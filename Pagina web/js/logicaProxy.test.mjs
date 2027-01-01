@@ -213,6 +213,42 @@ test("obtenerPuntosMapa envía el token y devuelve los puntos", async () => {
   assert.equal(llamadas[0].opciones.headers.Authorization, "Bearer token-vivo");
 });
 
+test("obtenerPuntosMapa con filtros H32 envía la query validada", async () => {
+  const llamadas = [];
+  const proxy = crearLogicaProxy({
+    almacenamiento: almacenamiento(),
+    apiBase: "http://api",
+    fetchImpl: async (url, opciones) => {
+      if (url.endsWith("/api/login")) {
+        return jsonRespuesta({
+          ok: true,
+          token: "token-vivo",
+          usuario: { nombre: "Ana", apellidos: "Pérez", email: "ana@correo.com", rol: "usuario", id_usuario: 3 },
+        });
+      }
+      llamadas.push({ url, opciones });
+      return jsonRespuesta({ ok: true, mensaje: "Sin datos para los filtros elegidos.", puntos: [] });
+    },
+  });
+
+  await proxy.iniciarSesion("ana@correo.com", "1234");
+  const resultado = await proxy.obtenerPuntosMapa({
+    contaminante: "PM2.5",
+    origen: "oficial",
+    categoria: "buena",
+    antiguedad: "24h",
+  });
+  const url = new URL(llamadas[0].url);
+  assert.equal(resultado.ok, true);
+  assert.deepEqual(resultado.puntos, []);
+  assert.equal(url.pathname, "/api/mapa");
+  assert.equal(url.searchParams.get("contaminante"), "PM2.5");
+  assert.equal(url.searchParams.get("origen"), "oficial");
+  assert.equal(url.searchParams.get("categoria"), "buena");
+  assert.match(url.searchParams.get("desde") || "", /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  assert.equal(llamadas[0].opciones.headers.Authorization, "Bearer token-vivo");
+});
+
 test("obtenerDetalleZona pide la zona con el token", async () => {
   const llamadas = [];
   const proxy = crearLogicaProxy({

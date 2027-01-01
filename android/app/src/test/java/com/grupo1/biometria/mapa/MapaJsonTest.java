@@ -5,6 +5,7 @@ import com.grupo1.biometria.mapa.model.ZonaDetalle;
 
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -104,5 +105,50 @@ public class MapaJsonTest {
         assertEquals("La sesión no es válida.",
                 MapaJson.mensaje("{\"ok\":false,\"mensaje\":\"La sesión no es válida.\"}", "error"));
         assertFalse(MapaJson.ok("{\"ok\":false}"));
+    }
+
+    @Test
+    public void filtrosMapaConstruyeConsultaSoloConValidos() {
+        assertEquals("", FiltrosMapa.vacios().consulta());
+        assertEquals("", new FiltrosMapa("SO2", "otro", "extrema", "99d").consulta());
+        assertEquals("", new FiltrosMapa("", "ambos", "", "todo").consulta());
+        FiltrosMapa filtros = new FiltrosMapa("PM2.5", "portador", "mala", "24h");
+        assertEquals("contaminante=PM2.5&origen=portador&categoria=mala",
+                filtros.consulta().replaceAll("&desde=[^&]+", ""));
+        assertTrue(filtros.consulta().contains("&desde="));
+        assertEquals("2026-11-18 12:00:00",
+                FiltrosMapa.desdeUtc(24, 1795089600000L));
+    }
+
+    @Test
+    public void filtrosMapaSeparaCapasPorProcedencia() {
+        PuntoMapa portador = new PuntoMapa(1, "portador", 0, "Campus UPV", 38.99, -0.16,
+                "CO2", "ppm", 610, "buena", "", "2026-11-19 12:00:00");
+        PuntoMapa oficial = new PuntoMapa(0, "oficial", 3, "Valencia - Viveros", 39.479, -0.369,
+                "O3", "ppb", 74, "mala", "", "2026-11-19 12:00:00");
+        List<PuntoMapa> puntos = Arrays.asList(portador, oficial);
+
+        assertFalse(FiltrosMapa.esOficial(portador));
+        assertTrue(FiltrosMapa.esOficial(oficial));
+
+        FiltrosMapa.ResultadoCapas defecto = FiltrosMapa.separarCapas(puntos, FiltrosMapa.capasPorDefecto());
+        assertEquals(2, defecto.calor.size());
+        assertEquals(2, defecto.marcadores.size());
+        assertEquals(2, defecto.visibles.size());
+
+        FiltrosMapa.ResultadoCapas sinMarcadores =
+                FiltrosMapa.separarCapas(puntos, new FiltrosMapa.Capas(true, false, false));
+        assertEquals(2, sinMarcadores.calor.size());
+        assertTrue(sinMarcadores.marcadores.isEmpty());
+
+        FiltrosMapa.ResultadoCapas soloOficiales =
+                FiltrosMapa.separarCapas(puntos, new FiltrosMapa.Capas(false, false, true));
+        assertTrue(soloOficiales.calor.isEmpty());
+        assertEquals(1, soloOficiales.marcadores.size());
+        assertTrue(FiltrosMapa.esOficial(soloOficiales.marcadores.get(0)));
+
+        FiltrosMapa.ResultadoCapas apagado =
+                FiltrosMapa.separarCapas(puntos, new FiltrosMapa.Capas(false, false, false));
+        assertTrue(apagado.visibles.isEmpty());
     }
 }

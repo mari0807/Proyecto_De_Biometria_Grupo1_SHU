@@ -1,5 +1,6 @@
 import { logicaProxy } from "./logicaProxy.js";
 import { distanciaMetros, pixelesInterpolacion, pixelesReferencia } from "./escalaMapa.js?v=4";
+import { CAPAS_POR_DEFECTO, filtrosVacios, separarCapas } from "./filtrosMapa.js";
 
 const CENTRO_GANDIA = [38.9748, -0.1745];
 const ZOOM_INICIAL = 13;
@@ -59,6 +60,14 @@ const botonUbicacion = document.querySelector("#btn-ubicacion");
 const buscarInput = document.querySelector("#mapa-buscar");
 const buscarBtn = document.querySelector("#mapa-buscar-btn");
 const sugerenciasEl = document.querySelector("#mapa-sugerencias");
+const filtroContaminante = document.querySelector("#filtro-contaminante");
+const filtroOrigen = document.querySelector("#filtro-origen");
+const filtroCategoria = document.querySelector("#filtro-categoria");
+const filtroAntiguedad = document.querySelector("#filtro-antiguedad");
+const capaCalorCheck = document.querySelector("#capa-calor");
+const capaMarcadoresCheck = document.querySelector("#capa-marcadores");
+const capaEstacionesCheck = document.querySelector("#capa-estaciones");
+const filtrosLimpiar = document.querySelector("#filtros-limpiar");
 
 const sesion = logicaProxy.sesionActual();
 const mapa =
@@ -86,6 +95,11 @@ let buscarSeq = 0;
 let perfilCalidad = "general";
 let zonaActual = null;
 let modoGuia = false;
+let filtros = filtrosVacios();
+let capas = { ...CAPAS_POR_DEFECTO };
+let puntosCargados = [];
+let cargarSeq = 0;
+let leyendaControl = null;
 
 if (!sesion) {
   seccionMapa?.classList.add("mapa-bloqueado");
@@ -365,8 +379,9 @@ function pintarGuiaCalidad() {
  * puntos: [ PuntoMapa ] --> pintarLeyenda() -->
  * --------------------
  */
-function pintarLeyenda(puntos) {
+function pintarLeyenda(puntos, hayOficiales = false) {
   if (!mapa) return;
+  if (leyendaControl) mapa.removeControl(leyendaControl);
   const colores = colorCategoria(puntos);
   const leyenda = globalThis.L.control({ position: "bottomleft" });
   leyenda.onAdd = () => {
@@ -379,7 +394,7 @@ function pintarLeyenda(puntos) {
             `<span><i style="background:${colores[categoria] || COLOR_POR_DEFECTO.sin_datos}"></i>${ETIQUETA_CATEGORIA[categoria]}</span>`
         )
         .join("") +
-      (puntos.some((punto) => punto.origen === "oficial")
+      (hayOficiales
         ? '<span class="legend-oficial"><i></i>Estación oficial</span>'
         : "") +
       '<button type="button" class="legend-guia">Entender los colores y consejos ↗</button>';
@@ -391,6 +406,7 @@ function pintarLeyenda(puntos) {
     return div;
   };
   leyenda.addTo(mapa);
+  leyendaControl = leyenda;
 }
 
 function radioMarcador(latitud, zoom) {
@@ -475,19 +491,27 @@ const CapaCalor = globalThis.L
     })
   : null;
 
-function pintarPuntos(puntos) {
+/*
+ * --------------------
+ * puntosCalor: [ PuntoMapa ], puntosMarcadores: [ PuntoMapa ] --> pintarPuntos() -->
+ * --------------------
+ */
+function pintarPuntos(puntosCalor = [], puntosMarcadores = []) {
   if (!mapa) return;
   if (capaCalor) mapa.removeLayer(capaCalor);
   if (capaMarcadores) mapa.removeLayer(capaMarcadores);
+  capaCalor = null;
+  capaMarcadores = null;
 
-  if (puntos.length === 0) return;
+  if (puntosCalor.length > 0) {
+    capaCalor = new CapaCalor();
+    capaCalor.addTo(mapa);
+    capaCalor.setDatos(puntosCalor);
+  }
 
-  capaCalor = new CapaCalor();
-  capaCalor.addTo(mapa);
-  capaCalor.setDatos(puntos);
-
+  if (puntosMarcadores.length === 0) return;
   capaMarcadores = globalThis.L.layerGroup().addTo(mapa);
-  for (const punto of puntos) {
+  for (const punto of puntosMarcadores) {
     const latitud = Number(punto.latitud);
     const longitud = Number(punto.longitud);
     const oficial = punto.origen === "oficial";
@@ -653,37 +677,98 @@ async function cargarEstacion(idEstacion) {
   pintarZona(resultado.zona);
 }
 
-async function iniciar() {
-  if (!sesion) {
-    return;
-  }
-  if (!mapa) {
-    mostrarEstado("No se ha podido cargar el mapa interactivo.");
-    return;
-  }
+/*
+ * --------------------
+ * () --> leerFiltros() --> Filtros
+ * --------------------
+ */
+function leerFiltros() {
+  return {
+    contaminante: filtroContaminante?.value || "",
+    origen: filtroOrigen?.value || "ambos",
+    categoria: filtroCategoria?.value || "",
+    antiguedad: filtroAntiguedad?.value || "todo",
+  };
+}
 
-  const resultado = await logicaProxy.obtenerPuntosMapa();
+/*
+ * --------------------
+ * () --> leerCapas() --> Capas
+ * --------------------
+ */
+function leerCapas() {
+  return {
+    calor: Boolean(capaCalorCheck?.checked),
+    marcadores: Boolean(capaMarcadoresCheck?.checked),
+    estaciones: Boolean(capaEstacionesCheck?.checked),
+  };
+}
+
+/*
+ * --------------------
+ * () --> sincronizarFiltros() -->
+ * --------------------
+ */
+function sincronizarFiltros() {
+  if (filtroContaminante) filtroContaminante.value = filtros.contaminante;
+  if (filtroOrigen) filtroOrigen.value = filtros.origen;
+  if (filtroCategoria) filtroCategoria.value = filtros.categoria;
+  if (filtroAntiguedad) filtroAntiguedad.value = filtros.antiguedad;
+  if (capaCalorCheck) capaCalorCheck.checked = capas.calor;
+  if (capaMarcadoresCheck) capaMarcadoresCheck.checked = capas.marcadores;
+  if (capaEstacionesCheck) capaEstacionesCheck.checked = capas.estaciones;
+}
+
+/*
+ * --------------------
+ * () --> repintarMapa() -->
+ * --------------------
+ */
+function repintarMapa() {
+  const { calor, marcadores, visibles } = separarCapas(puntosCargados, capas);
+  pintarPuntos(calor, marcadores);
+  pintarLeyenda(visibles, marcadores.some((punto) => punto.origen === "oficial"));
+  if (visibles.length === 0) {
+    mostrarEstado("Sin datos para los filtros elegidos");
+    if (actualizacion) actualizacion.textContent = "● Sin datos";
+    return;
+  }
+  mostrarEstado(null);
+  const ultima = visibles
+    .map((p) => p.fecha_hora)
+    .sort()
+    .pop();
+  if (actualizacion) actualizacion.textContent = `● Última actualización: ${formatearFecha(ultima)}`;
+}
+
+/*
+ * --------------------
+ * () --> recargarPuntos() --> { ok, mensaje, puntos }
+ * --------------------
+ */
+async function recargarPuntos() {
+  if (!sesion || !mapa) return;
+  const seq = ++cargarSeq;
+  const resultado = await logicaProxy.obtenerPuntosMapa(filtros);
+  if (seq !== cargarSeq) return;
   if (!resultado.ok) {
     mostrarEstado(resultado.mensaje || "Inicia sesión para ver el mapa en directo.");
     if (actualizacion) actualizacion.textContent = "● Sin datos";
     return;
   }
-
-  pintarLeyenda(resultado.puntos);
-  pintarPuntos(resultado.puntos);
+  puntosCargados = resultado.puntos;
+  repintarMapa();
   iniciarSeguimientoUbicacion();
+}
 
-  if (resultado.puntos.length === 0) {
-    mostrarEstado("No hay datos disponibles en este momento.");
-    if (actualizacion) actualizacion.textContent = "● Sin datos";
+async function iniciar() {
+  if (!sesion) return;
+  if (!mapa) {
+    mostrarEstado("No se ha podido cargar el mapa interactivo.");
     return;
   }
-
-  const ultima = resultado.puntos
-    .map((p) => p.fecha_hora)
-    .sort()
-    .pop();
-  if (actualizacion) actualizacion.textContent = `● Última actualización: ${formatearFecha(ultima)}`;
+  sincronizarFiltros();
+  await recargarPuntos();
 }
 
 botonUbicacion?.addEventListener("click", solicitarUbicacion);
@@ -705,6 +790,26 @@ document.addEventListener("click", (e) => {
     ocultarSugerencias();
   }
 });
+
+for (const selector of [filtroContaminante, filtroOrigen, filtroCategoria, filtroAntiguedad]) {
+  selector?.addEventListener("change", () => {
+    filtros = leerFiltros();
+    recargarPuntos();
+  });
+}
+for (const selector of [capaCalorCheck, capaMarcadoresCheck, capaEstacionesCheck]) {
+  selector?.addEventListener("change", () => {
+    capas = leerCapas();
+    repintarMapa();
+  });
+}
+filtrosLimpiar?.addEventListener("click", () => {
+  filtros = filtrosVacios();
+  capas = { ...CAPAS_POR_DEFECTO };
+  sincronizarFiltros();
+  recargarPuntos();
+});
+
 iniciar();
 
 
