@@ -94,6 +94,8 @@
     <string name="detalle_sin_mediciones">No hay mediciones disponibles para esta zona.</string>
     <string name="detalle_evolucion">Evolución reciente</string>
     <string name="detalle_actualizar">Actualizar</string>
+    <string name="detalle_compartir">Compartir</string>
+    <string name="detalle_compartir_titulo">Compartir enlace de la zona</string>
     <string name="detalle_principal">Contaminante principal</string>
     <string name="detalle_titulo_zona">%1$s · %2$s</string>
     <string name="detalle_origen_oficial">Estación oficial</string>

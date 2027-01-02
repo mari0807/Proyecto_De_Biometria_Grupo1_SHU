@@ -104,6 +104,21 @@ afirmar($detalle404 === 404, 'H18 responde 404 si la zona no existe');
 [$detalleSinToken, ] = $api->manejar('GET', '/api/mapa/zona/1', null, null);
 afirmar($detalleSinToken === 401, 'H18 exige token en el detalle');
 
+[$enlaceInexistente, $cuerpoInexistente] = $api->manejar('GET', '/api/mapa/zona/999', null, 'Bearer ' . $token);
+afirmar($enlaceInexistente === 404 && ($cuerpoInexistente['ok'] ?? true) === false
+    && empty($cuerpoInexistente['zona'])
+    && ($cuerpoInexistente['mensaje'] ?? '') === 'No se ha encontrado la zona.',
+    'H38 responde 404 sin datos si el enlace apunta a un nodo inexistente (RNF-09)');
+
+[$enlaceEstacionInexistente, $cuerpoEstacionInexistente] = $api->manejar('GET', '/api/mapa/estacion/999', null, 'Bearer ' . $token);
+afirmar($enlaceEstacionInexistente === 404 && ($cuerpoEstacionInexistente['ok'] ?? true) === false
+    && empty($cuerpoEstacionInexistente['zona']),
+    'H38 responde 404 sin datos si el enlace apunta a una estacion inexistente (RNF-09)');
+
+[$enlaceSinSesion, $cuerpoSinSesion] = $api->manejar('GET', '/api/mapa/zona/1', null, null);
+afirmar($enlaceSinSesion === 401 && empty($cuerpoSinSesion['zona']),
+    'H38 pide sesion al abrir un enlace y no filtra datos (RNF-09)');
+
 [$fContaminante, $cuerpoContaminante] = $api->manejar('GET', '/api/mapa?contaminante=CO2', null, 'Bearer ' . $token);
 afirmar($fContaminante === 200 && count($cuerpoContaminante['puntos']) === 1
     && ($cuerpoContaminante['puntos'][0]['id_nodo'] ?? 0) === 1, 'H32 filtra por contaminante');

@@ -258,10 +258,11 @@ checklist de criterios de aceptación y descomposición en tareas `Hn-T1`, `Hn-T
 - [ ] Si el enlace apunta a un nodo inexistente o sin permiso, se muestra un mensaje claro sin filtrar datos de otros usuarios (RNF-09).
 - [ ] Se ofrece compartir mediante `navigator.share` con fallback a copiar al portapapeles; en la app, mediante `Intent.ACTION_SEND`.
 
-**Descomposición**
-- `H38-T1` Lectura de parámetros de URL y apertura automática del detalle en `Pagina web/js/mapa.js`.
-- `H38-T2` Botón «Compartir zona» en `#zona-detalle` (`user.html`, `mapa.js`).
-- `H38-T3` Compartir desde `android/.../mapa/DetalleZonaBottomSheet.java`.
+**Descomposición** (solo el enlace, sin valores de mediciones: RNF-09; un único botón de zona que incluye la vista)
+- `H38-T1` Módulo puro `Pagina web/js/compartirZona.js` (`parsearEnlace`/`construirEnlace`) y lectura de `?id_nodo=`, `?id_estacion=` y `?lat=&lon=&zoom=` en `iniciar()` de `Pagina web/js/mapa.js`, con sesión previa y mensaje claro si el API responde 404/401.
+- `H38-T2` Botón «Compartir zona» en `#zona-detalle` (`mapa.js`, `user.css`) que usa `navigator.share` con fallback a `navigator.clipboard.writeText`; enlace construido desde `location.origin`/`location.pathname`, sin host fijo.
+- `H38-T3` Módulo puro `android/.../mapa/CompartirZona.java` y botón `detalle_compartir` en `DetalleZonaBottomSheet.java` + `fragment_detalle_zona.xml` con `Intent.ACTION_SEND`/`createChooser` sobre `UrlServidor.url()`.
+- Tests: `Pagina web/js/tests/compartirZonaTest.mjs`, `android/.../mapa/CompartirZonaTest.java` y cobertura 404/401 de `servidor/tests/MapaTest.php`.
 
 ---
 

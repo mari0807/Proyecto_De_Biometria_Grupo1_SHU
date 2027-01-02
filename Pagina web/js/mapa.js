@@ -1,6 +1,7 @@
 import { logicaProxy } from "./logicaProxy.js";
 import { distanciaMetros, pixelesInterpolacion, pixelesReferencia } from "./escalaMapa.js?v=4";
 import { CAPAS_POR_DEFECTO, filtrosVacios, separarCapas } from "./filtrosMapa.js";
+import { construirEnlace, parsearEnlace } from "./compartirZona.js";
 
 const CENTRO_GANDIA = [38.9748, -0.1745];
 const ZOOM_INICIAL = 13;
@@ -645,10 +646,67 @@ function pintarZona(zona) {
     <h2>${escapar(zona.contaminante)} · ${escapar(ubicacion)}</h2>
     ${bloqueActual}
     ${bloqueGrafica}
-    ${bloqueConsejoCalidad(actual?.categoria)}`;
+    ${bloqueConsejoCalidad(actual?.categoria)}
+    <button type="button" class="zona-compartir" data-compartir>Compartir zona</button>`;
+}
+
+/*
+ * --------------------
+ * () --> compartirZonaActual() -->
+ * --------------------
+ */
+function compartirZonaActual(boton) {
+  if (!zonaActual) return;
+  const oficial = zonaActual.origen === "oficial";
+  const centro = mapa?.getCenter();
+  const enlace = construirEnlace({
+    base: `${location.origin}${location.pathname}`,
+    idNodo: oficial ? undefined : zonaActual.id_nodo,
+    idEstacion: oficial ? zonaActual.id_estacion : undefined,
+    lat: centro?.lat ?? zonaActual.latitud,
+    lon: centro?.lng ?? zonaActual.longitud,
+    zoom: mapa?.getZoom(),
+  });
+  if (enlace) compartirEnlace(enlace, boton);
+}
+
+/*
+ * --------------------
+ * url: Text --> compartirEnlace() -->
+ * --------------------
+ */
+async function compartirEnlace(url, boton) {
+  const avisar = (texto) => {
+    if (!boton) return;
+    const anterior = boton.textContent;
+    boton.textContent = texto;
+    setTimeout(() => {
+      if (boton.isConnected) boton.textContent = anterior;
+    }, 2500);
+  };
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "QueAire", url });
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    avisar("Enlace copiado");
+  } catch {
+    avisar("Copia el enlace manualmente");
+    globalThis.prompt?.("Copia el enlace de la zona:", url);
+  }
 }
 
 panel?.addEventListener("click", (e) => {
+  const compartir = e.target.closest("[data-compartir]");
+  if (compartir) {
+    compartirZonaActual(compartir);
+    return;
+  }
   const boton = e.target.closest("[data-perfil]");
   if (!boton) return;
   perfilCalidad = boton.getAttribute("data-perfil") || "general";
@@ -761,6 +819,25 @@ async function recargarPuntos() {
   iniciarSeguimientoUbicacion();
 }
 
+/*
+ * --------------------
+ * () --> aplicarEnlaceEntrante() -->
+ * --------------------
+ */
+async function aplicarEnlaceEntrante() {
+  const enlace = parsearEnlace(location.search);
+  if (!enlace.valido) return;
+  if (enlace.vista) {
+    siguiendoUbicacion = false;
+    mapa.setView([enlace.lat, enlace.lon], enlace.zoom ?? ZOOM_INICIAL, { animate: false });
+  }
+  if (enlace.zona?.tipo === "estacion") {
+    await cargarEstacion(enlace.zona.id);
+  } else if (enlace.zona?.tipo === "nodo") {
+    await cargarZona(enlace.zona.id);
+  }
+}
+
 async function iniciar() {
   if (!sesion) return;
   if (!mapa) {
@@ -769,6 +846,7 @@ async function iniciar() {
   }
   sincronizarFiltros();
   await recargarPuntos();
+  await aplicarEnlaceEntrante();
 }
 
 botonUbicacion?.addEventListener("click", solicitarUbicacion);

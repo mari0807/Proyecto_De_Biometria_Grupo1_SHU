@@ -1729,6 +1729,25 @@ a.carrier-submit {
   text-decoration: underline;
 }
 
+.zona-compartir {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--green, #198db1);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--green, #198db1);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.zona-compartir:hover {
+  background: rgba(25, 141, 177, 0.08);
+}
+
 .guia-categorias {
   margin: 12px 0;
   padding: 0;

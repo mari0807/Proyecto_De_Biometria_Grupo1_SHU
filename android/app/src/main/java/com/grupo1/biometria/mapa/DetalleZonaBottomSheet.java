@@ -1,5 +1,6 @@
 package com.grupo1.biometria.mapa;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -12,6 +13,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.button.MaterialButton;
 
 import com.grupo1.biometria.R;
+import com.grupo1.biometria.data.UrlServidor;
 import com.grupo1.biometria.mapa.model.Medicion;
 import com.grupo1.biometria.mapa.model.ZonaDetalle;
 
@@ -22,7 +24,7 @@ import java.util.Locale;
  * CD: DetalleZonaBottomSheet = ( ZonaDetalle --> panel: View )
  * CC: Réplica del panel `#zona-detalle` de `user.html` + `pintarZona` de
  *     `mapa.js`: nombre del nodo, «contaminante · ubicación», calidad actual,
- *     medición principal y evolución reciente. Añade el botón «Actualizar».
+ *     medición principal y evolución reciente. Añade los botones «Compartir» y «Actualizar».
  * GR: La zona viaja por Bundle como Serializable; la gráfica se dibuja en la UI.
  * --------------------
  */
@@ -67,6 +69,7 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
         TextView graficaVacia = vista.findViewById(R.id.detalle_grafica_vacio);
         GraficaEvolucionView grafica = vista.findViewById(R.id.detalle_grafica);
         View tituloGrafica = vista.findViewById(R.id.detalle_grafica_titulo);
+        MaterialButton compartir = vista.findViewById(R.id.detalle_compartir);
         MaterialButton actualizar = vista.findViewById(R.id.detalle_actualizar);
         MaterialButton cerrar = vista.findViewById(R.id.detalle_cerrar);
         TextView consejo = vista.findViewById(R.id.detalle_consejo);
@@ -145,6 +148,14 @@ public final class DetalleZonaBottomSheet extends BottomSheetDialogFragment {
                 GuiaCalidadDialog.nuevaInstancia(categoriaTexto, true)
                         .show(requireActivity().getSupportFragmentManager(), "guia_calidad"));
 
+        compartir.setOnClickListener(v -> {
+            String enlace = CompartirZona.enlace(UrlServidor.url(requireContext()), zona);
+            if (enlace.isEmpty()) return;
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_TEXT, enlace);
+            startActivity(Intent.createChooser(intent, getString(R.string.detalle_compartir_titulo)));
+        });
         actualizar.setOnClickListener(v -> {
             if (getActivity() instanceof Acciones) {
                 Acciones acciones = (Acciones) getActivity();
